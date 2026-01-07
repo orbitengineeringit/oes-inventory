@@ -80,10 +80,12 @@ const Settings = () => {
     }
   };
 
-  const deactivateItem = async (table: string, id: string) => {
+  type TableName = 'designations' | 'categories' | 'store_locations' | 'purposes' | 'vendors';
+
+  const deactivateItem = async (table: TableName, id: string) => {
     setSaving(true);
     try {
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id);
+      const { error } = await supabase.from(table).update({ is_active: false } as any).eq('id', id);
       if (error) throw error;
       toast.success('Removed successfully');
       fetchAll();
@@ -96,7 +98,7 @@ const Settings = () => {
 
   const ItemList = ({ items, table, newValue, setNewValue, placeholder }: {
     items: any[];
-    table: string;
+    table: TableName;
     newValue: string;
     setNewValue: (v: string) => void;
     placeholder: string;
