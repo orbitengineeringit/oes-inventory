@@ -1,0 +1,358 @@
+import { useState, useEffect } from 'react';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/ui/page-header';
+import { DataTable } from '@/components/ui/data-table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+import { RotateCcw, Loader2 } from 'lucide-react';
+import type { Database } from '@/integrations/supabase/types';
+
+type MaterialCondition = Database['public']['Enums']['material_condition'];
+
+const Returns = () => {
+  const { user } = useAuth();
+  const [assignments, setAssignments] = useState<any[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [selectedAssignment, setSelectedAssignment] = useState<any | null>(null);
+
+  // Form state
+  const [returnQuantity, setReturnQuantity] = useState('');
+  const [returnedBy, setReturnedBy] = useState('');
+  const [returnDate, setReturnDate] = useState(new Date().toISOString().split('T')[0]);
+  const [returnCondition, setReturnCondition] = useState<MaterialCondition>('good');
+  const [toLocationId, setToLocationId] = useState('');
+  const [remarks, setRemarks] = useState('');
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [assignRes, locRes] = await Promise.all([
+        supabase
+          .from('material_assignments')
+          .select('*, materials(name), employees(name), sites(name)')
+          .eq('is_active', true)
+          .eq('status', 'assigned')
+          .order('assigned_date', { ascending: false }),
+        supabase.from('store_locations').select('*').eq('is_active', true).order('name')
+      ]);
+      setAssignments(assignRes.data || []);
+      setLocations(locRes.data || []);
+    } catch (error) {
+      toast.error('Failed to fetch data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openReturnDialog = (assignment: any) => {
+    setSelectedAssignment(assignment);
+    setReturnQuantity(String(assignment.quantity));
+    setReturnedBy('');
+    setReturnDate(new Date().toISOString().split('T')[0]);
+    setReturnCondition('good');
+    setToLocationId('');
+    setRemarks('');
+    setDialogOpen(true);
+  };
+
+  const handleReturn = async () => {
+    if (!returnQuantity || parseInt(returnQuantity) <= 0) {
+      toast.error('Valid quantity is required');
+      return;
+    }
+    if (parseInt(returnQuantity) > selectedAssignment.quantity) {
+      toast.error('Return quantity cannot exceed assigned quantity');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const location = locations.find(l => l.id === toLocationId);
+      const material = selectedAssignment.materials;
+      const employee = selectedAssignment.employees;
+      const site = selectedAssignment.sites;
+
+      // Create return transaction
+      const { data: newTx, error: txError } = await supabase
+        .from('material_transactions')
+        .insert({
+          transaction_type: 'return',
+          material_id: selectedAssignment.material_id,
+          quantity: parseInt(returnQuantity),
+          transaction_date: returnDate,
+          returned_by: returnedBy.trim() || null,
+          return_condition: returnCondition,
+          to_location_id: toLocationId || null,
+          remarks: remarks.trim() || null,
+          created_by: user?.id
+        })
+        .select()
+        .single();
+
+      if (txError) throw txError;
+
+      // Log in history
+      await supabase.from('material_history').insert({
+        transaction_id: newTx.id,
+        action_type: 'return',
+        material_id: selectedAssignment.material_id,
+        material_name: material?.name,
+        quantity: parseInt(returnQuantity),
+        performed_by: returnedBy || 'System',
+        employee_id: employee?.id,
+        employee_name: employee?.name,
+        site_id: site?.id,
+        site_name: site?.name,
+        to_location: location?.name,
+        condition: returnCondition,
+        remarks: remarks.trim() || null,
+        created_by: user?.id
+      });
+
+      // Update assignment
+      const remainingQty = selectedAssignment.quantity - parseInt(returnQuantity);
+      if (remainingQty <= 0) {
+        await supabase
+          .from('material_assignments')
+          .update({
+            status: 'returned',
+            is_active: false,
+            actual_return_date: returnDate,
+            return_condition: returnCondition
+          })
+          .eq('id', selectedAssignment.id);
+      } else {
+        await supabase
+          .from('material_assignments')
+          .update({ quantity: remainingQty })
+          .eq('id', selectedAssignment.id);
+      }
+
+      // Update inventory
+      if (toLocationId) {
+        const { data: existingInv } = await supabase
+          .from('inventory')
+          .select('*')
+          .eq('material_id', selectedAssignment.material_id)
+          .eq('store_location_id', toLocationId)
+          .single();
+
+        if (existingInv) {
+          await supabase
+            .from('inventory')
+            .update({ quantity: existingInv.quantity + parseInt(returnQuantity) })
+            .eq('id', existingInv.id);
+        } else {
+          await supabase.from('inventory').insert({
+            material_id: selectedAssignment.material_id,
+            store_location_id: toLocationId,
+            quantity: parseInt(returnQuantity)
+          });
+        }
+      }
+
+      toast.success('Return recorded successfully');
+      setDialogOpen(false);
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to process return');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const columns = [
+    {
+      key: 'assigned_date',
+      header: 'Assigned Date',
+      render: (item: any) => new Date(item.assigned_date).toLocaleDateString()
+    },
+    {
+      key: 'material',
+      header: 'Material',
+      render: (item: any) => item.materials?.name || '-'
+    },
+    { key: 'quantity', header: 'Qty' },
+    {
+      key: 'assigned_to',
+      header: 'Assigned To',
+      render: (item: any) => {
+        if (item.employees?.name) {
+          return <Badge variant="outline" className="bg-blue-500/10 text-blue-600">👤 {item.employees.name}</Badge>;
+        }
+        if (item.sites?.name) {
+          return <Badge variant="outline" className="bg-purple-500/10 text-purple-600">🏗️ {item.sites.name}</Badge>;
+        }
+        return '-';
+      }
+    },
+    {
+      key: 'expected_return',
+      header: 'Expected Return',
+      render: (item: any) => item.expected_return_date 
+        ? new Date(item.expected_return_date).toLocaleDateString() 
+        : '-'
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (item: any) => (
+        <Badge variant="outline" className="bg-orange-500/10 text-orange-600">
+          {item.status?.charAt(0).toUpperCase() + item.status?.slice(1) || 'Assigned'}
+        </Badge>
+      )
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (item: any) => (
+        <Button variant="outline" size="sm" onClick={() => openReturnDialog(item)}>
+          <RotateCcw className="h-4 w-4 mr-1" />
+          Return
+        </Button>
+      )
+    }
+  ];
+
+  return (
+    <MainLayout>
+      <PageHeader
+        title="Returns"
+        description="Process material returns from employees and sites"
+      />
+
+      <DataTable
+        data={assignments}
+        columns={columns}
+        searchPlaceholder="Search assignments..."
+        searchKeys={[]}
+        isLoading={loading}
+        emptyMessage="No pending returns"
+      />
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Process Return</DialogTitle>
+          </DialogHeader>
+          
+          {selectedAssignment && (
+            <div className="space-y-4 py-4">
+              <div className="p-3 bg-muted rounded-lg">
+                <p className="font-medium">{selectedAssignment.materials?.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  Assigned to: {selectedAssignment.employees?.name || selectedAssignment.sites?.name}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Qty: {selectedAssignment.quantity}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="returnQty">Return Quantity *</Label>
+                  <Input
+                    id="returnQty"
+                    type="number"
+                    min="1"
+                    max={selectedAssignment.quantity}
+                    value={returnQuantity}
+                    onChange={(e) => setReturnQuantity(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="returnDate">Return Date</Label>
+                  <Input
+                    id="returnDate"
+                    type="date"
+                    value={returnDate}
+                    onChange={(e) => setReturnDate(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="returnedBy">Returned By</Label>
+                <Input
+                  id="returnedBy"
+                  value={returnedBy}
+                  onChange={(e) => setReturnedBy(e.target.value)}
+                  placeholder="Name of person returning"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="condition">Condition</Label>
+                  <Select value={returnCondition} onValueChange={(v) => setReturnCondition(v as MaterialCondition)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="good">Good</SelectItem>
+                      <SelectItem value="used">Used</SelectItem>
+                      <SelectItem value="damaged">Damaged</SelectItem>
+                      <SelectItem value="scrap">Scrap</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="toLocation">Return To Location</Label>
+                  <Select value={toLocationId} onValueChange={setToLocationId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {locations.map((l) => (
+                        <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="remarks">Remarks</Label>
+                <Textarea
+                  id="remarks"
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="Additional notes"
+                  rows={2}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleReturn} disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Process Return
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </MainLayout>
+  );
+};
+
+export default Returns;

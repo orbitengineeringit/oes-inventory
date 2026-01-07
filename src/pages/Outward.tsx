@@ -1,0 +1,470 @@
+import { useState, useEffect } from 'react';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/ui/page-header';
+import { DataTable } from '@/components/ui/data-table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+import { Plus, Edit, Loader2 } from 'lucide-react';
+
+const Outward = () => {
+  const { user } = useAuth();
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [materials, setMaterials] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [sites, setSites] = useState<any[]>([]);
+  const [purposes, setPurposes] = useState<any[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+
+  // Form state
+  const [issueType, setIssueType] = useState<'employee' | 'site'>('employee');
+  const [materialId, setMaterialId] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0]);
+  const [issuedBy, setIssuedBy] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
+  const [siteId, setSiteId] = useState('');
+  const [purposeId, setPurposeId] = useState('');
+  const [fromLocationId, setFromLocationId] = useState('');
+  const [expectedReturnDate, setExpectedReturnDate] = useState('');
+  const [remarks, setRemarks] = useState('');
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [txRes, matRes, empRes, siteRes, purRes, locRes] = await Promise.all([
+        supabase
+          .from('material_transactions')
+          .select('*, materials(name), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
+          .in('transaction_type', ['issue_employee', 'issue_site', 'outward'])
+          .eq('is_cancelled', false)
+          .order('created_at', { ascending: false }),
+        supabase.from('materials').select('*').eq('is_active', true).order('name'),
+        supabase.from('employees').select('*').eq('is_active', true).neq('status', 'left').order('name'),
+        supabase.from('sites').select('*').eq('is_active', true).eq('status', 'active').order('name'),
+        supabase.from('purposes').select('*').eq('is_active', true).order('name'),
+        supabase.from('store_locations').select('*').eq('is_active', true).order('name')
+      ]);
+      setTransactions(txRes.data || []);
+      setMaterials(matRes.data || []);
+      setEmployees(empRes.data || []);
+      setSites(siteRes.data || []);
+      setPurposes(purRes.data || []);
+      setLocations(locRes.data || []);
+    } catch (error) {
+      toast.error('Failed to fetch data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openAddDialog = () => {
+    setEditingTransaction(null);
+    setIssueType('employee');
+    setMaterialId('');
+    setQuantity('1');
+    setTransactionDate(new Date().toISOString().split('T')[0]);
+    setIssuedBy('');
+    setEmployeeId('');
+    setSiteId('');
+    setPurposeId('');
+    setFromLocationId('');
+    setExpectedReturnDate('');
+    setRemarks('');
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (tx: any) => {
+    setEditingTransaction(tx);
+    setIssueType(tx.transaction_type === 'issue_site' ? 'site' : 'employee');
+    setMaterialId(tx.material_id || '');
+    setQuantity(String(tx.quantity || 1));
+    setTransactionDate(tx.transaction_date || new Date().toISOString().split('T')[0]);
+    setIssuedBy(tx.issued_by || '');
+    setEmployeeId(tx.issue_to_employee_id || '');
+    setSiteId(tx.issue_to_site_id || '');
+    setPurposeId(tx.purpose_id || '');
+    setFromLocationId(tx.from_location_id || '');
+    setExpectedReturnDate(tx.expected_return_date || '');
+    setRemarks(tx.remarks || '');
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!materialId) {
+      toast.error('Material is required');
+      return;
+    }
+    if (!quantity || parseInt(quantity) <= 0) {
+      toast.error('Valid quantity is required');
+      return;
+    }
+    if (issueType === 'employee' && !employeeId) {
+      toast.error('Employee is required');
+      return;
+    }
+    if (issueType === 'site' && !siteId) {
+      toast.error('Site is required');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const material = materials.find(m => m.id === materialId);
+      const employee = employees.find(e => e.id === employeeId);
+      const site = sites.find(s => s.id === siteId);
+      const purpose = purposes.find(p => p.id === purposeId);
+      const location = locations.find(l => l.id === fromLocationId);
+
+      const txData = {
+        transaction_type: issueType === 'site' ? 'issue_site' as const : 'issue_employee' as const,
+        material_id: materialId,
+        quantity: parseInt(quantity),
+        transaction_date: transactionDate,
+        issued_by: issuedBy.trim() || null,
+        issue_to_employee_id: issueType === 'employee' ? employeeId : null,
+        issue_to_site_id: issueType === 'site' ? siteId : null,
+        purpose_id: purposeId || null,
+        from_location_id: fromLocationId || null,
+        expected_return_date: expectedReturnDate || null,
+        remarks: remarks.trim() || null,
+        created_by: user?.id
+      };
+
+      if (editingTransaction) {
+        const { error } = await supabase
+          .from('material_transactions')
+          .update(txData)
+          .eq('id', editingTransaction.id);
+        
+        if (error) throw error;
+
+        await supabase.from('material_history').insert({
+          transaction_id: editingTransaction.id,
+          action_type: 'edit',
+          material_id: materialId,
+          material_name: material?.name,
+          quantity: parseInt(quantity),
+          performed_by: issuedBy || 'System',
+          employee_id: issueType === 'employee' ? employeeId : null,
+          employee_name: employee?.name,
+          site_id: issueType === 'site' ? siteId : null,
+          site_name: site?.name,
+          from_location: location?.name,
+          edit_reason: 'Transaction updated',
+          created_by: user?.id
+        });
+
+        toast.success('Outward entry updated successfully');
+      } else {
+        const { data: newTx, error } = await supabase
+          .from('material_transactions')
+          .insert(txData)
+          .select()
+          .single();
+        
+        if (error) throw error;
+
+        await supabase.from('material_history').insert({
+          transaction_id: newTx.id,
+          action_type: issueType === 'site' ? 'issue_site' : 'issue_employee',
+          material_id: materialId,
+          material_name: material?.name,
+          quantity: parseInt(quantity),
+          performed_by: issuedBy || 'System',
+          employee_id: issueType === 'employee' ? employeeId : null,
+          employee_name: employee?.name,
+          site_id: issueType === 'site' ? siteId : null,
+          site_name: site?.name,
+          from_location: location?.name,
+          remarks: remarks.trim() || null,
+          created_by: user?.id
+        });
+
+        // Update inventory
+        if (fromLocationId) {
+          const { data: existingInv } = await supabase
+            .from('inventory')
+            .select('*')
+            .eq('material_id', materialId)
+            .eq('store_location_id', fromLocationId)
+            .single();
+
+          if (existingInv && existingInv.quantity >= parseInt(quantity)) {
+            await supabase
+              .from('inventory')
+              .update({ quantity: existingInv.quantity - parseInt(quantity) })
+              .eq('id', existingInv.id);
+          }
+        }
+
+        // Create assignment
+        await supabase.from('material_assignments').insert({
+          material_id: materialId,
+          transaction_id: newTx.id,
+          quantity: parseInt(quantity),
+          assigned_to_employee_id: issueType === 'employee' ? employeeId : null,
+          assigned_to_site_id: issueType === 'site' ? siteId : null,
+          expected_return_date: expectedReturnDate || null
+        });
+
+        toast.success('Outward entry created successfully');
+      }
+
+      setDialogOpen(false);
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to save entry');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const getTypeBadge = (type: string) => {
+    if (type === 'issue_employee') return { label: 'To Employee', className: 'bg-blue-500/10 text-blue-600' };
+    if (type === 'issue_site') return { label: 'To Site', className: 'bg-purple-500/10 text-purple-600' };
+    return { label: 'Outward', className: 'bg-orange-500/10 text-orange-600' };
+  };
+
+  const columns = [
+    {
+      key: 'transaction_date',
+      header: 'Date',
+      render: (item: any) => new Date(item.transaction_date).toLocaleDateString()
+    },
+    {
+      key: 'material',
+      header: 'Material',
+      render: (item: any) => item.materials?.name || '-'
+    },
+    { key: 'quantity', header: 'Qty' },
+    {
+      key: 'type',
+      header: 'Type',
+      render: (item: any) => {
+        const badge = getTypeBadge(item.transaction_type);
+        return <Badge variant="outline" className={badge.className}>{badge.label}</Badge>;
+      }
+    },
+    {
+      key: 'issued_to',
+      header: 'Issued To',
+      render: (item: any) => item.employees?.name || item.sites?.name || '-'
+    },
+    { key: 'issued_by', header: 'Issued By', render: (item: any) => item.issued_by || '-' },
+    {
+      key: 'purpose',
+      header: 'Purpose',
+      render: (item: any) => item.purposes?.name || '-'
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (item: any) => (
+        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
+          <Edit className="h-4 w-4" />
+        </Button>
+      )
+    }
+  ];
+
+  return (
+    <MainLayout>
+      <PageHeader
+        title="Outward Entry"
+        description="Issue materials to employees or sites"
+        action={
+          <Button onClick={openAddDialog}>
+            <Plus className="h-4 w-4 mr-2" />
+            New Outward
+          </Button>
+        }
+      />
+
+      <DataTable
+        data={transactions}
+        columns={columns}
+        searchPlaceholder="Search entries..."
+        searchKeys={['issued_by']}
+        isLoading={loading}
+        emptyMessage="No outward entries found"
+      />
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingTransaction ? 'Edit Outward Entry' : 'New Outward Entry'}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <Tabs value={issueType} onValueChange={(v) => setIssueType(v as 'employee' | 'site')}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="employee">Issue to Employee</TabsTrigger>
+                <TabsTrigger value="site">Issue to Site</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="material">Material *</Label>
+                <Select value={materialId} onValueChange={setMaterialId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select material" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {materials.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="quantity">Quantity *</Label>
+                <Input
+                  id="quantity"
+                  type="number"
+                  min="1"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="date">Date</Label>
+                <Input
+                  id="date"
+                  type="date"
+                  value={transactionDate}
+                  onChange={(e) => setTransactionDate(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="issuedBy">Issued By</Label>
+                <Input
+                  id="issuedBy"
+                  value={issuedBy}
+                  onChange={(e) => setIssuedBy(e.target.value)}
+                  placeholder="Name of issuer"
+                />
+              </div>
+            </div>
+
+            {issueType === 'employee' ? (
+              <div className="space-y-2">
+                <Label htmlFor="employee">Issue To Employee *</Label>
+                <Select value={employeeId} onValueChange={setEmployeeId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select employee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {employees.map((e) => (
+                      <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="site">Issue To Site *</Label>
+                <Select value={siteId} onValueChange={setSiteId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select site" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sites.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="fromLocation">From Location</Label>
+                <Select value={fromLocationId} onValueChange={setFromLocationId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {locations.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="purpose">Purpose</Label>
+                <Select value={purposeId} onValueChange={setPurposeId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select purpose" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {purposes.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="expectedReturn">Expected Return Date</Label>
+              <Input
+                id="expectedReturn"
+                type="date"
+                value={expectedReturnDate}
+                onChange={(e) => setExpectedReturnDate(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="remarks">Remarks</Label>
+              <Textarea
+                id="remarks"
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                placeholder="Additional notes"
+                rows={2}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {editingTransaction ? 'Update' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </MainLayout>
+  );
+};
+
+export default Outward;

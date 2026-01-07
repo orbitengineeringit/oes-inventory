@@ -1,0 +1,870 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.1"
+  }
+  public: {
+    Tables: {
+      categories: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
+      designations: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
+      employees: {
+        Row: {
+          created_at: string | null
+          designation_id: string | null
+          email: string | null
+          id: string
+          is_active: boolean | null
+          mobile: string | null
+          name: string
+          status: Database["public"]["Enums"]["employee_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          designation_id?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          mobile?: string | null
+          name: string
+          status?: Database["public"]["Enums"]["employee_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          designation_id?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          mobile?: string | null
+          name?: string
+          status?: Database["public"]["Enums"]["employee_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employees_designation_id_fkey"
+            columns: ["designation_id"]
+            isOneToOne: false
+            referencedRelation: "designations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory: {
+        Row: {
+          created_at: string | null
+          id: string
+          material_id: string | null
+          quantity: number | null
+          store_location_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          material_id?: string | null
+          quantity?: number | null
+          store_location_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          material_id?: string | null
+          quantity?: number | null
+          store_location_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_store_location_id_fkey"
+            columns: ["store_location_id"]
+            isOneToOne: false
+            referencedRelation: "store_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      material_assignments: {
+        Row: {
+          actual_return_date: string | null
+          assigned_date: string | null
+          assigned_to_employee_id: string | null
+          assigned_to_site_id: string | null
+          created_at: string | null
+          expected_return_date: string | null
+          id: string
+          is_active: boolean | null
+          material_id: string | null
+          quantity: number
+          return_condition:
+            | Database["public"]["Enums"]["material_condition"]
+            | null
+          status: string | null
+          transaction_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          actual_return_date?: string | null
+          assigned_date?: string | null
+          assigned_to_employee_id?: string | null
+          assigned_to_site_id?: string | null
+          created_at?: string | null
+          expected_return_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          material_id?: string | null
+          quantity: number
+          return_condition?:
+            | Database["public"]["Enums"]["material_condition"]
+            | null
+          status?: string | null
+          transaction_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          actual_return_date?: string | null
+          assigned_date?: string | null
+          assigned_to_employee_id?: string | null
+          assigned_to_site_id?: string | null
+          created_at?: string | null
+          expected_return_date?: string | null
+          id?: string
+          is_active?: boolean | null
+          material_id?: string | null
+          quantity?: number
+          return_condition?:
+            | Database["public"]["Enums"]["material_condition"]
+            | null
+          status?: string | null
+          transaction_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "material_assignments_assigned_to_employee_id_fkey"
+            columns: ["assigned_to_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_assignments_assigned_to_site_id_fkey"
+            columns: ["assigned_to_site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_assignments_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_assignments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "material_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      material_history: {
+        Row: {
+          action_type: Database["public"]["Enums"]["transaction_type"]
+          condition: Database["public"]["Enums"]["material_condition"] | null
+          created_at: string | null
+          created_by: string | null
+          edit_reason: string | null
+          employee_id: string | null
+          employee_name: string | null
+          field_changed: string | null
+          from_location: string | null
+          id: string
+          invoice_number: string | null
+          material_id: string | null
+          material_name: string | null
+          new_value: string | null
+          old_value: string | null
+          performed_by: string | null
+          po_number: string | null
+          quantity: number | null
+          remarks: string | null
+          site_id: string | null
+          site_name: string | null
+          to_location: string | null
+          transaction_id: string | null
+          vendor_id: string | null
+          vendor_name: string | null
+        }
+        Insert: {
+          action_type: Database["public"]["Enums"]["transaction_type"]
+          condition?: Database["public"]["Enums"]["material_condition"] | null
+          created_at?: string | null
+          created_by?: string | null
+          edit_reason?: string | null
+          employee_id?: string | null
+          employee_name?: string | null
+          field_changed?: string | null
+          from_location?: string | null
+          id?: string
+          invoice_number?: string | null
+          material_id?: string | null
+          material_name?: string | null
+          new_value?: string | null
+          old_value?: string | null
+          performed_by?: string | null
+          po_number?: string | null
+          quantity?: number | null
+          remarks?: string | null
+          site_id?: string | null
+          site_name?: string | null
+          to_location?: string | null
+          transaction_id?: string | null
+          vendor_id?: string | null
+          vendor_name?: string | null
+        }
+        Update: {
+          action_type?: Database["public"]["Enums"]["transaction_type"]
+          condition?: Database["public"]["Enums"]["material_condition"] | null
+          created_at?: string | null
+          created_by?: string | null
+          edit_reason?: string | null
+          employee_id?: string | null
+          employee_name?: string | null
+          field_changed?: string | null
+          from_location?: string | null
+          id?: string
+          invoice_number?: string | null
+          material_id?: string | null
+          material_name?: string | null
+          new_value?: string | null
+          old_value?: string | null
+          performed_by?: string | null
+          po_number?: string | null
+          quantity?: number | null
+          remarks?: string | null
+          site_id?: string | null
+          site_name?: string | null
+          to_location?: string | null
+          transaction_id?: string | null
+          vendor_id?: string | null
+          vendor_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "material_history_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_history_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_history_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_history_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "material_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_history_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      material_transactions: {
+        Row: {
+          cancel_reason: string | null
+          condition: Database["public"]["Enums"]["material_condition"] | null
+          created_at: string | null
+          created_by: string | null
+          expected_return_date: string | null
+          from_location_id: string | null
+          id: string
+          invoice_number: string | null
+          is_cancelled: boolean | null
+          issue_to_employee_id: string | null
+          issue_to_site_id: string | null
+          issued_by: string | null
+          material_id: string | null
+          po_number: string | null
+          purpose_id: string | null
+          quantity: number
+          rate: number | null
+          received_by: string | null
+          remarks: string | null
+          return_condition:
+            | Database["public"]["Enums"]["material_condition"]
+            | null
+          returned_by: string | null
+          to_location_id: string | null
+          transaction_date: string | null
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string | null
+          vendor_id: string | null
+        }
+        Insert: {
+          cancel_reason?: string | null
+          condition?: Database["public"]["Enums"]["material_condition"] | null
+          created_at?: string | null
+          created_by?: string | null
+          expected_return_date?: string | null
+          from_location_id?: string | null
+          id?: string
+          invoice_number?: string | null
+          is_cancelled?: boolean | null
+          issue_to_employee_id?: string | null
+          issue_to_site_id?: string | null
+          issued_by?: string | null
+          material_id?: string | null
+          po_number?: string | null
+          purpose_id?: string | null
+          quantity: number
+          rate?: number | null
+          received_by?: string | null
+          remarks?: string | null
+          return_condition?:
+            | Database["public"]["Enums"]["material_condition"]
+            | null
+          returned_by?: string | null
+          to_location_id?: string | null
+          transaction_date?: string | null
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string | null
+          vendor_id?: string | null
+        }
+        Update: {
+          cancel_reason?: string | null
+          condition?: Database["public"]["Enums"]["material_condition"] | null
+          created_at?: string | null
+          created_by?: string | null
+          expected_return_date?: string | null
+          from_location_id?: string | null
+          id?: string
+          invoice_number?: string | null
+          is_cancelled?: boolean | null
+          issue_to_employee_id?: string | null
+          issue_to_site_id?: string | null
+          issued_by?: string | null
+          material_id?: string | null
+          po_number?: string | null
+          purpose_id?: string | null
+          quantity?: number
+          rate?: number | null
+          received_by?: string | null
+          remarks?: string | null
+          return_condition?:
+            | Database["public"]["Enums"]["material_condition"]
+            | null
+          returned_by?: string | null
+          to_location_id?: string | null
+          transaction_date?: string | null
+          transaction_type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string | null
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "material_transactions_from_location_id_fkey"
+            columns: ["from_location_id"]
+            isOneToOne: false
+            referencedRelation: "store_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_transactions_issue_to_employee_id_fkey"
+            columns: ["issue_to_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_transactions_issue_to_site_id_fkey"
+            columns: ["issue_to_site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_transactions_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_transactions_purpose_id_fkey"
+            columns: ["purpose_id"]
+            isOneToOne: false
+            referencedRelation: "purposes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_transactions_to_location_id_fkey"
+            columns: ["to_location_id"]
+            isOneToOne: false
+            referencedRelation: "store_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_transactions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materials: {
+        Row: {
+          category_id: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          max_stock: number | null
+          min_stock: number | null
+          name: string
+          reorder_level: number | null
+          serial_number: string | null
+          store_location_id: string | null
+          unit: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_stock?: number | null
+          min_stock?: number | null
+          name: string
+          reorder_level?: number | null
+          serial_number?: string | null
+          store_location_id?: string | null
+          unit?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_stock?: number | null
+          min_stock?: number | null
+          name?: string
+          reorder_level?: number | null
+          serial_number?: string | null
+          store_location_id?: string | null
+          unit?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "materials_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "materials_store_location_id_fkey"
+            columns: ["store_location_id"]
+            isOneToOne: false
+            referencedRelation: "store_locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          full_name: string | null
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      purposes: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
+      sites: {
+        Row: {
+          client_name: string | null
+          contact_person: string | null
+          contact_phone: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          location: string | null
+          name: string
+          start_date: string | null
+          status: Database["public"]["Enums"]["site_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          client_name?: string | null
+          contact_person?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          location?: string | null
+          name: string
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["site_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          client_name?: string | null
+          contact_person?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          location?: string | null
+          name?: string
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["site_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      store_locations: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
+      vendors: {
+        Row: {
+          address: string | null
+          contact_person: string | null
+          created_at: string | null
+          email: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          phone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      employee_status: "office" | "site" | "left"
+      material_condition: "new" | "good" | "used" | "damaged" | "scrap"
+      site_status: "active" | "completed" | "on_hold" | "cancelled"
+      transaction_type:
+        | "inward"
+        | "outward"
+        | "issue_employee"
+        | "issue_site"
+        | "transfer"
+        | "receive"
+        | "return"
+        | "adjustment"
+        | "edit"
+        | "status_change"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      employee_status: ["office", "site", "left"],
+      material_condition: ["new", "good", "used", "damaged", "scrap"],
+      site_status: ["active", "completed", "on_hold", "cancelled"],
+      transaction_type: [
+        "inward",
+        "outward",
+        "issue_employee",
+        "issue_site",
+        "transfer",
+        "receive",
+        "return",
+        "adjustment",
+        "edit",
+        "status_change",
+      ],
+    },
+  },
+} as const

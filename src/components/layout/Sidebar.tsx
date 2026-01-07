@@ -1,0 +1,143 @@
+import { NavLink, useLocation } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+import {
+  LayoutDashboard,
+  Users,
+  Package,
+  Building2,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  RotateCcw,
+  History,
+  Settings,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  Menu
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+
+const menuItems = [
+  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/employees', label: 'Employees', icon: Users },
+  { path: '/materials', label: 'Materials', icon: Package },
+  { path: '/sites', label: 'Sites', icon: Building2 },
+  { path: '/inward', label: 'Inward Entry', icon: ArrowDownToLine },
+  { path: '/outward', label: 'Outward Entry', icon: ArrowUpFromLine },
+  { path: '/returns', label: 'Returns', icon: RotateCcw },
+  { path: '/history', label: 'History', icon: History },
+  { path: '/settings', label: 'Settings', icon: Settings },
+];
+
+const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onCollapse?: () => void }) => {
+  const location = useLocation();
+  const { signOut, user } = useAuth();
+
+  return (
+    <div className="flex flex-col h-full bg-card border-r border-border">
+      {/* Header */}
+      <div className={cn(
+        "flex items-center h-16 px-4 border-b border-border",
+        collapsed ? "justify-center" : "justify-between"
+      )}>
+        {!collapsed && (
+          <div className="flex items-center gap-2">
+            <Package className="h-6 w-6 text-primary" />
+            <span className="font-bold text-lg">Inventory</span>
+          </div>
+        )}
+        {collapsed && <Package className="h-6 w-6 text-primary" />}
+        {onCollapse && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden md:flex"
+            onClick={onCollapse}
+          >
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </Button>
+        )}
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
+        {menuItems.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                "hover:bg-accent hover:text-accent-foreground",
+                isActive
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground",
+                collapsed && "justify-center px-2"
+              )
+            }
+          >
+            <item.icon className={cn("h-5 w-5 flex-shrink-0")} />
+            {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* User & Logout */}
+      <div className="border-t border-border p-4">
+        {!collapsed && user && (
+          <p className="text-xs text-muted-foreground mb-2 truncate">
+            {user.email}
+          </p>
+        )}
+        <Button
+          variant="ghost"
+          className={cn(
+            "w-full text-muted-foreground hover:text-destructive hover:bg-destructive/10",
+            collapsed ? "px-2" : "justify-start"
+          )}
+          onClick={() => signOut()}
+        >
+          <LogOut className="h-4 w-4" />
+          {!collapsed && <span className="ml-2">Logout</span>}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export const Sidebar = () => {
+  const [collapsed, setCollapsed] = useState(false);
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
+          "hidden md:flex flex-col h-screen sticky top-0 transition-all duration-300",
+          collapsed ? "w-16" : "w-64"
+        )}
+      >
+        <SidebarContent collapsed={collapsed} onCollapse={() => setCollapsed(!collapsed)} />
+      </aside>
+
+      {/* Mobile Sidebar */}
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden fixed top-4 left-4 z-50"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="p-0 w-64">
+          <SidebarContent collapsed={false} />
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+};
