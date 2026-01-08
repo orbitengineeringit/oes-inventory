@@ -16,12 +16,23 @@ import {
   Loader2
 } from 'lucide-react';
 
+interface MaterialWithStock {
+  id: string;
+  name: string;
+  reorder_level: number;
+  min_stock: number;
+  unit: string;
+  inventory: { quantity: number }[];
+}
+
 interface DashboardStats {
   totalMaterials: number;
   totalEmployees: number;
   totalSites: number;
   lowStockCount: number;
   recentTransactions: any[];
+  lowStockItems: { id: string; name: string; quantity: number; reorder_level: number; unit: string }[];
+  totalStockValue: number;
 }
 
 const Dashboard = () => {
@@ -30,29 +41,58 @@ const Dashboard = () => {
     totalEmployees: 0,
     totalSites: 0,
     lowStockCount: 0,
-    recentTransactions: []
+    recentTransactions: [],
+    lowStockItems: [],
+    totalStockValue: 0
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [materialsRes, employeesRes, sitesRes, historyRes] = await Promise.all([
+        const [materialsRes, employeesRes, sitesRes, historyRes, inventoryRes] = await Promise.all([
           supabase.from('materials').select('id', { count: 'exact' }).eq('is_active', true),
           supabase.from('employees').select('id', { count: 'exact' }).eq('is_active', true),
           supabase.from('sites').select('id', { count: 'exact' }).eq('is_active', true),
           supabase.from('material_history')
             .select('*')
             .order('created_at', { ascending: false })
-            .limit(10)
+            .limit(10),
+          supabase.from('materials')
+            .select('id, name, reorder_level, min_stock, unit, inventory(quantity)')
+            .eq('is_active', true)
         ]);
+
+        // Calculate stock quantities and identify low stock items
+        const materialsWithStock = (inventoryRes.data || []) as unknown as MaterialWithStock[];
+        let totalStock = 0;
+        const lowStock: { id: string; name: string; quantity: number; reorder_level: number; unit: string }[] = [];
+
+        materialsWithStock.forEach((material) => {
+          const qty = material.inventory?.reduce((sum, inv) => sum + (inv.quantity || 0), 0) || 0;
+          totalStock += qty;
+          if (qty <= (material.reorder_level || 10)) {
+            lowStock.push({
+              id: material.id,
+              name: material.name,
+              quantity: qty,
+              reorder_level: material.reorder_level || 10,
+              unit: material.unit || 'pcs'
+            });
+          }
+        });
+
+        // Sort by quantity (lowest first)
+        lowStock.sort((a, b) => a.quantity - b.quantity);
 
         setStats({
           totalMaterials: materialsRes.count || 0,
           totalEmployees: employeesRes.count || 0,
           totalSites: sitesRes.count || 0,
-          lowStockCount: 0,
-          recentTransactions: historyRes.data || []
+          lowStockCount: lowStock.length,
+          recentTransactions: historyRes.data || [],
+          lowStockItems: lowStock.slice(0, 5),
+          totalStockValue: totalStock
         });
       } catch (error) {
         console.error('Error fetching stats:', error);
@@ -102,10 +142,11 @@ const Dashboard = () => {
           subtitle="Active items in inventory"
         />
         <StatCard
-          title="Employees"
-          value={stats.totalEmployees}
-          icon={Users}
-          subtitle="Active employees"
+          title="Total Stock"
+          value={stats.totalStockValue.toLocaleString()}
+          icon={Package}
+          subtitle="Units across all materials"
+          iconClassName="bg-primary/10"
         />
         <StatCard
           title="Active Sites"
@@ -118,9 +159,47 @@ const Dashboard = () => {
           value={stats.lowStockCount}
           icon={AlertTriangle}
           subtitle="Items below reorder level"
-          iconClassName="bg-destructive/10"
+          iconClassName={stats.lowStockCount > 0 ? "bg-destructive/10" : "bg-green-500/10"}
         />
       </div>
+
+      {/* Low Stock Alerts Section */}
+      {stats.lowStockItems.length > 0 && (
+        <Card className="mb-6 border-destructive/20 bg-destructive/5">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              Low Stock Alerts
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {stats.lowStockItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-background border border-destructive/20"
+                >
+                  <div>
+                    <p className="font-medium text-sm">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Reorder at: {item.reorder_level} {item.unit}
+                    </p>
+                  </div>
+                  <Badge variant="destructive" className="text-xs">
+                    {item.quantity} {item.unit}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+            <a
+              href="/materials"
+              className="inline-block mt-4 text-sm text-primary hover:underline"
+            >
+              View all materials →
+            </a>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Quick Actions & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
