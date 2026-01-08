@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2 } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -25,6 +25,7 @@ const Inward = () => {
   const [locations, setLocations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
 
@@ -40,6 +41,11 @@ const Inward = () => {
   const [condition, setCondition] = useState<MaterialCondition>('new');
   const [locationId, setLocationId] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
+
+  // New vendor form
+  const [newVendorName, setNewVendorName] = useState('');
+  const [newVendorPhone, setNewVendorPhone] = useState('');
 
   useEffect(() => {
     fetchData();
@@ -82,6 +88,7 @@ const Inward = () => {
     setCondition('new');
     setLocationId('');
     setRemarks('');
+    setSerialNumber('');
     setDialogOpen(true);
   };
 
@@ -98,7 +105,37 @@ const Inward = () => {
     setCondition(tx.condition || 'new');
     setLocationId(tx.to_location_id || '');
     setRemarks(tx.remarks || '');
+    setSerialNumber('');
     setDialogOpen(true);
+  };
+
+  const handleAddVendor = async () => {
+    if (!newVendorName.trim()) {
+      toast.error('Vendor name is required');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { data, error } = await supabase
+        .from('vendors')
+        .insert({ name: newVendorName.trim(), phone: newVendorPhone.trim() || null })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setVendors([...vendors, data]);
+      setVendorId(data.id);
+      setVendorDialogOpen(false);
+      setNewVendorName('');
+      setNewVendorPhone('');
+      toast.success('Vendor added successfully');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to add vendor');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSave = async () => {
@@ -141,7 +178,6 @@ const Inward = () => {
         
         if (error) throw error;
 
-        // Log edit in history
         await supabase.from('material_history').insert({
           transaction_id: editingTransaction.id,
           action_type: 'edit',
@@ -165,7 +201,6 @@ const Inward = () => {
         
         if (error) throw error;
 
-        // Log in history
         await supabase.from('material_history').insert({
           transaction_id: newTx.id,
           action_type: 'inward',
@@ -194,7 +229,7 @@ const Inward = () => {
         if (existingInv) {
           await supabase
             .from('inventory')
-            .update({ quantity: existingInv.quantity + parseInt(quantity) })
+            .update({ quantity: (existingInv.quantity || 0) + parseInt(quantity) })
             .eq('id', existingInv.id);
         } else if (locationId) {
           await supabase.from('inventory').insert({
@@ -235,6 +270,7 @@ const Inward = () => {
       render: (item: any) => item.vendors?.name || '-'
     },
     { key: 'invoice_number', header: 'Invoice No.', render: (item: any) => item.invoice_number || '-' },
+    { key: 'po_number', header: 'PO No.', render: (item: any) => item.po_number || '-' },
     {
       key: 'condition',
       header: 'Condition',
@@ -323,44 +359,64 @@ const Inward = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="receivedBy">Received By</Label>
+                <Label htmlFor="serialNumber">Serial No.</Label>
                 <Input
-                  id="receivedBy"
-                  value={receivedBy}
-                  onChange={(e) => setReceivedBy(e.target.value)}
-                  placeholder="Name of receiver"
+                  id="serialNumber"
+                  value={serialNumber}
+                  onChange={(e) => setSerialNumber(e.target.value)}
+                  placeholder="Serial number"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="vendor">Vendor/Supplier</Label>
-                <Select value={vendorId} onValueChange={setVendorId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select vendor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {vendors.map((v) => (
-                      <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="receivedBy">Received By</Label>
+              <Input
+                id="receivedBy"
+                value={receivedBy}
+                onChange={(e) => setReceivedBy(e.target.value)}
+                placeholder="Name of receiver"
+              />
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="location">Store Location</Label>
-                <Select value={locationId} onValueChange={setLocationId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {locations.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="vendor">Vendor/Supplier (Optional)</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setVendorDialogOpen(true)}
+                  className="h-6 px-2 text-xs"
+                >
+                  <UserPlus className="h-3 w-3 mr-1" />
+                  Add New
+                </Button>
               </div>
+              <Select value={vendorId} onValueChange={setVendorId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select vendor (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {vendors.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="location">Store Location</Label>
+              <Select value={locationId} onValueChange={setLocationId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations.map((l) => (
+                    <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -433,6 +489,44 @@ const Inward = () => {
             <Button onClick={handleSave} disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {editingTransaction ? 'Update' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Vendor Dialog */}
+      <Dialog open={vendorDialogOpen} onOpenChange={setVendorDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Add New Vendor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="vendorName">Vendor Name *</Label>
+              <Input
+                id="vendorName"
+                value={newVendorName}
+                onChange={(e) => setNewVendorName(e.target.value)}
+                placeholder="Enter vendor name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="vendorPhone">Phone (Optional)</Label>
+              <Input
+                id="vendorPhone"
+                value={newVendorPhone}
+                onChange={(e) => setNewVendorPhone(e.target.value)}
+                placeholder="Phone number"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setVendorDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleAddVendor} disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Add Vendor
             </Button>
           </DialogFooter>
         </DialogContent>

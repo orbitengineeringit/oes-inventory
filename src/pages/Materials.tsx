@@ -27,15 +27,11 @@ const Materials = () => {
   const [saving, setSaving] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
 
-  // Form state
+  // Form state - simplified
   const [name, setName] = useState('');
-  const [serialNumber, setSerialNumber] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [unit, setUnit] = useState('pcs');
   const [description, setDescription] = useState('');
-  const [minStock, setMinStock] = useState('0');
-  const [maxStock, setMaxStock] = useState('100');
-  const [reorderLevel, setReorderLevel] = useState('10');
   const [locationId, setLocationId] = useState('');
 
   useEffect(() => {
@@ -62,13 +58,9 @@ const Materials = () => {
   const openAddDialog = () => {
     setEditingMaterial(null);
     setName('');
-    setSerialNumber('');
     setCategoryId('');
     setUnit('pcs');
     setDescription('');
-    setMinStock('0');
-    setMaxStock('100');
-    setReorderLevel('10');
     setLocationId('');
     setDialogOpen(true);
   };
@@ -76,13 +68,9 @@ const Materials = () => {
   const openEditDialog = (material: Material) => {
     setEditingMaterial(material);
     setName(material.name);
-    setSerialNumber(material.serial_number || '');
     setCategoryId(material.category_id || '');
     setUnit(material.unit || 'pcs');
     setDescription(material.description || '');
-    setMinStock(String(material.min_stock || 0));
-    setMaxStock(String(material.max_stock || 100));
-    setReorderLevel(String(material.reorder_level || 10));
     setLocationId(material.store_location_id || '');
     setDialogOpen(true);
   };
@@ -97,13 +85,9 @@ const Materials = () => {
     try {
       const materialData = {
         name: name.trim(),
-        serial_number: serialNumber.trim() || null,
         category_id: categoryId || null,
         unit: unit.trim() || 'pcs',
         description: description.trim() || null,
-        min_stock: parseInt(minStock) || 0,
-        max_stock: parseInt(maxStock) || 100,
-        reorder_level: parseInt(reorderLevel) || 10,
         store_location_id: locationId || null
       };
 
@@ -145,7 +129,6 @@ const Materials = () => {
 
   const columns = [
     { key: 'name', header: 'Name' },
-    { key: 'serial_number', header: 'Serial No.', render: (item: Material) => item.serial_number || '-' },
     {
       key: 'category_id',
       header: 'Category',
@@ -160,9 +143,9 @@ const Materials = () => {
       render: (item: Material) => getLocationName(item.store_location_id)
     },
     {
-      key: 'reorder_level',
-      header: 'Reorder Level',
-      render: (item: Material) => item.reorder_level || 0
+      key: 'description',
+      header: 'Description',
+      render: (item: Material) => item.description || '-'
     },
     {
       key: 'actions',
@@ -192,13 +175,13 @@ const Materials = () => {
         data={materials}
         columns={columns}
         searchPlaceholder="Search materials..."
-        searchKeys={['name', 'serial_number']}
+        searchKeys={['name']}
         isLoading={loading}
         emptyMessage="No materials found. Add your first material!"
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {editingMaterial ? 'Edit Material' : 'Add Material'}
@@ -206,26 +189,14 @@ const Materials = () => {
           </DialogHeader>
           
           <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Name *</Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Material name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="serial">Serial/Batch No.</Label>
-                <Input
-                  id="serial"
-                  value={serialNumber}
-                  onChange={(e) => setSerialNumber(e.target.value)}
-                  placeholder="Serial number"
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="name">Name *</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Material name"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -284,36 +255,6 @@ const Materials = () => {
                 placeholder="Material description"
                 rows={2}
               />
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="minStock">Min Stock</Label>
-                <Input
-                  id="minStock"
-                  type="number"
-                  value={minStock}
-                  onChange={(e) => setMinStock(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="maxStock">Max Stock</Label>
-                <Input
-                  id="maxStock"
-                  type="number"
-                  value={maxStock}
-                  onChange={(e) => setMaxStock(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="reorderLevel">Reorder Level</Label>
-                <Input
-                  id="reorderLevel"
-                  type="number"
-                  value={reorderLevel}
-                  onChange={(e) => setReorderLevel(e.target.value)}
-                />
-              </div>
             </div>
           </div>
 

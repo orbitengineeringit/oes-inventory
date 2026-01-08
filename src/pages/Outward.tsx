@@ -9,11 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2 } from 'lucide-react';
+import { Plus, Edit, Loader2, AlertTriangle } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Outward = () => {
   const { user } = useAuth();
@@ -23,6 +24,7 @@ const Outward = () => {
   const [sites, setSites] = useState<any[]>([]);
   const [purposes, setPurposes] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
+  const [inventory, setInventory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -36,18 +38,52 @@ const Outward = () => {
   const [issuedBy, setIssuedBy] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [siteId, setSiteId] = useState('');
+  const [siteEmployeeId, setSiteEmployeeId] = useState(''); // Employee who took to site
   const [purposeId, setPurposeId] = useState('');
   const [fromLocationId, setFromLocationId] = useState('');
   const [expectedReturnDate, setExpectedReturnDate] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
+  const [poNumber, setPoNumber] = useState('');
+
+  // Stock validation
+  const [availableStock, setAvailableStock] = useState<number>(0);
+  const [stockWarning, setStockWarning] = useState('');
 
   useEffect(() => {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    // Check available stock when material or location changes
+    if (materialId && fromLocationId) {
+      const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
+      const stock = inv?.quantity || 0;
+      setAvailableStock(stock);
+      
+      if (parseInt(quantity) > stock) {
+        setStockWarning(`Only ${stock} units available in stock!`);
+      } else {
+        setStockWarning('');
+      }
+    } else if (materialId) {
+      // Sum all inventory for this material
+      const totalStock = inventory
+        .filter(i => i.material_id === materialId)
+        .reduce((sum, i) => sum + (i.quantity || 0), 0);
+      setAvailableStock(totalStock);
+      
+      if (parseInt(quantity) > totalStock) {
+        setStockWarning(`Only ${totalStock} units available in total stock!`);
+      } else {
+        setStockWarning('');
+      }
+    }
+  }, [materialId, fromLocationId, quantity, inventory]);
+
   const fetchData = async () => {
     try {
-      const [txRes, matRes, empRes, siteRes, purRes, locRes] = await Promise.all([
+      const [txRes, matRes, empRes, siteRes, purRes, locRes, invRes] = await Promise.all([
         supabase
           .from('material_transactions')
           .select('*, materials(name), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
@@ -58,7 +94,8 @@ const Outward = () => {
         supabase.from('employees').select('*').eq('is_active', true).neq('status', 'left').order('name'),
         supabase.from('sites').select('*').eq('is_active', true).eq('status', 'active').order('name'),
         supabase.from('purposes').select('*').eq('is_active', true).order('name'),
-        supabase.from('store_locations').select('*').eq('is_active', true).order('name')
+        supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
+        supabase.from('inventory').select('*')
       ]);
       setTransactions(txRes.data || []);
       setMaterials(matRes.data || []);
@@ -66,6 +103,7 @@ const Outward = () => {
       setSites(siteRes.data || []);
       setPurposes(purRes.data || []);
       setLocations(locRes.data || []);
+      setInventory(invRes.data || []);
     } catch (error) {
       toast.error('Failed to fetch data');
     } finally {
@@ -82,10 +120,15 @@ const Outward = () => {
     setIssuedBy('');
     setEmployeeId('');
     setSiteId('');
+    setSiteEmployeeId('');
     setPurposeId('');
     setFromLocationId('');
     setExpectedReturnDate('');
     setRemarks('');
+    setSerialNumber('');
+    setPoNumber('');
+    setAvailableStock(0);
+    setStockWarning('');
     setDialogOpen(true);
   };
 
@@ -98,10 +141,13 @@ const Outward = () => {
     setIssuedBy(tx.issued_by || '');
     setEmployeeId(tx.issue_to_employee_id || '');
     setSiteId(tx.issue_to_site_id || '');
+    setSiteEmployeeId('');
     setPurposeId(tx.purpose_id || '');
     setFromLocationId(tx.from_location_id || '');
     setExpectedReturnDate(tx.expected_return_date || '');
     setRemarks(tx.remarks || '');
+    setSerialNumber('');
+    setPoNumber(tx.po_number || '');
     setDialogOpen(true);
   };
 
@@ -123,10 +169,25 @@ const Outward = () => {
       return;
     }
 
+    // Stock validation for new entries
+    if (!editingTransaction) {
+      let stockToCheck = availableStock;
+      if (fromLocationId) {
+        const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
+        stockToCheck = inv?.quantity || 0;
+      }
+      
+      if (parseInt(quantity) > stockToCheck) {
+        toast.error(`Insufficient stock! Only ${stockToCheck} units available.`);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const material = materials.find(m => m.id === materialId);
       const employee = employees.find(e => e.id === employeeId);
+      const siteEmployee = employees.find(e => e.id === siteEmployeeId);
       const site = sites.find(s => s.id === siteId);
       const purpose = purposes.find(p => p.id === purposeId);
       const location = locations.find(l => l.id === fromLocationId);
@@ -137,12 +198,13 @@ const Outward = () => {
         quantity: parseInt(quantity),
         transaction_date: transactionDate,
         issued_by: issuedBy.trim() || null,
-        issue_to_employee_id: issueType === 'employee' ? employeeId : null,
+        issue_to_employee_id: issueType === 'employee' ? employeeId : (issueType === 'site' ? siteEmployeeId || null : null),
         issue_to_site_id: issueType === 'site' ? siteId : null,
         purpose_id: purposeId || null,
         from_location_id: fromLocationId || null,
         expected_return_date: expectedReturnDate || null,
         remarks: remarks.trim() || null,
+        po_number: poNumber.trim() || null,
         created_by: user?.id
       };
 
@@ -161,8 +223,8 @@ const Outward = () => {
           material_name: material?.name,
           quantity: parseInt(quantity),
           performed_by: issuedBy || 'System',
-          employee_id: issueType === 'employee' ? employeeId : null,
-          employee_name: employee?.name,
+          employee_id: issueType === 'employee' ? employeeId : siteEmployeeId || null,
+          employee_name: employee?.name || siteEmployee?.name,
           site_id: issueType === 'site' ? siteId : null,
           site_name: site?.name,
           from_location: location?.name,
@@ -187,16 +249,17 @@ const Outward = () => {
           material_name: material?.name,
           quantity: parseInt(quantity),
           performed_by: issuedBy || 'System',
-          employee_id: issueType === 'employee' ? employeeId : null,
-          employee_name: employee?.name,
+          employee_id: issueType === 'employee' ? employeeId : siteEmployeeId || null,
+          employee_name: employee?.name || siteEmployee?.name,
           site_id: issueType === 'site' ? siteId : null,
           site_name: site?.name,
           from_location: location?.name,
+          po_number: poNumber.trim() || null,
           remarks: remarks.trim() || null,
           created_by: user?.id
         });
 
-        // Update inventory
+        // Update inventory - decrease stock
         if (fromLocationId) {
           const { data: existingInv } = await supabase
             .from('inventory')
@@ -205,10 +268,10 @@ const Outward = () => {
             .eq('store_location_id', fromLocationId)
             .single();
 
-          if (existingInv && existingInv.quantity >= parseInt(quantity)) {
+          if (existingInv) {
             await supabase
               .from('inventory')
-              .update({ quantity: existingInv.quantity - parseInt(quantity) })
+              .update({ quantity: Math.max(0, (existingInv.quantity || 0) - parseInt(quantity)) })
               .eq('id', existingInv.id);
           }
         }
@@ -218,7 +281,7 @@ const Outward = () => {
           material_id: materialId,
           transaction_id: newTx.id,
           quantity: parseInt(quantity),
-          assigned_to_employee_id: issueType === 'employee' ? employeeId : null,
+          assigned_to_employee_id: issueType === 'employee' ? employeeId : siteEmployeeId || null,
           assigned_to_site_id: issueType === 'site' ? siteId : null,
           expected_return_date: expectedReturnDate || null
         });
@@ -267,6 +330,7 @@ const Outward = () => {
       render: (item: any) => item.employees?.name || item.sites?.name || '-'
     },
     { key: 'issued_by', header: 'Issued By', render: (item: any) => item.issued_by || '-' },
+    { key: 'po_number', header: 'PO No.', render: (item: any) => item.po_number || '-' },
     {
       key: 'purpose',
       header: 'Purpose',
@@ -300,7 +364,7 @@ const Outward = () => {
         data={transactions}
         columns={columns}
         searchPlaceholder="Search entries..."
-        searchKeys={['issued_by']}
+        searchKeys={['issued_by', 'po_number']}
         isLoading={loading}
         emptyMessage="No outward entries found"
       />
@@ -337,16 +401,24 @@ const Outward = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="quantity">Quantity *</Label>
+                <Label htmlFor="quantity">Quantity * {availableStock > 0 && <span className="text-xs text-muted-foreground">(Available: {availableStock})</span>}</Label>
                 <Input
                   id="quantity"
                   type="number"
                   min="1"
+                  max={availableStock || undefined}
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                 />
               </div>
             </div>
+
+            {stockWarning && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>{stockWarning}</AlertDescription>
+              </Alert>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -360,14 +432,24 @@ const Outward = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="issuedBy">Issued By</Label>
+                <Label htmlFor="serialNumber">Serial No.</Label>
                 <Input
-                  id="issuedBy"
-                  value={issuedBy}
-                  onChange={(e) => setIssuedBy(e.target.value)}
-                  placeholder="Name of issuer"
+                  id="serialNumber"
+                  value={serialNumber}
+                  onChange={(e) => setSerialNumber(e.target.value)}
+                  placeholder="Serial number"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="issuedBy">Issued By</Label>
+              <Input
+                id="issuedBy"
+                value={issuedBy}
+                onChange={(e) => setIssuedBy(e.target.value)}
+                placeholder="Name of issuer"
+              />
             </div>
 
             {issueType === 'employee' ? (
@@ -385,19 +467,34 @@ const Outward = () => {
                 </Select>
               </div>
             ) : (
-              <div className="space-y-2">
-                <Label htmlFor="site">Issue To Site *</Label>
-                <Select value={siteId} onValueChange={setSiteId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select site" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sites.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="site">Issue To Site *</Label>
+                  <Select value={siteId} onValueChange={setSiteId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select site" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sites.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="siteEmployee">Taken By Employee</Label>
+                  <Select value={siteEmployeeId} onValueChange={setSiteEmployeeId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select employee who took it" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {employees.map((e) => (
+                        <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
             )}
 
             <div className="grid grid-cols-2 gap-4">
@@ -430,14 +527,26 @@ const Outward = () => {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="expectedReturn">Expected Return Date</Label>
-              <Input
-                id="expectedReturn"
-                type="date"
-                value={expectedReturnDate}
-                onChange={(e) => setExpectedReturnDate(e.target.value)}
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="poNumber">PO Number</Label>
+                <Input
+                  id="poNumber"
+                  value={poNumber}
+                  onChange={(e) => setPoNumber(e.target.value)}
+                  placeholder="PO number"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="expectedReturn">Expected Return Date</Label>
+                <Input
+                  id="expectedReturn"
+                  type="date"
+                  value={expectedReturnDate}
+                  onChange={(e) => setExpectedReturnDate(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -456,7 +565,7 @@ const Outward = () => {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={saving}>
+            <Button onClick={handleSave} disabled={saving || !!stockWarning}>
               {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {editingTransaction ? 'Update' : 'Save'}
             </Button>

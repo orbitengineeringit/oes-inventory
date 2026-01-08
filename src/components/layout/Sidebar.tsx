@@ -13,7 +13,8 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Menu
+  Menu,
+  ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ const menuItems = [
   { path: '/employees', label: 'Employees', icon: Users },
   { path: '/materials', label: 'Materials', icon: Package },
   { path: '/sites', label: 'Sites', icon: Building2 },
+  { path: '/inventory', label: 'Inventory List', icon: ClipboardList },
   { path: '/inward', label: 'Inward Entry', icon: ArrowDownToLine },
   { path: '/outward', label: 'Outward Entry', icon: ArrowUpFromLine },
   { path: '/returns', label: 'Returns', icon: RotateCcw },
