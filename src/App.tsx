@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
 import Materials from "./pages/Materials";
 import Sites from "./pages/Sites";
+import Inventory from "./pages/Inventory";
 import Inward from "./pages/Inward";
 import Outward from "./pages/Outward";
 import Returns from "./pages/Returns";
@@ -45,6 +46,7 @@ const AppRoutes = () => {
       <Route path="/employees" element={<ProtectedRoute><Employees /></ProtectedRoute>} />
       <Route path="/materials" element={<ProtectedRoute><Materials /></ProtectedRoute>} />
       <Route path="/sites" element={<ProtectedRoute><Sites /></ProtectedRoute>} />
+      <Route path="/inventory" element={<ProtectedRoute><Inventory /></ProtectedRoute>} />
       <Route path="/inward" element={<ProtectedRoute><Inward /></ProtectedRoute>} />
       <Route path="/outward" element={<ProtectedRoute><Outward /></ProtectedRoute>} />
       <Route path="/returns" element={<ProtectedRoute><Returns /></ProtectedRoute>} />
