@@ -1,0 +1,92 @@
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from './useAuth';
+
+export type AppRole = 'employee' | 'project_manager' | 'operations_manager' | 'sales_manager' | 'owner' | 'accounts' | 'store';
+
+interface UserRolesContextType {
+  roles: AppRole[];
+  loading: boolean;
+  hasRole: (role: AppRole) => boolean;
+  isManager: () => boolean;
+  isOwner: () => boolean;
+  isAccounts: () => boolean;
+  isStore: () => boolean;
+  canApproveRequests: () => boolean;
+  refetchRoles: () => Promise<void>;
+}
+
+const UserRolesContext = createContext<UserRolesContextType | undefined>(undefined);
+
+export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth();
+  const [roles, setRoles] = useState<AppRole[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchRoles = async () => {
+    if (!user) {
+      setRoles([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+      
+      const userRoles = data?.map(r => r.role as AppRole) || [];
+      // If no roles assigned, default to employee
+      setRoles(userRoles.length > 0 ? userRoles : ['employee']);
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      setRoles(['employee']);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRoles();
+  }, [user]);
+
+  const hasRole = (role: AppRole) => roles.includes(role);
+  
+  const isManager = () => 
+    roles.some(r => ['project_manager', 'operations_manager', 'sales_manager'].includes(r));
+  
+  const isOwner = () => hasRole('owner');
+  
+  const isAccounts = () => hasRole('accounts');
+  
+  const isStore = () => hasRole('store');
+  
+  const canApproveRequests = () => isManager() || isOwner() || isAccounts() || isStore();
+
+  return (
+    <UserRolesContext.Provider value={{ 
+      roles, 
+      loading, 
+      hasRole, 
+      isManager, 
+      isOwner, 
+      isAccounts, 
+      isStore,
+      canApproveRequests,
+      refetchRoles: fetchRoles 
+    }}>
+      {children}
+    </UserRolesContext.Provider>
+  );
+};
+
+export const useUserRoles = () => {
+  const context = useContext(UserRolesContext);
+  if (context === undefined) {
+    throw new Error('useUserRoles must be used within a UserRolesProvider');
+  }
+  return context;
+};
