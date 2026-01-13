@@ -21,8 +21,11 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
+import { FileText } from 'lucide-react';
+
 const menuItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/material-requests', label: 'Material Requests', icon: FileText },
   { path: '/employees', label: 'Employees', icon: Users },
   { path: '/materials', label: 'Materials', icon: Package },
   { path: '/sites', label: 'Sites', icon: Building2 },

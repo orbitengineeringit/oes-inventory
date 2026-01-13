@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Trash2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -41,15 +41,29 @@ const Inward = () => {
   const [condition, setCondition] = useState<MaterialCondition>('new');
   const [locationId, setLocationId] = useState('');
   const [remarks, setRemarks] = useState('');
-  const [serialNumber, setSerialNumber] = useState('');
+  
+  // Dynamic serial numbers based on quantity
+  const [serialNumbers, setSerialNumbers] = useState<string[]>(['']);
 
-  // New vendor form
+  // New vendor form with phone validation
   const [newVendorName, setNewVendorName] = useState('');
   const [newVendorPhone, setNewVendorPhone] = useState('');
+  const [phoneError, setPhoneError] = useState('');
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Update serial number fields when quantity changes
+  useEffect(() => {
+    const qty = parseInt(quantity) || 1;
+    setSerialNumbers(prev => {
+      if (qty > prev.length) {
+        return [...prev, ...Array(qty - prev.length).fill('')];
+      }
+      return prev.slice(0, qty);
+    });
+  }, [quantity]);
 
   const fetchData = async () => {
     try {
@@ -88,7 +102,7 @@ const Inward = () => {
     setCondition('new');
     setLocationId('');
     setRemarks('');
-    setSerialNumber('');
+    setSerialNumbers(['']);
     setDialogOpen(true);
   };
 
@@ -105,8 +119,19 @@ const Inward = () => {
     setCondition(tx.condition || 'new');
     setLocationId(tx.to_location_id || '');
     setRemarks(tx.remarks || '');
-    setSerialNumber('');
+    setSerialNumbers(Array(tx.quantity || 1).fill(''));
     setDialogOpen(true);
+  };
+
+  // Phone validation - only digits allowed
+  const handlePhoneChange = (value: string) => {
+    const digitsOnly = value.replace(/\D/g, '');
+    setNewVendorPhone(digitsOnly);
+    if (value !== digitsOnly && value.length > 0) {
+      setPhoneError('Only numbers are allowed');
+    } else {
+      setPhoneError('');
+    }
   };
 
   const handleAddVendor = async () => {
@@ -138,6 +163,14 @@ const Inward = () => {
     }
   };
 
+  const updateSerialNumber = (index: number, value: string) => {
+    setSerialNumbers(prev => {
+      const updated = [...prev];
+      updated[index] = value;
+      return updated;
+    });
+  };
+
   const handleSave = async () => {
     if (!materialId) {
       toast.error('Material is required');
@@ -154,6 +187,9 @@ const Inward = () => {
       const vendor = vendors.find(v => v.id === vendorId);
       const location = locations.find(l => l.id === locationId);
 
+      // Combine serial numbers into a single string
+      const serialNumbersStr = serialNumbers.filter(s => s.trim()).join(', ');
+
       const txData = {
         transaction_type: 'inward' as const,
         material_id: materialId,
@@ -166,7 +202,7 @@ const Inward = () => {
         rate: rate ? parseFloat(rate) : null,
         condition,
         to_location_id: locationId || null,
-        remarks: remarks.trim() || null,
+        remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
         created_by: user?.id
       };
 
@@ -214,7 +250,7 @@ const Inward = () => {
           condition,
           invoice_number: invoiceNumber.trim() || null,
           po_number: poNumber.trim() || null,
-          remarks: remarks.trim() || null,
+          remarks: txData.remarks,
           created_by: user?.id
         });
 
@@ -317,6 +353,9 @@ const Inward = () => {
             <DialogTitle>
               {editingTransaction ? 'Edit Inward Entry' : 'New Inward Entry'}
             </DialogTitle>
+            <DialogDescription>
+              {editingTransaction ? 'Update the inward entry details.' : 'Add a new inward entry to your inventory.'}
+            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
@@ -347,27 +386,35 @@ const Inward = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={transactionDate}
-                  onChange={(e) => setTransactionDate(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="serialNumber">Serial No.</Label>
-                <Input
-                  id="serialNumber"
-                  value={serialNumber}
-                  onChange={(e) => setSerialNumber(e.target.value)}
-                  placeholder="Serial number"
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="date">Date</Label>
+              <Input
+                id="date"
+                type="date"
+                value={transactionDate}
+                onChange={(e) => setTransactionDate(e.target.value)}
+              />
             </div>
+
+            {/* Dynamic Serial Number Fields */}
+            {parseInt(quantity) > 0 && (
+              <div className="space-y-2">
+                <Label>Serial Numbers ({parseInt(quantity)} items)</Label>
+                <div className="grid grid-cols-2 gap-2 max-h-[200px] overflow-y-auto p-2 border rounded-lg bg-muted/30">
+                  {serialNumbers.map((serial, index) => (
+                    <div key={index} className="flex items-center gap-1">
+                      <span className="text-xs text-muted-foreground w-6">{index + 1}.</span>
+                      <Input
+                        value={serial}
+                        onChange={(e) => updateSerialNumber(index, e.target.value)}
+                        placeholder={`Serial #${index + 1}`}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="receivedBy">Received By</Label>
@@ -499,6 +546,7 @@ const Inward = () => {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Add New Vendor</DialogTitle>
+            <DialogDescription>Add a new vendor to your system.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -515,9 +563,12 @@ const Inward = () => {
               <Input
                 id="vendorPhone"
                 value={newVendorPhone}
-                onChange={(e) => setNewVendorPhone(e.target.value)}
+                onChange={(e) => handlePhoneChange(e.target.value)}
                 placeholder="Phone number"
+                inputMode="numeric"
+                pattern="[0-9]*"
               />
+              {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
             </div>
           </div>
           <DialogFooter>
