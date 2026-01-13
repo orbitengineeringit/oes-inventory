@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Package,
@@ -13,16 +17,20 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Clock,
-  Loader2
+  Loader2,
+  Search,
+  Filter,
+  FileText,
+  TrendingUp,
+  Calendar
 } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
-interface MaterialWithStock {
+interface CategoryWithCount {
   id: string;
   name: string;
-  reorder_level: number;
-  min_stock: number;
-  unit: string;
-  inventory: { quantity: number }[];
+  count: number;
+  totalStock: number;
 }
 
 interface DashboardStats {
@@ -30,57 +38,93 @@ interface DashboardStats {
   totalEmployees: number;
   totalSites: number;
   lowStockCount: number;
+  pendingRequests: number;
   recentTransactions: any[];
-  lowStockItems: { id: string; name: string; quantity: number; reorder_level: number; unit: string }[];
+  lowStockItems: { id: string; name: string; quantity: number; unit: string }[];
   totalStockValue: number;
+  categoriesWithCount: CategoryWithCount[];
 }
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats>({
     totalMaterials: 0,
     totalEmployees: 0,
     totalSites: 0,
     lowStockCount: 0,
+    pendingRequests: 0,
     recentTransactions: [],
     lowStockItems: [],
-    totalStockValue: 0
+    totalStockValue: 0,
+    categoriesWithCount: []
   });
   const [loading, setLoading] = useState(true);
+  
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [dateFilter, setDateFilter] = useState('all');
+  const [actionFilter, setActionFilter] = useState('all');
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [materialsRes, employeesRes, sitesRes, historyRes, inventoryRes] = await Promise.all([
+        const [materialsRes, employeesRes, sitesRes, historyRes, inventoryRes, categoriesRes, requestsRes] = await Promise.all([
           supabase.from('materials').select('id', { count: 'exact' }).eq('is_active', true),
           supabase.from('employees').select('id', { count: 'exact' }).eq('is_active', true),
           supabase.from('sites').select('id', { count: 'exact' }).eq('is_active', true),
           supabase.from('material_history')
             .select('*')
             .order('created_at', { ascending: false })
-            .limit(10),
+            .limit(50),
           supabase.from('materials')
-            .select('id, name, reorder_level, min_stock, unit, inventory(quantity)')
-            .eq('is_active', true)
+            .select('id, name, unit, category_id, inventory(quantity)')
+            .eq('is_active', true),
+          supabase.from('categories').select('*').eq('is_active', true),
+          supabase.from('material_requests')
+            .select('id', { count: 'exact' })
+            .in('status', ['submitted', 'quotation_pending', 'quotation_added', 'owner_approved', 'payment_pending'])
         ]);
 
         // Calculate stock quantities and identify low stock items
-        const materialsWithStock = (inventoryRes.data || []) as unknown as MaterialWithStock[];
+        const materialsWithStock = (inventoryRes.data || []) as any[];
+        const categories = (categoriesRes.data || []) as any[];
+        
         let totalStock = 0;
-        const lowStock: { id: string; name: string; quantity: number; reorder_level: number; unit: string }[] = [];
+        const lowStock: { id: string; name: string; quantity: number; unit: string }[] = [];
+        const categoryStockMap: Record<string, { count: number; totalStock: number }> = {};
+
+        // Initialize category map
+        categories.forEach(cat => {
+          categoryStockMap[cat.id] = { count: 0, totalStock: 0 };
+        });
 
         materialsWithStock.forEach((material) => {
-          const qty = material.inventory?.reduce((sum, inv) => sum + (inv.quantity || 0), 0) || 0;
+          const qty = material.inventory?.reduce((sum: number, inv: any) => sum + (inv.quantity || 0), 0) || 0;
           totalStock += qty;
-          if (qty <= (material.reorder_level || 10)) {
+          
+          // Track by category
+          if (material.category_id && categoryStockMap[material.category_id]) {
+            categoryStockMap[material.category_id].count++;
+            categoryStockMap[material.category_id].totalStock += qty;
+          }
+          
+          if (qty <= 5) {
             lowStock.push({
               id: material.id,
               name: material.name,
               quantity: qty,
-              reorder_level: material.reorder_level || 10,
               unit: material.unit || 'pcs'
             });
           }
         });
+
+        // Build categories with count
+        const categoriesWithCount: CategoryWithCount[] = categories.map(cat => ({
+          id: cat.id,
+          name: cat.name,
+          count: categoryStockMap[cat.id]?.count || 0,
+          totalStock: categoryStockMap[cat.id]?.totalStock || 0
+        })).filter(c => c.count > 0).sort((a, b) => b.totalStock - a.totalStock);
 
         // Sort by quantity (lowest first)
         lowStock.sort((a, b) => a.quantity - b.quantity);
@@ -90,9 +134,11 @@ const Dashboard = () => {
           totalEmployees: employeesRes.count || 0,
           totalSites: sitesRes.count || 0,
           lowStockCount: lowStock.length,
+          pendingRequests: requestsRes.count || 0,
           recentTransactions: historyRes.data || [],
           lowStockItems: lowStock.slice(0, 5),
-          totalStockValue: totalStock
+          totalStockValue: totalStock,
+          categoriesWithCount
         });
       } catch (error) {
         console.error('Error fetching stats:', error);
@@ -104,6 +150,37 @@ const Dashboard = () => {
     fetchStats();
   }, []);
 
+  // Filter recent transactions
+  const filteredTransactions = stats.recentTransactions.filter((tx) => {
+    // Search filter
+    const matchesSearch = !searchTerm || 
+      tx.material_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.performed_by?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.site_name?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    // Date filter
+    let matchesDate = true;
+    if (dateFilter !== 'all') {
+      const txDate = new Date(tx.created_at);
+      const now = new Date();
+      if (dateFilter === 'today') {
+        matchesDate = txDate.toDateString() === now.toDateString();
+      } else if (dateFilter === 'week') {
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        matchesDate = txDate >= weekAgo;
+      } else if (dateFilter === 'month') {
+        const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        matchesDate = txDate >= monthAgo;
+      }
+    }
+
+    // Action filter
+    const matchesAction = actionFilter === 'all' || tx.action_type === actionFilter;
+
+    return matchesSearch && matchesDate && matchesAction;
+  });
+
   const getActionBadge = (actionType: string) => {
     const variants: Record<string, { label: string; className: string }> = {
       inward: { label: 'Inward', className: 'bg-green-500/10 text-green-600 border-green-500/20' },
@@ -114,6 +191,11 @@ const Dashboard = () => {
       edit: { label: 'Edited', className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20' },
     };
     return variants[actionType] || { label: actionType, className: '' };
+  };
+
+  const handleCategoryClick = (categoryId: string, categoryName: string) => {
+    // Navigate to history with category filter
+    navigate(`/history?category=${categoryId}&name=${encodeURIComponent(categoryName)}`);
   };
 
   if (loading) {
@@ -134,34 +216,78 @@ const Dashboard = () => {
       />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
         <StatCard
-          title="Total Materials"
+          title="Materials"
           value={stats.totalMaterials}
           icon={Package}
-          subtitle="Active items in inventory"
+          subtitle="Active items"
         />
         <StatCard
           title="Total Stock"
           value={stats.totalStockValue.toLocaleString()}
-          icon={Package}
-          subtitle="Units across all materials"
-          iconClassName="bg-primary/10"
+          icon={TrendingUp}
+          subtitle="Units in inventory"
         />
         <StatCard
-          title="Active Sites"
+          title="Sites"
           value={stats.totalSites}
           icon={Building2}
-          subtitle="Ongoing projects"
+          subtitle="Active projects"
         />
         <StatCard
-          title="Low Stock Alerts"
+          title="Employees"
+          value={stats.totalEmployees}
+          icon={Users}
+          subtitle="Team members"
+        />
+        <StatCard
+          title="Pending Requests"
+          value={stats.pendingRequests}
+          icon={FileText}
+          subtitle="Awaiting action"
+          iconClassName={stats.pendingRequests > 0 ? "bg-orange-500/10" : ""}
+        />
+        <StatCard
+          title="Low Stock"
           value={stats.lowStockCount}
           icon={AlertTriangle}
-          subtitle="Items below reorder level"
+          subtitle="Need reorder"
           iconClassName={stats.lowStockCount > 0 ? "bg-destructive/10" : "bg-green-500/10"}
         />
       </div>
+
+      {/* Category Cards - Click to see history */}
+      {stats.categoriesWithCount.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Package className="h-5 w-5" />
+              Inventory by Category
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+              {stats.categoriesWithCount.map((cat) => (
+                <div
+                  key={cat.id}
+                  onClick={() => handleCategoryClick(cat.id, cat.name)}
+                  className="p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary cursor-pointer transition-all"
+                >
+                  <p className="font-medium text-sm truncate">{cat.name}</p>
+                  <div className="flex items-baseline gap-2 mt-1">
+                    <span className="text-2xl font-bold">{cat.count}</span>
+                    <span className="text-xs text-muted-foreground">items</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {cat.totalStock.toLocaleString()} units total
+                  </p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Low Stock Alerts Section */}
       {stats.lowStockItems.length > 0 && (
@@ -181,9 +307,6 @@ const Dashboard = () => {
                 >
                   <div>
                     <p className="font-medium text-sm">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Reorder at: {item.reorder_level} {item.unit}
-                    </p>
                   </div>
                   <Badge variant="destructive" className="text-xs">
                     {item.quantity} {item.unit}
@@ -191,69 +314,112 @@ const Dashboard = () => {
                 </div>
               ))}
             </div>
-            <a
-              href="/materials"
-              className="inline-block mt-4 text-sm text-primary hover:underline"
+            <Button
+              variant="link"
+              className="mt-4 p-0 h-auto text-primary"
+              onClick={() => navigate('/inventory')}
             >
-              View all materials →
-            </a>
+              View all inventory →
+            </Button>
           </CardContent>
         </Card>
       )}
 
       {/* Quick Actions & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Quick Actions */}
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
-            <a
-              href="/inward"
-              className="flex items-center gap-3 p-4 rounded-lg bg-green-500/10 hover:bg-green-500/20 transition-colors"
+            <Button
+              variant="outline"
+              className="flex items-center justify-start gap-3 h-auto p-4 bg-green-500/10 hover:bg-green-500/20 border-green-500/20"
+              onClick={() => navigate('/inward')}
             >
               <ArrowDownToLine className="h-5 w-5 text-green-600" />
               <span className="font-medium text-green-700">New Inward</span>
-            </a>
-            <a
-              href="/outward"
-              className="flex items-center gap-3 p-4 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 transition-colors"
+            </Button>
+            <Button
+              variant="outline"
+              className="flex items-center justify-start gap-3 h-auto p-4 bg-orange-500/10 hover:bg-orange-500/20 border-orange-500/20"
+              onClick={() => navigate('/outward')}
             >
               <ArrowUpFromLine className="h-5 w-5 text-orange-600" />
               <span className="font-medium text-orange-700">New Outward</span>
-            </a>
-            <a
-              href="/materials"
-              className="flex items-center gap-3 p-4 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition-colors"
+            </Button>
+            <Button
+              variant="outline"
+              className="flex items-center justify-start gap-3 h-auto p-4 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/20"
+              onClick={() => navigate('/material-requests/new')}
             >
-              <Package className="h-5 w-5 text-blue-600" />
-              <span className="font-medium text-blue-700">Add Material</span>
-            </a>
-            <a
-              href="/employees"
-              className="flex items-center gap-3 p-4 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 transition-colors"
+              <FileText className="h-5 w-5 text-blue-600" />
+              <span className="font-medium text-blue-700">New Request</span>
+            </Button>
+            <Button
+              variant="outline"
+              className="flex items-center justify-start gap-3 h-auto p-4 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/20"
+              onClick={() => navigate('/materials')}
             >
-              <Users className="h-5 w-5 text-purple-600" />
-              <span className="font-medium text-purple-700">Add Employee</span>
-            </a>
+              <Package className="h-5 w-5 text-purple-600" />
+              <span className="font-medium text-purple-700">Add Material</span>
+            </Button>
           </CardContent>
         </Card>
 
-        {/* Recent Activity */}
-        <Card>
+        {/* Recent Activity with Filters */}
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-lg">Recent Activity</CardTitle>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <CardTitle className="text-lg">Recent Activity</CardTitle>
+              <div className="flex flex-wrap gap-2">
+                <div className="relative">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-8 h-8 w-[140px]"
+                  />
+                </div>
+                <Select value={dateFilter} onValueChange={setDateFilter}>
+                  <SelectTrigger className="h-8 w-[100px]">
+                    <Calendar className="h-4 w-4 mr-1" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All time</SelectItem>
+                    <SelectItem value="today">Today</SelectItem>
+                    <SelectItem value="week">This week</SelectItem>
+                    <SelectItem value="month">This month</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={actionFilter} onValueChange={setActionFilter}>
+                  <SelectTrigger className="h-8 w-[110px]">
+                    <Filter className="h-4 w-4 mr-1" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All actions</SelectItem>
+                    <SelectItem value="inward">Inward</SelectItem>
+                    <SelectItem value="issue_employee">To Employee</SelectItem>
+                    <SelectItem value="issue_site">To Site</SelectItem>
+                    <SelectItem value="return">Return</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            {stats.recentTransactions.length === 0 ? (
+            {filteredTransactions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                 <Clock className="h-8 w-8 mb-2" />
-                <p>No recent activity</p>
+                <p>No activity found</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {stats.recentTransactions.map((tx) => {
+              <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                {filteredTransactions.slice(0, 15).map((tx) => {
                   const badge = getActionBadge(tx.action_type);
                   return (
                     <div
@@ -268,17 +434,26 @@ const Dashboard = () => {
                           <p className="text-sm font-medium">{tx.material_name || 'Material'}</p>
                           <p className="text-xs text-muted-foreground">
                             {tx.performed_by || 'System'} • Qty: {tx.quantity || '-'}
+                            {tx.employee_name && ` • ${tx.employee_name}`}
+                            {tx.site_name && ` • ${tx.site_name}`}
                           </p>
                         </div>
                       </div>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(tx.created_at).toLocaleDateString()}
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">
+                        {formatDistanceToNow(new Date(tx.created_at), { addSuffix: true })}
                       </span>
                     </div>
                   );
                 })}
               </div>
             )}
+            <Button
+              variant="link"
+              className="mt-4 p-0 h-auto text-primary"
+              onClick={() => navigate('/history')}
+            >
+              View full history →
+            </Button>
           </CardContent>
         </Card>
       </div>

@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -38,21 +38,52 @@ const Outward = () => {
   const [issuedBy, setIssuedBy] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [siteId, setSiteId] = useState('');
-  const [siteEmployeeId, setSiteEmployeeId] = useState(''); // Employee who took to site
+  const [siteEmployeeId, setSiteEmployeeId] = useState('');
   const [purposeId, setPurposeId] = useState('');
   const [fromLocationId, setFromLocationId] = useState('');
   const [expectedReturnDate, setExpectedReturnDate] = useState('');
   const [remarks, setRemarks] = useState('');
-  const [serialNumber, setSerialNumber] = useState('');
   const [poNumber, setPoNumber] = useState('');
+
+  // Dynamic serial numbers based on quantity
+  const [serialNumbers, setSerialNumbers] = useState<string[]>(['']);
 
   // Stock validation
   const [availableStock, setAvailableStock] = useState<number>(0);
   const [stockWarning, setStockWarning] = useState('');
 
+  // Check if selected purpose is "installation"
+  const [isInstallation, setIsInstallation] = useState(false);
+
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Update serial number fields when quantity changes
+  useEffect(() => {
+    const qty = parseInt(quantity) || 1;
+    setSerialNumbers(prev => {
+      if (qty > prev.length) {
+        return [...prev, ...Array(qty - prev.length).fill('')];
+      }
+      return prev.slice(0, qty);
+    });
+  }, [quantity]);
+
+  // Check if purpose is installation
+  useEffect(() => {
+    if (purposeId) {
+      const purpose = purposes.find(p => p.id === purposeId);
+      const purposeName = purpose?.name?.toLowerCase() || '';
+      setIsInstallation(purposeName.includes('installation'));
+      // Clear expected return date if installation
+      if (purposeName.includes('installation')) {
+        setExpectedReturnDate('');
+      }
+    } else {
+      setIsInstallation(false);
+    }
+  }, [purposeId, purposes]);
 
   useEffect(() => {
     // Check available stock when material or location changes
@@ -67,7 +98,6 @@ const Outward = () => {
         setStockWarning('');
       }
     } else if (materialId) {
-      // Sum all inventory for this material
       const totalStock = inventory
         .filter(i => i.material_id === materialId)
         .reduce((sum, i) => sum + (i.quantity || 0), 0);
@@ -125,10 +155,11 @@ const Outward = () => {
     setFromLocationId('');
     setExpectedReturnDate('');
     setRemarks('');
-    setSerialNumber('');
     setPoNumber('');
+    setSerialNumbers(['']);
     setAvailableStock(0);
     setStockWarning('');
+    setIsInstallation(false);
     setDialogOpen(true);
   };
 
@@ -146,9 +177,17 @@ const Outward = () => {
     setFromLocationId(tx.from_location_id || '');
     setExpectedReturnDate(tx.expected_return_date || '');
     setRemarks(tx.remarks || '');
-    setSerialNumber('');
     setPoNumber(tx.po_number || '');
+    setSerialNumbers(Array(tx.quantity || 1).fill(''));
     setDialogOpen(true);
+  };
+
+  const updateSerialNumber = (index: number, value: string) => {
+    setSerialNumbers(prev => {
+      const updated = [...prev];
+      updated[index] = value;
+      return updated;
+    });
   };
 
   const handleSave = async () => {
@@ -192,6 +231,9 @@ const Outward = () => {
       const purpose = purposes.find(p => p.id === purposeId);
       const location = locations.find(l => l.id === fromLocationId);
 
+      // Combine serial numbers into a single string
+      const serialNumbersStr = serialNumbers.filter(s => s.trim()).join(', ');
+
       const txData = {
         transaction_type: issueType === 'site' ? 'issue_site' as const : 'issue_employee' as const,
         material_id: materialId,
@@ -202,8 +244,8 @@ const Outward = () => {
         issue_to_site_id: issueType === 'site' ? siteId : null,
         purpose_id: purposeId || null,
         from_location_id: fromLocationId || null,
-        expected_return_date: expectedReturnDate || null,
-        remarks: remarks.trim() || null,
+        expected_return_date: isInstallation ? null : (expectedReturnDate || null),
+        remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
         po_number: poNumber.trim() || null,
         created_by: user?.id
       };
@@ -255,7 +297,7 @@ const Outward = () => {
           site_name: site?.name,
           from_location: location?.name,
           po_number: poNumber.trim() || null,
-          remarks: remarks.trim() || null,
+          remarks: txData.remarks,
           created_by: user?.id
         });
 
@@ -283,7 +325,7 @@ const Outward = () => {
           quantity: parseInt(quantity),
           assigned_to_employee_id: issueType === 'employee' ? employeeId : siteEmployeeId || null,
           assigned_to_site_id: issueType === 'site' ? siteId : null,
-          expected_return_date: expectedReturnDate || null
+          expected_return_date: isInstallation ? null : (expectedReturnDate || null)
         });
 
         toast.success('Outward entry created successfully');
@@ -375,6 +417,9 @@ const Outward = () => {
             <DialogTitle>
               {editingTransaction ? 'Edit Outward Entry' : 'New Outward Entry'}
             </DialogTitle>
+            <DialogDescription>
+              {editingTransaction ? 'Update the outward entry details.' : 'Issue materials to an employee or site.'}
+            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
@@ -420,27 +465,35 @@ const Outward = () => {
               </Alert>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={transactionDate}
-                  onChange={(e) => setTransactionDate(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="serialNumber">Serial No.</Label>
-                <Input
-                  id="serialNumber"
-                  value={serialNumber}
-                  onChange={(e) => setSerialNumber(e.target.value)}
-                  placeholder="Serial number"
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="date">Date</Label>
+              <Input
+                id="date"
+                type="date"
+                value={transactionDate}
+                onChange={(e) => setTransactionDate(e.target.value)}
+              />
             </div>
+
+            {/* Dynamic Serial Number Fields */}
+            {parseInt(quantity) > 0 && (
+              <div className="space-y-2">
+                <Label>Serial Numbers ({parseInt(quantity)} items)</Label>
+                <div className="grid grid-cols-2 gap-2 max-h-[200px] overflow-y-auto p-2 border rounded-lg bg-muted/30">
+                  {serialNumbers.map((serial, index) => (
+                    <div key={index} className="flex items-center gap-1">
+                      <span className="text-xs text-muted-foreground w-6">{index + 1}.</span>
+                      <Input
+                        value={serial}
+                        onChange={(e) => updateSerialNumber(index, e.target.value)}
+                        placeholder={`Serial #${index + 1}`}
+                        className="h-8 text-sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="issuedBy">Issued By</Label>
@@ -538,16 +591,25 @@ const Outward = () => {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="expectedReturn">Expected Return Date</Label>
-                <Input
-                  id="expectedReturn"
-                  type="date"
-                  value={expectedReturnDate}
-                  onChange={(e) => setExpectedReturnDate(e.target.value)}
-                />
-              </div>
+              {/* Hide expected return date if purpose is installation */}
+              {!isInstallation && (
+                <div className="space-y-2">
+                  <Label htmlFor="expectedReturn">Expected Return Date</Label>
+                  <Input
+                    id="expectedReturn"
+                    type="date"
+                    value={expectedReturnDate}
+                    onChange={(e) => setExpectedReturnDate(e.target.value)}
+                  />
+                </div>
+              )}
             </div>
+
+            {isInstallation && (
+              <p className="text-xs text-muted-foreground italic">
+                * Expected return date not applicable for installation purposes
+              </p>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="remarks">Remarks</Label>
