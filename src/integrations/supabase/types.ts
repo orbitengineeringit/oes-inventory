@@ -348,6 +348,148 @@ export type Database = {
           },
         ]
       }
+      material_requests: {
+        Row: {
+          created_at: string | null
+          created_by: string
+          current_stage: string | null
+          id: string
+          inward_completed_at: string | null
+          inward_quantity: number | null
+          inward_remarks: string | null
+          inward_transaction_id: string | null
+          last_auto_saved_at: string | null
+          manager_approved_at: string | null
+          manager_approved_by: string | null
+          manager_remarks: string | null
+          material_name: string
+          model_no: string | null
+          owner_approved_at: string | null
+          owner_approved_by: string | null
+          owner_remarks: string | null
+          payment_completed_at: string | null
+          payment_completed_by: string | null
+          payment_mode: string | null
+          payment_reference: string | null
+          payment_remarks: string | null
+          preferred_vendor_id: string | null
+          project_name: string | null
+          quantity: number
+          reason: string | null
+          remarks: string | null
+          request_number: string
+          required_date: string | null
+          selected_quotation_id: string | null
+          site_id: string | null
+          status: Database["public"]["Enums"]["request_status"]
+          unit: string | null
+          updated_at: string | null
+          vendor_address: string | null
+          vendor_contact: string | null
+          vendor_name: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by: string
+          current_stage?: string | null
+          id?: string
+          inward_completed_at?: string | null
+          inward_quantity?: number | null
+          inward_remarks?: string | null
+          inward_transaction_id?: string | null
+          last_auto_saved_at?: string | null
+          manager_approved_at?: string | null
+          manager_approved_by?: string | null
+          manager_remarks?: string | null
+          material_name: string
+          model_no?: string | null
+          owner_approved_at?: string | null
+          owner_approved_by?: string | null
+          owner_remarks?: string | null
+          payment_completed_at?: string | null
+          payment_completed_by?: string | null
+          payment_mode?: string | null
+          payment_reference?: string | null
+          payment_remarks?: string | null
+          preferred_vendor_id?: string | null
+          project_name?: string | null
+          quantity?: number
+          reason?: string | null
+          remarks?: string | null
+          request_number: string
+          required_date?: string | null
+          selected_quotation_id?: string | null
+          site_id?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          unit?: string | null
+          updated_at?: string | null
+          vendor_address?: string | null
+          vendor_contact?: string | null
+          vendor_name?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string
+          current_stage?: string | null
+          id?: string
+          inward_completed_at?: string | null
+          inward_quantity?: number | null
+          inward_remarks?: string | null
+          inward_transaction_id?: string | null
+          last_auto_saved_at?: string | null
+          manager_approved_at?: string | null
+          manager_approved_by?: string | null
+          manager_remarks?: string | null
+          material_name?: string
+          model_no?: string | null
+          owner_approved_at?: string | null
+          owner_approved_by?: string | null
+          owner_remarks?: string | null
+          payment_completed_at?: string | null
+          payment_completed_by?: string | null
+          payment_mode?: string | null
+          payment_reference?: string | null
+          payment_remarks?: string | null
+          preferred_vendor_id?: string | null
+          project_name?: string | null
+          quantity?: number
+          reason?: string | null
+          remarks?: string | null
+          request_number?: string
+          required_date?: string | null
+          selected_quotation_id?: string | null
+          site_id?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          unit?: string | null
+          updated_at?: string | null
+          vendor_address?: string | null
+          vendor_contact?: string | null
+          vendor_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "material_requests_inward_transaction_id_fkey"
+            columns: ["inward_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "material_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_requests_preferred_vendor_id_fkey"
+            columns: ["preferred_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_requests_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       material_transactions: {
         Row: {
           cancel_reason: string | null
@@ -554,6 +696,53 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          link: string | null
+          message: string
+          read_at: string | null
+          request_id: string | null
+          title: string
+          type: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          link?: string | null
+          message: string
+          read_at?: string | null
+          request_id?: string | null
+          title: string
+          type?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          link?: string | null
+          message?: string
+          read_at?: string | null
+          request_id?: string | null
+          title?: string
+          type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "material_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string | null
@@ -598,6 +787,113 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      request_quotations: {
+        Row: {
+          amount: number
+          attachment_name: string | null
+          attachment_url: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_selected: boolean | null
+          lead_time: string | null
+          remarks: string | null
+          request_id: string
+          selected_at: string | null
+          selected_by: string | null
+          vendor_id: string | null
+          vendor_name: string
+        }
+        Insert: {
+          amount: number
+          attachment_name?: string | null
+          attachment_url?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_selected?: boolean | null
+          lead_time?: string | null
+          remarks?: string | null
+          request_id: string
+          selected_at?: string | null
+          selected_by?: string | null
+          vendor_id?: string | null
+          vendor_name: string
+        }
+        Update: {
+          amount?: number
+          attachment_name?: string | null
+          attachment_url?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_selected?: boolean | null
+          lead_time?: string | null
+          remarks?: string | null
+          request_id?: string
+          selected_at?: string | null
+          selected_by?: string | null
+          vendor_id?: string | null
+          vendor_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_quotations_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "material_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_quotations_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      request_status_history: {
+        Row: {
+          changed_by: string | null
+          changed_by_name: string | null
+          created_at: string | null
+          from_status: Database["public"]["Enums"]["request_status"] | null
+          id: string
+          remarks: string | null
+          request_id: string
+          to_status: Database["public"]["Enums"]["request_status"]
+        }
+        Insert: {
+          changed_by?: string | null
+          changed_by_name?: string | null
+          created_at?: string | null
+          from_status?: Database["public"]["Enums"]["request_status"] | null
+          id?: string
+          remarks?: string | null
+          request_id: string
+          to_status: Database["public"]["Enums"]["request_status"]
+        }
+        Update: {
+          changed_by?: string | null
+          changed_by_name?: string | null
+          created_at?: string | null
+          from_status?: Database["public"]["Enums"]["request_status"] | null
+          id?: string
+          remarks?: string | null
+          request_id?: string
+          to_status?: Database["public"]["Enums"]["request_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_status_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "material_requests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sites: {
         Row: {
@@ -665,6 +961,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       vendors: {
         Row: {
           address: string | null
@@ -706,11 +1023,65 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_roles: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"][]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_manager: { Args: { _user_id: string }; Returns: boolean }
+      notify_managers: {
+        Args: {
+          _message: string
+          _request_id: string
+          _title: string
+          _type?: string
+        }
+        Returns: undefined
+      }
+      notify_role: {
+        Args: {
+          _message: string
+          _request_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _title: string
+          _type?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
+      app_role:
+        | "employee"
+        | "project_manager"
+        | "operations_manager"
+        | "sales_manager"
+        | "owner"
+        | "accounts"
+        | "store"
       employee_status: "office" | "site" | "left"
       material_condition: "new" | "good" | "used" | "damaged" | "scrap"
+      request_status:
+        | "draft"
+        | "submitted"
+        | "manager_approved"
+        | "manager_rejected"
+        | "quotation_pending"
+        | "quotation_added"
+        | "owner_approved"
+        | "owner_rejected"
+        | "re_quotation_requested"
+        | "payment_pending"
+        | "payment_completed"
+        | "inward_pending"
+        | "inward_completed"
+        | "inventory_updated"
+        | "cancelled"
       site_status: "active" | "completed" | "on_hold" | "cancelled"
       transaction_type:
         | "inward"
@@ -850,8 +1221,34 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: [
+        "employee",
+        "project_manager",
+        "operations_manager",
+        "sales_manager",
+        "owner",
+        "accounts",
+        "store",
+      ],
       employee_status: ["office", "site", "left"],
       material_condition: ["new", "good", "used", "damaged", "scrap"],
+      request_status: [
+        "draft",
+        "submitted",
+        "manager_approved",
+        "manager_rejected",
+        "quotation_pending",
+        "quotation_added",
+        "owner_approved",
+        "owner_rejected",
+        "re_quotation_requested",
+        "payment_pending",
+        "payment_completed",
+        "inward_pending",
+        "inward_completed",
+        "inventory_updated",
+        "cancelled",
+      ],
       site_status: ["active", "completed", "on_hold", "cancelled"],
       transaction_type: [
         "inward",

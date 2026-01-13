@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { UserRolesProvider } from "@/hooks/useUserRoles";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
@@ -15,6 +16,9 @@ import Outward from "./pages/Outward";
 import Returns from "./pages/Returns";
 import History from "./pages/History";
 import Settings from "./pages/Settings";
+import MaterialRequests from "./pages/MaterialRequests";
+import MaterialRequestForm from "./pages/MaterialRequestForm";
+import MaterialRequestDetail from "./pages/MaterialRequestDetail";
 import NotFound from "./pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -52,6 +56,9 @@ const AppRoutes = () => {
       <Route path="/returns" element={<ProtectedRoute><Returns /></ProtectedRoute>} />
       <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/material-requests" element={<ProtectedRoute><MaterialRequests /></ProtectedRoute>} />
+      <Route path="/material-requests/new" element={<ProtectedRoute><MaterialRequestForm /></ProtectedRoute>} />
+      <Route path="/material-requests/:id" element={<ProtectedRoute><MaterialRequestDetail /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
@@ -64,7 +71,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
+          <UserRolesProvider>
+            <AppRoutes />
+          </UserRolesProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
