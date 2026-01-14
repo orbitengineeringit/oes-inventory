@@ -151,10 +151,12 @@ const MaterialRequestForm = () => {
             .update(saveData)
             .eq('id', data.id);
         } else {
+          const requestNumber = `MR-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
           const { data: newRequest, error } = await supabase
             .from('material_requests')
             .insert([{
               ...saveData,
+              request_number: requestNumber,
               created_by: user.id,
               status: 'draft' as const,
             }])
@@ -226,10 +228,12 @@ const MaterialRequestForm = () => {
           .eq('id', formData.id);
         if (error) throw error;
       } else {
+        const requestNumber = `MR-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
         const { data, error } = await supabase
           .from('material_requests')
           .insert([{
             ...saveData,
+            request_number: requestNumber,
             created_by: user.id,
           }])
           .select()
@@ -294,10 +298,12 @@ const MaterialRequestForm = () => {
           .eq('id', formData.id);
         if (error) throw error;
       } else {
+        const requestNumber = `MR-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
         const { data, error } = await supabase
           .from('material_requests')
           .insert([{
             ...saveData,
+            request_number: requestNumber,
             created_by: user.id,
           }])
           .select()
