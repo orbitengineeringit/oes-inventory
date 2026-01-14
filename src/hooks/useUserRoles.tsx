@@ -12,7 +12,9 @@ interface UserRolesContextType {
   isOwner: () => boolean;
   isAccounts: () => boolean;
   isStore: () => boolean;
+  isAdmin: () => boolean;
   canApproveRequests: () => boolean;
+  canManageRoles: () => boolean;
   refetchRoles: () => Promise<void>;
 }
 
@@ -39,11 +41,10 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
       if (error) throw error;
       
       const userRoles = data?.map(r => r.role as AppRole) || [];
-      // If no roles assigned, default to employee
-      setRoles(userRoles.length > 0 ? userRoles : ['employee']);
+      setRoles(userRoles);
     } catch (error) {
       console.error('Error fetching roles:', error);
-      setRoles(['employee']);
+      setRoles([]);
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,13 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
   
   const isStore = () => hasRole('store');
   
+  // Owner is the admin of the system
+  const isAdmin = () => hasRole('owner');
+  
   const canApproveRequests = () => isManager() || isOwner() || isAccounts() || isStore();
+  
+  // Only owner can manage roles
+  const canManageRoles = () => isOwner();
 
   return (
     <UserRolesContext.Provider value={{ 
@@ -75,7 +82,9 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
       isOwner, 
       isAccounts, 
       isStore,
+      isAdmin,
       canApproveRequests,
+      canManageRoles,
       refetchRoles: fetchRoles 
     }}>
       {children}
