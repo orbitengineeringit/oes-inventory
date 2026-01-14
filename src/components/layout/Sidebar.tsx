@@ -14,14 +14,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
-  ClipboardList
+  ClipboardList,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-
-import { FileText } from 'lucide-react';
 
 const menuItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -38,8 +37,7 @@ const menuItems = [
 ];
 
 const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onCollapse?: () => void }) => {
-  const location = useLocation();
-  const { signOut, user } = useAuth();
+  const { currentEmployee, logout } = useEmployeeSession();
 
   return (
     <div className="flex flex-col h-full bg-card border-r border-border">
@@ -92,9 +90,9 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
 
       {/* User & Logout */}
       <div className="border-t border-border p-4">
-        {!collapsed && user && (
+        {!collapsed && currentEmployee && (
           <p className="text-xs text-muted-foreground mb-2 truncate">
-            {user.email}
+            {currentEmployee.name}
           </p>
         )}
         <Button
@@ -103,7 +101,7 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
             "w-full text-muted-foreground hover:text-destructive hover:bg-destructive/10",
             collapsed ? "px-2" : "justify-start"
           )}
-          onClick={() => signOut()}
+          onClick={() => logout()}
         >
           <LogOut className="h-4 w-4" />
           {!collapsed && <span className="ml-2">Logout</span>}
