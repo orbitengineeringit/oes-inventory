@@ -65,6 +65,8 @@ export type Database = {
           is_active: boolean | null
           mobile: string | null
           name: string
+          pin_hash: string | null
+          pin_set_at: string | null
           status: Database["public"]["Enums"]["employee_status"] | null
           updated_at: string | null
         }
@@ -76,6 +78,8 @@ export type Database = {
           is_active?: boolean | null
           mobile?: string | null
           name: string
+          pin_hash?: string | null
+          pin_set_at?: string | null
           status?: Database["public"]["Enums"]["employee_status"] | null
           updated_at?: string | null
         }
@@ -87,6 +91,8 @@ export type Database = {
           is_active?: boolean | null
           mobile?: string | null
           name?: string
+          pin_hash?: string | null
+          pin_set_at?: string | null
           status?: Database["public"]["Enums"]["employee_status"] | null
           updated_at?: string | null
         }
@@ -350,6 +356,7 @@ export type Database = {
       }
       material_requests: {
         Row: {
+          assigned_manager_ids: string[] | null
           created_at: string | null
           created_by: string
           current_stage: string | null
@@ -378,6 +385,7 @@ export type Database = {
           reason: string | null
           remarks: string | null
           request_number: string
+          requested_by_employee_id: string | null
           required_date: string | null
           selected_quotation_id: string | null
           site_id: string | null
@@ -389,6 +397,7 @@ export type Database = {
           vendor_name: string | null
         }
         Insert: {
+          assigned_manager_ids?: string[] | null
           created_at?: string | null
           created_by: string
           current_stage?: string | null
@@ -417,6 +426,7 @@ export type Database = {
           reason?: string | null
           remarks?: string | null
           request_number: string
+          requested_by_employee_id?: string | null
           required_date?: string | null
           selected_quotation_id?: string | null
           site_id?: string | null
@@ -428,6 +438,7 @@ export type Database = {
           vendor_name?: string | null
         }
         Update: {
+          assigned_manager_ids?: string[] | null
           created_at?: string | null
           created_by?: string
           current_stage?: string | null
@@ -456,6 +467,7 @@ export type Database = {
           reason?: string | null
           remarks?: string | null
           request_number?: string
+          requested_by_employee_id?: string | null
           required_date?: string | null
           selected_quotation_id?: string | null
           site_id?: string | null
@@ -479,6 +491,13 @@ export type Database = {
             columns: ["preferred_vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "material_requests_requested_by_employee_id_fkey"
+            columns: ["requested_by_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
             referencedColumns: ["id"]
           },
           {
@@ -1023,6 +1042,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      employee_has_pin: { Args: { _employee_id: string }; Returns: boolean }
       get_user_roles: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"][]
@@ -1055,7 +1075,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_employee_pin: {
+        Args: { _employee_id: string; _new_pin: string; _old_pin: string }
+        Returns: boolean
+      }
       transfer_ownership: { Args: { new_owner_id: string }; Returns: undefined }
+      verify_employee_pin: {
+        Args: { _employee_id: string; _pin: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role:
