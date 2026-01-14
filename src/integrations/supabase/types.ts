@@ -1034,6 +1034,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_first_user: { Args: never; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
       notify_managers: {
         Args: {
@@ -1054,6 +1055,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      transfer_ownership: { Args: { new_owner_id: string }; Returns: undefined }
     }
     Enums: {
       app_role:

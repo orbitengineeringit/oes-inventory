@@ -153,7 +153,11 @@ const MaterialRequestForm = () => {
         } else {
           const { data: newRequest, error } = await supabase
             .from('material_requests')
-            .insert([{ ...saveData, created_by: user.id, status: 'draft' as const, request_number: '' }] as any)
+            .insert([{
+              ...saveData,
+              created_by: user.id,
+              status: 'draft' as const,
+            }])
             .select()
             .single();
 
@@ -190,6 +194,11 @@ const MaterialRequestForm = () => {
       return;
     }
 
+    if (!user) {
+      toast.error('You must be logged in');
+      return;
+    }
+
     setSaving(true);
     try {
       const saveData = {
@@ -211,14 +220,18 @@ const MaterialRequestForm = () => {
       };
 
       if (formData.id) {
-        await supabase
+        const { error } = await supabase
           .from('material_requests')
           .update(saveData)
           .eq('id', formData.id);
+        if (error) throw error;
       } else {
         const { data, error } = await supabase
           .from('material_requests')
-          .insert([{ ...saveData, created_by: user?.id!, request_number: '' }] as any)
+          .insert([{
+            ...saveData,
+            created_by: user.id,
+          }])
           .select()
           .single();
 
@@ -229,6 +242,7 @@ const MaterialRequestForm = () => {
       toast.success('Draft saved successfully');
       setLastSaved(new Date());
     } catch (error: any) {
+      console.error('Save error:', error);
       toast.error(error.message || 'Failed to save draft');
     } finally {
       setSaving(false);
@@ -243,6 +257,11 @@ const MaterialRequestForm = () => {
     }
     if (!formData.quantity || formData.quantity < 1) {
       toast.error('Valid quantity is required');
+      return;
+    }
+
+    if (!user) {
+      toast.error('You must be logged in');
       return;
     }
 
@@ -269,14 +288,18 @@ const MaterialRequestForm = () => {
       let requestId = formData.id;
 
       if (formData.id) {
-        await supabase
+        const { error } = await supabase
           .from('material_requests')
           .update(saveData)
           .eq('id', formData.id);
+        if (error) throw error;
       } else {
         const { data, error } = await supabase
           .from('material_requests')
-          .insert([{ ...saveData, created_by: user?.id!, request_number: '' }] as any)
+          .insert([{
+            ...saveData,
+            created_by: user.id,
+          }])
           .select()
           .single();
 
@@ -285,13 +308,13 @@ const MaterialRequestForm = () => {
       }
 
       // Record status change
-      await supabase.from('request_status_history').insert([{
+      await supabase.from('request_status_history').insert({
         request_id: requestId,
-        from_status: 'draft' as const,
-        to_status: 'submitted' as const,
-        changed_by: user?.id!,
+        from_status: 'draft',
+        to_status: 'submitted',
+        changed_by: user.id,
         remarks: 'Request submitted for manager approval',
-      }]);
+      });
 
       // Notify managers
       await supabase.rpc('notify_managers', {
@@ -304,6 +327,7 @@ const MaterialRequestForm = () => {
       toast.success('Request submitted successfully!');
       navigate('/material-requests');
     } catch (error: any) {
+      console.error('Submit error:', error);
       toast.error(error.message || 'Failed to submit request');
     } finally {
       setSubmitting(false);
@@ -326,7 +350,7 @@ const MaterialRequestForm = () => {
         title={isEditing ? `Edit Request ${formData.request_number}` : 'New Material Request'}
         description="Create a material procurement request"
         action={
-          <Button variant="outline" onClick={() => navigate('/material-requests')}>
+          <Button variant="outline" onClick={() => navigate('/material-requests')} size="sm">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
@@ -355,11 +379,11 @@ const MaterialRequestForm = () => {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:gap-6 lg:grid-cols-2">
         {/* Material Details */}
         <Card>
-          <CardHeader>
-            <CardTitle>Material Details</CardTitle>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Material Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -382,7 +406,7 @@ const MaterialRequestForm = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="quantity">Quantity *</Label>
                 <Input
@@ -451,8 +475,8 @@ const MaterialRequestForm = () => {
 
         {/* Vendor & Remarks */}
         <Card>
-          <CardHeader>
-            <CardTitle>Vendor Preference (Optional)</CardTitle>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Vendor Preference (Optional)</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -533,16 +557,29 @@ const MaterialRequestForm = () => {
       </div>
 
       {/* Actions */}
-      <div className="flex justify-end gap-4 mt-6">
-        <Button variant="outline" onClick={() => navigate('/material-requests')}>
+      <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6">
+        <Button 
+          variant="outline" 
+          onClick={() => navigate('/material-requests')}
+          className="w-full sm:w-auto"
+        >
           Cancel
         </Button>
-        <Button variant="secondary" onClick={handleSaveDraft} disabled={saving}>
+        <Button 
+          variant="secondary" 
+          onClick={handleSaveDraft} 
+          disabled={saving}
+          className="w-full sm:w-auto"
+        >
           {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
           <Save className="h-4 w-4 mr-2" />
           Save Draft
         </Button>
-        <Button onClick={handleSubmit} disabled={submitting}>
+        <Button 
+          onClick={handleSubmit} 
+          disabled={submitting}
+          className="w-full sm:w-auto"
+        >
           {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
           <Send className="h-4 w-4 mr-2" />
           Submit Request
