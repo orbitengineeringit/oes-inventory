@@ -171,40 +171,40 @@ const MaterialRequests = () => {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('my')}>
-          <CardContent className="p-4 flex items-center gap-3">
-            <FileText className="h-8 w-8 text-primary" />
-            <div>
-              <p className="text-sm text-muted-foreground">My Requests</p>
-              <p className="text-2xl font-bold">{myRequests}</p>
+          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <FileText className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">My Requests</p>
+              <p className="text-xl sm:text-2xl font-bold">{myRequests}</p>
             </div>
           </CardContent>
         </Card>
         <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('pending')}>
-          <CardContent className="p-4 flex items-center gap-3">
-            <Clock className="h-8 w-8 text-orange-500" />
-            <div>
-              <p className="text-sm text-muted-foreground">Pending Approval</p>
-              <p className="text-2xl font-bold text-orange-500">{pendingApproval}</p>
+          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <Clock className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">Pending</p>
+              <p className="text-xl sm:text-2xl font-bold text-orange-500">{pendingApproval}</p>
             </div>
           </CardContent>
         </Card>
         <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('drafts')}>
-          <CardContent className="p-4 flex items-center gap-3">
-            <XCircle className="h-8 w-8 text-gray-500" />
-            <div>
-              <p className="text-sm text-muted-foreground">Drafts</p>
-              <p className="text-2xl font-bold">{drafts}</p>
+          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <XCircle className="h-6 w-6 sm:h-8 sm:w-8 text-gray-500 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">Drafts</p>
+              <p className="text-xl sm:text-2xl font-bold">{drafts}</p>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <CheckCircle className="h-8 w-8 text-green-500" />
-            <div>
-              <p className="text-sm text-muted-foreground">Completed</p>
-              <p className="text-2xl font-bold text-green-500">{completed}</p>
+          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+            <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-500 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">Completed</p>
+              <p className="text-xl sm:text-2xl font-bold text-green-500">{completed}</p>
             </div>
           </CardContent>
         </Card>
@@ -212,19 +212,19 @@ const MaterialRequests = () => {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
-        <TabsList>
-          <TabsTrigger value="all">All Requests</TabsTrigger>
-          <TabsTrigger value="my">My Requests</TabsTrigger>
+        <TabsList className="w-full flex flex-wrap h-auto gap-1 p-1">
+          <TabsTrigger value="all" className="flex-1 min-w-[60px] text-xs sm:text-sm">All</TabsTrigger>
+          <TabsTrigger value="my" className="flex-1 min-w-[60px] text-xs sm:text-sm">My</TabsTrigger>
           {pendingApproval > 0 && (
-            <TabsTrigger value="pending" className="relative">
-              Pending Approval
-              <span className="ml-1 bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded-full">
+            <TabsTrigger value="pending" className="flex-1 min-w-[80px] text-xs sm:text-sm relative">
+              Pending
+              <span className="ml-1 bg-orange-500 text-white text-xs px-1 py-0.5 rounded-full">
                 {pendingApproval}
               </span>
             </TabsTrigger>
           )}
           {drafts > 0 && (
-            <TabsTrigger value="drafts">Drafts ({drafts})</TabsTrigger>
+            <TabsTrigger value="drafts" className="flex-1 min-w-[60px] text-xs sm:text-sm">Drafts ({drafts})</TabsTrigger>
           )}
         </TabsList>
       </Tabs>

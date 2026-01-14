@@ -353,14 +353,14 @@ const Settings = () => {
         description="Manage dropdown options, roles, and system configuration"
       />
 
-      <Tabs defaultValue="roles" className="space-y-6">
+      <Tabs defaultValue="roles" className="space-y-4 sm:space-y-6">
         <TabsList className="w-full flex flex-wrap h-auto gap-1 p-1">
-          <TabsTrigger value="roles" className="flex-1 min-w-[80px]">Roles</TabsTrigger>
-          <TabsTrigger value="designations" className="flex-1 min-w-[80px]">Designations</TabsTrigger>
-          <TabsTrigger value="categories" className="flex-1 min-w-[80px]">Categories</TabsTrigger>
-          <TabsTrigger value="locations" className="flex-1 min-w-[80px]">Locations</TabsTrigger>
-          <TabsTrigger value="purposes" className="flex-1 min-w-[80px]">Purposes</TabsTrigger>
-          <TabsTrigger value="vendors" className="flex-1 min-w-[80px]">Vendors</TabsTrigger>
+          <TabsTrigger value="roles" className="flex-1 min-w-[60px] text-xs sm:text-sm">Roles</TabsTrigger>
+          <TabsTrigger value="designations" className="flex-1 min-w-[60px] text-xs sm:text-sm">Desig.</TabsTrigger>
+          <TabsTrigger value="categories" className="flex-1 min-w-[60px] text-xs sm:text-sm">Cat.</TabsTrigger>
+          <TabsTrigger value="locations" className="flex-1 min-w-[60px] text-xs sm:text-sm">Loc.</TabsTrigger>
+          <TabsTrigger value="purposes" className="flex-1 min-w-[60px] text-xs sm:text-sm">Purp.</TabsTrigger>
+          <TabsTrigger value="vendors" className="flex-1 min-w-[60px] text-xs sm:text-sm">Vendors</TabsTrigger>
         </TabsList>
 
         {/* Roles Tab */}

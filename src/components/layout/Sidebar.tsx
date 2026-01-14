@@ -68,14 +68,14 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
+      <nav className="flex-1 py-2 px-2 space-y-0.5 overflow-y-auto">
         {menuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                "flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200",
                 "hover:bg-accent hover:text-accent-foreground",
                 isActive
                   ? "bg-primary text-primary-foreground shadow-sm"
@@ -84,8 +84,8 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
               )
             }
           >
-            <item.icon className={cn("h-5 w-5 flex-shrink-0")} />
-            {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+            <item.icon className={cn("h-4 w-4 flex-shrink-0")} />
+            {!collapsed && <span className="text-sm font-medium truncate">{item.label}</span>}
           </NavLink>
         ))}
       </nav>
