@@ -11,13 +11,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Outward = () => {
-  const { user } = useAuth();
+  const { currentEmployee } = useEmployeeSession();
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -247,7 +247,7 @@ const Outward = () => {
         expected_return_date: isInstallation ? null : (expectedReturnDate || null),
         remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
         po_number: poNumber.trim() || null,
-        created_by: user?.id
+        created_by: currentEmployee?.id || null
       };
 
       if (editingTransaction) {
@@ -271,7 +271,7 @@ const Outward = () => {
           site_name: site?.name,
           from_location: location?.name,
           edit_reason: 'Transaction updated',
-          created_by: user?.id
+          created_by: currentEmployee?.id || null
         });
 
         toast.success('Outward entry updated successfully');
@@ -298,7 +298,7 @@ const Outward = () => {
           from_location: location?.name,
           po_number: poNumber.trim() || null,
           remarks: txData.remarks,
-          created_by: user?.id
+          created_by: currentEmployee?.id || null
         });
 
         // Update inventory - decrease stock

@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { toast } from 'sonner';
 import { RotateCcw, Loader2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
@@ -18,7 +18,7 @@ import type { Database } from '@/integrations/supabase/types';
 type MaterialCondition = Database['public']['Enums']['material_condition'];
 
 const Returns = () => {
-  const { user } = useAuth();
+  const { currentEmployee } = useEmployeeSession();
   const [assignments, setAssignments] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,7 +98,7 @@ const Returns = () => {
           return_condition: returnCondition,
           to_location_id: toLocationId || null,
           remarks: remarks.trim() || null,
-          created_by: user?.id
+          created_by: currentEmployee?.id || null
         })
         .select()
         .single();
@@ -120,7 +120,7 @@ const Returns = () => {
         to_location: location?.name,
         condition: returnCondition,
         remarks: remarks.trim() || null,
-        created_by: user?.id
+        created_by: currentEmployee?.id || null
       });
 
       // Update assignment
