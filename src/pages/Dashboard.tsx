@@ -216,43 +216,43 @@ const Dashboard = () => {
       />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4 mb-6 sm:mb-8">
         <StatCard
           title="Materials"
           value={stats.totalMaterials}
           icon={Package}
-          subtitle="Active items"
+          subtitle="Active"
         />
         <StatCard
-          title="Total Stock"
+          title="Stock"
           value={stats.totalStockValue.toLocaleString()}
           icon={TrendingUp}
-          subtitle="Units in inventory"
+          subtitle="Units"
         />
         <StatCard
           title="Sites"
           value={stats.totalSites}
           icon={Building2}
-          subtitle="Active projects"
+          subtitle="Active"
         />
         <StatCard
           title="Employees"
           value={stats.totalEmployees}
           icon={Users}
-          subtitle="Team members"
+          subtitle="Members"
         />
         <StatCard
-          title="Pending Requests"
+          title="Pending"
           value={stats.pendingRequests}
           icon={FileText}
-          subtitle="Awaiting action"
+          subtitle="Requests"
           iconClassName={stats.pendingRequests > 0 ? "bg-orange-500/10" : ""}
         />
         <StatCard
           title="Low Stock"
           value={stats.lowStockCount}
           icon={AlertTriangle}
-          subtitle="Need reorder"
+          subtitle="Reorder"
           iconClassName={stats.lowStockCount > 0 ? "bg-destructive/10" : "bg-green-500/10"}
         />
       </div>
@@ -267,8 +267,8 @@ const Dashboard = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
-              {stats.categoriesWithCount.map((cat) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-3">
+              {stats.categoriesWithCount.slice(0, 6).map((cat) => (
                 <div
                   key={cat.id}
                   onClick={() => handleCategoryClick(cat.id, cat.name)}

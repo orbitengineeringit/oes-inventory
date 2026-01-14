@@ -209,7 +209,7 @@ const MaterialRequestDetail = () => {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         {/* Main Details */}
         <div className="lg:col-span-2 space-y-6">
           <Card>
@@ -220,11 +220,11 @@ const MaterialRequestDetail = () => {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
                 <div><span className="text-muted-foreground">Material:</span> <strong>{request.material_name}</strong></div>
                 <div><span className="text-muted-foreground">Model:</span> {request.model_no || '-'}</div>
                 <div><span className="text-muted-foreground">Quantity:</span> {request.quantity} {request.unit}</div>
-                <div><span className="text-muted-foreground">Required Date:</span> {request.required_date ? new Date(request.required_date).toLocaleDateString() : '-'}</div>
+                <div><span className="text-muted-foreground">Required:</span> {request.required_date ? new Date(request.required_date).toLocaleDateString() : '-'}</div>
                 <div><span className="text-muted-foreground">Project:</span> {request.project_name || '-'}</div>
                 <div><span className="text-muted-foreground">Site:</span> {request.sites?.name || '-'}</div>
               </div>
