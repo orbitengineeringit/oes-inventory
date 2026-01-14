@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, UserPlus, Trash2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
@@ -18,7 +18,7 @@ import type { Database } from '@/integrations/supabase/types';
 type MaterialCondition = Database['public']['Enums']['material_condition'];
 
 const Inward = () => {
-  const { user } = useAuth();
+  const { currentEmployee } = useEmployeeSession();
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
@@ -203,7 +203,7 @@ const Inward = () => {
         condition,
         to_location_id: locationId || null,
         remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
-        created_by: user?.id
+        created_by: currentEmployee?.id || null
       };
 
       if (editingTransaction) {
@@ -224,7 +224,7 @@ const Inward = () => {
           vendor_name: vendor?.name,
           to_location: location?.name,
           edit_reason: 'Transaction updated',
-          created_by: user?.id
+          created_by: currentEmployee?.id || null
         });
 
         toast.success('Inward entry updated successfully');
@@ -251,7 +251,7 @@ const Inward = () => {
           invoice_number: invoiceNumber.trim() || null,
           po_number: poNumber.trim() || null,
           remarks: txData.remarks,
-          created_by: user?.id
+          created_by: currentEmployee?.id || null
         });
 
         // Update inventory

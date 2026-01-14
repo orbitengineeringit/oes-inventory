@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 
@@ -24,18 +24,18 @@ interface Notification {
 }
 
 export const NotificationBell = () => {
-  const { user } = useAuth();
+  const { currentEmployee } = useEmployeeSession();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!currentEmployee) return;
 
     fetchNotifications();
 
-    // Subscribe to realtime notifications
+    // Subscribe to realtime notifications - using employee_id based notifications
     const channel = supabase
       .channel('notifications')
       .on(
@@ -44,7 +44,7 @@ export const NotificationBell = () => {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
+          filter: `user_id=eq.${currentEmployee.id}`,
         },
         (payload) => {
           setNotifications(prev => [payload.new as Notification, ...prev]);
@@ -56,15 +56,15 @@ export const NotificationBell = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [currentEmployee]);
 
   const fetchNotifications = async () => {
-    if (!user) return;
+    if (!currentEmployee) return;
 
     const { data, error } = await supabase
       .from('notifications')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('user_id', currentEmployee.id)
       .order('created_at', { ascending: false })
       .limit(20);
 
@@ -87,10 +87,12 @@ export const NotificationBell = () => {
   };
 
   const markAllAsRead = async () => {
+    if (!currentEmployee) return;
+    
     await supabase
       .from('notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('user_id', user?.id)
+      .eq('user_id', currentEmployee.id)
       .eq('is_read', false);
 
     setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
