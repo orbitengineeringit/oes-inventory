@@ -11,15 +11,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Loader2, Save, Send, ArrowLeft, Clock } from 'lucide-react';
+import { Loader2, Save, Send, ArrowLeft, Clock, User, Shield } from 'lucide-react';
 import { debounce } from '@/lib/utils';
+import { useEmployeeSession } from '@/hooks/useEmployeeSession';
+import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
+import { ManagerSelector } from '@/components/employee/ManagerSelector';
 
 const MaterialRequestForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { user } = useAuth();
+  const { currentEmployee, isVerified, logout } = useEmployeeSession();
   const isEditing = !!id && id !== 'new';
 
   const [loading, setLoading] = useState(false);
@@ -27,6 +29,7 @@ const MaterialRequestForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [autoSaving, setAutoSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [showPinDialog, setShowPinDialog] = useState(false);
   
   // Dropdown data
   const [sites, setSites] = useState<any[]>([]);
@@ -52,12 +55,21 @@ const MaterialRequestForm = () => {
     status: 'draft' as const,
   });
 
+  const [selectedManagerIds, setSelectedManagerIds] = useState<string[]>([]);
+
   useEffect(() => {
     fetchDropdownData();
     if (isEditing) {
       fetchRequest();
     }
   }, [id]);
+
+  // Show PIN verification if not verified
+  useEffect(() => {
+    if (!isVerified) {
+      setShowPinDialog(true);
+    }
+  }, [isVerified]);
 
   const fetchDropdownData = async () => {
     const [sitesRes, vendorsRes] = await Promise.all([
@@ -78,8 +90,9 @@ const MaterialRequestForm = () => {
         .single();
 
       if (error) throw error;
-      
-      if (data.created_by !== user?.id) {
+
+      // Check if current employee owns this request
+      if (isVerified && currentEmployee && data.requested_by_employee_id !== currentEmployee.id) {
         toast.error('You can only edit your own requests');
         navigate('/material-requests');
         return;
@@ -109,6 +122,8 @@ const MaterialRequestForm = () => {
         reason: data.reason || '',
         status: data.status || 'draft',
       });
+
+      setSelectedManagerIds(data.assigned_manager_ids || []);
       
       if (data.last_auto_saved_at) {
         setLastSaved(new Date(data.last_auto_saved_at));
@@ -123,8 +138,8 @@ const MaterialRequestForm = () => {
 
   // Auto-save functionality
   const autoSave = useCallback(
-    debounce(async (data: typeof formData) => {
-      if (!user || !data.material_name.trim()) return;
+    debounce(async (data: typeof formData, managers: string[]) => {
+      if (!currentEmployee || !data.material_name.trim()) return;
       
       setAutoSaving(true);
       try {
@@ -143,6 +158,7 @@ const MaterialRequestForm = () => {
           remarks: data.remarks || null,
           reason: data.reason || null,
           last_auto_saved_at: new Date().toISOString(),
+          assigned_manager_ids: managers,
         };
 
         if (data.id) {
@@ -157,7 +173,8 @@ const MaterialRequestForm = () => {
             .insert([{
               ...saveData,
               request_number: requestNumber,
-              created_by: user.id,
+              requested_by_employee_id: currentEmployee.id,
+              created_by: currentEmployee.id, // Using employee ID instead of auth user
               status: 'draft' as const,
             }])
             .select()
@@ -165,7 +182,6 @@ const MaterialRequestForm = () => {
 
           if (!error && newRequest) {
             setFormData(prev => ({ ...prev, id: newRequest.id, request_number: newRequest.request_number }));
-            // Update URL without navigation
             window.history.replaceState(null, '', `/material-requests/${newRequest.id}`);
           }
         }
@@ -177,16 +193,22 @@ const MaterialRequestForm = () => {
         setAutoSaving(false);
       }
     }, 2000),
-    [user]
+    [currentEmployee]
   );
 
   const handleChange = (field: string, value: any) => {
     const newData = { ...formData, [field]: value };
     setFormData(newData);
     
-    // Trigger auto-save
-    if (formData.status === 'draft') {
-      autoSave(newData);
+    if (formData.status === 'draft' && isVerified) {
+      autoSave(newData, selectedManagerIds);
+    }
+  };
+
+  const handleManagerChange = (ids: string[]) => {
+    setSelectedManagerIds(ids);
+    if (formData.status === 'draft' && isVerified) {
+      autoSave(formData, ids);
     }
   };
 
@@ -196,8 +218,9 @@ const MaterialRequestForm = () => {
       return;
     }
 
-    if (!user) {
-      toast.error('You must be logged in');
+    if (!currentEmployee) {
+      toast.error('Please verify your identity first');
+      setShowPinDialog(true);
       return;
     }
 
@@ -219,6 +242,7 @@ const MaterialRequestForm = () => {
         reason: formData.reason || null,
         status: 'draft' as const,
         last_auto_saved_at: new Date().toISOString(),
+        assigned_manager_ids: selectedManagerIds,
       };
 
       if (formData.id) {
@@ -234,7 +258,8 @@ const MaterialRequestForm = () => {
           .insert([{
             ...saveData,
             request_number: requestNumber,
-            created_by: user.id,
+            requested_by_employee_id: currentEmployee.id,
+            created_by: currentEmployee.id,
           }])
           .select()
           .single();
@@ -263,9 +288,14 @@ const MaterialRequestForm = () => {
       toast.error('Valid quantity is required');
       return;
     }
+    if (selectedManagerIds.length === 0) {
+      toast.error('Please select at least one manager for approval');
+      return;
+    }
 
-    if (!user) {
-      toast.error('You must be logged in');
+    if (!currentEmployee) {
+      toast.error('Please verify your identity first');
+      setShowPinDialog(true);
       return;
     }
 
@@ -287,6 +317,7 @@ const MaterialRequestForm = () => {
         reason: formData.reason || null,
         status: 'submitted' as const,
         current_stage: 'submitted',
+        assigned_manager_ids: selectedManagerIds,
       };
 
       let requestId = formData.id;
@@ -304,7 +335,8 @@ const MaterialRequestForm = () => {
           .insert([{
             ...saveData,
             request_number: requestNumber,
-            created_by: user.id,
+            requested_by_employee_id: currentEmployee.id,
+            created_by: currentEmployee.id,
           }])
           .select()
           .single();
@@ -318,16 +350,9 @@ const MaterialRequestForm = () => {
         request_id: requestId,
         from_status: 'draft',
         to_status: 'submitted',
-        changed_by: user.id,
+        changed_by: currentEmployee.id,
+        changed_by_name: currentEmployee.name,
         remarks: 'Request submitted for manager approval',
-      });
-
-      // Notify managers
-      await supabase.rpc('notify_managers', {
-        _title: 'New Material Request',
-        _message: `A new material request for ${formData.material_name} requires your approval`,
-        _request_id: requestId,
-        _type: 'info',
       });
 
       toast.success('Request submitted successfully!');
@@ -356,15 +381,23 @@ const MaterialRequestForm = () => {
         title={isEditing ? `Edit Request ${formData.request_number}` : 'New Material Request'}
         description="Create a material procurement request"
         action={
-          <Button variant="outline" onClick={() => navigate('/material-requests')} size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
+          <div className="flex items-center gap-2">
+            {isVerified && currentEmployee && (
+              <Badge variant="outline" className="flex items-center gap-1">
+                <User className="h-3 w-3" />
+                {currentEmployee.name}
+              </Badge>
+            )}
+            <Button variant="outline" onClick={() => navigate('/material-requests')} size="sm">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+          </div>
         }
       />
 
       {/* Auto-save indicator */}
-      {formData.status === 'draft' && (
+      {formData.status === 'draft' && isVerified && (
         <div className="flex items-center gap-2 mb-4 text-sm text-muted-foreground">
           {autoSaving ? (
             <>
@@ -385,6 +418,21 @@ const MaterialRequestForm = () => {
         </div>
       )}
 
+      {/* Not verified warning */}
+      {!isVerified && (
+        <Card className="mb-4 border-yellow-500/50 bg-yellow-500/10">
+          <CardContent className="py-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-yellow-600" />
+              <span>Please verify your identity to create a request</span>
+            </div>
+            <Button onClick={() => setShowPinDialog(true)} size="sm">
+              Verify Now
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-4 lg:gap-6 lg:grid-cols-2">
         {/* Material Details */}
         <Card>
@@ -399,6 +447,7 @@ const MaterialRequestForm = () => {
                 value={formData.material_name}
                 onChange={(e) => handleChange('material_name', e.target.value)}
                 placeholder="Enter material name"
+                disabled={!isVerified}
               />
             </div>
 
@@ -409,6 +458,7 @@ const MaterialRequestForm = () => {
                 value={formData.model_no}
                 onChange={(e) => handleChange('model_no', e.target.value)}
                 placeholder="Model/Part number"
+                disabled={!isVerified}
               />
             </div>
 
@@ -421,11 +471,12 @@ const MaterialRequestForm = () => {
                   min="1"
                   value={formData.quantity}
                   onChange={(e) => handleChange('quantity', parseInt(e.target.value) || 1)}
+                  disabled={!isVerified}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="unit">Unit</Label>
-                <Select value={formData.unit} onValueChange={(v) => handleChange('unit', v)}>
+                <Select value={formData.unit} onValueChange={(v) => handleChange('unit', v)} disabled={!isVerified}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -450,12 +501,13 @@ const MaterialRequestForm = () => {
                 value={formData.project_name}
                 onChange={(e) => handleChange('project_name', e.target.value)}
                 placeholder="Project name"
+                disabled={!isVerified}
               />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="site_id">Site</Label>
-              <Select value={formData.site_id} onValueChange={(v) => handleChange('site_id', v)}>
+              <Select value={formData.site_id} onValueChange={(v) => handleChange('site_id', v)} disabled={!isVerified}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select site" />
                 </SelectTrigger>
@@ -474,92 +526,116 @@ const MaterialRequestForm = () => {
                 type="date"
                 value={formData.required_date}
                 onChange={(e) => handleChange('required_date', e.target.value)}
+                disabled={!isVerified}
               />
             </div>
           </CardContent>
         </Card>
 
-        {/* Vendor & Remarks */}
-        <Card>
-          <CardHeader className="pb-4">
-            <CardTitle className="text-lg">Vendor Preference (Optional)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="preferred_vendor_id">Select Existing Vendor</Label>
-              <Select 
-                value={formData.preferred_vendor_id} 
-                onValueChange={(v) => handleChange('preferred_vendor_id', v)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select vendor (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  {vendors.map((vendor) => (
-                    <SelectItem key={vendor.id} value={vendor.id}>{vendor.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="text-center text-muted-foreground text-sm">— OR —</div>
-
-            <div className="space-y-2">
-              <Label htmlFor="vendor_name">New Vendor Name</Label>
-              <Input
-                id="vendor_name"
-                value={formData.vendor_name}
-                onChange={(e) => handleChange('vendor_name', e.target.value)}
-                placeholder="Vendor name"
+        {/* Manager Selection & Vendor */}
+        <div className="space-y-4">
+          {/* Manager Selection */}
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg">Approval Routing</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ManagerSelector
+                selectedIds={selectedManagerIds}
+                onChange={handleManagerChange}
+                disabled={!isVerified}
               />
-            </div>
+            </CardContent>
+          </Card>
 
-            <div className="space-y-2">
-              <Label htmlFor="vendor_contact">Vendor Contact</Label>
-              <Input
-                id="vendor_contact"
-                value={formData.vendor_contact}
-                onChange={(e) => handleChange('vendor_contact', e.target.value)}
-                placeholder="Phone / Email"
-              />
-            </div>
+          {/* Vendor Preference */}
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg">Vendor Preference (Optional)</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="preferred_vendor_id">Select Existing Vendor</Label>
+                <Select 
+                  value={formData.preferred_vendor_id} 
+                  onValueChange={(v) => handleChange('preferred_vendor_id', v)}
+                  disabled={!isVerified}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select vendor (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vendors.map((vendor) => (
+                      <SelectItem key={vendor.id} value={vendor.id}>{vendor.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="vendor_address">Vendor Address</Label>
-              <Textarea
-                id="vendor_address"
-                value={formData.vendor_address}
-                onChange={(e) => handleChange('vendor_address', e.target.value)}
-                placeholder="Address"
-                rows={2}
-              />
-            </div>
+              <div className="text-center text-muted-foreground text-sm">— OR —</div>
 
-            <Separator />
+              <div className="space-y-2">
+                <Label htmlFor="vendor_name">New Vendor Name</Label>
+                <Input
+                  id="vendor_name"
+                  value={formData.vendor_name}
+                  onChange={(e) => handleChange('vendor_name', e.target.value)}
+                  placeholder="Vendor name"
+                  disabled={!isVerified}
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="reason">Reason / Justification</Label>
-              <Textarea
-                id="reason"
-                value={formData.reason}
-                onChange={(e) => handleChange('reason', e.target.value)}
-                placeholder="Why is this material needed?"
-                rows={2}
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="vendor_contact">Vendor Contact</Label>
+                <Input
+                  id="vendor_contact"
+                  value={formData.vendor_contact}
+                  onChange={(e) => handleChange('vendor_contact', e.target.value)}
+                  placeholder="Phone / Email"
+                  disabled={!isVerified}
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="remarks">Additional Remarks</Label>
-              <Textarea
-                id="remarks"
-                value={formData.remarks}
-                onChange={(e) => handleChange('remarks', e.target.value)}
-                placeholder="Any additional notes"
-                rows={2}
-              />
-            </div>
-          </CardContent>
-        </Card>
+              <div className="space-y-2">
+                <Label htmlFor="vendor_address">Vendor Address</Label>
+                <Textarea
+                  id="vendor_address"
+                  value={formData.vendor_address}
+                  onChange={(e) => handleChange('vendor_address', e.target.value)}
+                  placeholder="Address"
+                  rows={2}
+                  disabled={!isVerified}
+                />
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <Label htmlFor="reason">Reason / Justification</Label>
+                <Textarea
+                  id="reason"
+                  value={formData.reason}
+                  onChange={(e) => handleChange('reason', e.target.value)}
+                  placeholder="Why is this material needed?"
+                  rows={2}
+                  disabled={!isVerified}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="remarks">Additional Remarks</Label>
+                <Textarea
+                  id="remarks"
+                  value={formData.remarks}
+                  onChange={(e) => handleChange('remarks', e.target.value)}
+                  placeholder="Any additional notes"
+                  rows={2}
+                  disabled={!isVerified}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Actions */}
@@ -574,7 +650,7 @@ const MaterialRequestForm = () => {
         <Button 
           variant="secondary" 
           onClick={handleSaveDraft} 
-          disabled={saving}
+          disabled={saving || !isVerified}
           className="w-full sm:w-auto"
         >
           {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -583,7 +659,7 @@ const MaterialRequestForm = () => {
         </Button>
         <Button 
           onClick={handleSubmit} 
-          disabled={submitting}
+          disabled={submitting || !isVerified}
           className="w-full sm:w-auto"
         >
           {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -591,6 +667,14 @@ const MaterialRequestForm = () => {
           Submit Request
         </Button>
       </div>
+
+      {/* PIN Verification Dialog */}
+      <EmployeePinVerification
+        open={showPinDialog}
+        onClose={() => setShowPinDialog(false)}
+        onSuccess={() => setShowPinDialog(false)}
+        title="Verify Your Identity"
+      />
     </MainLayout>
   );
 };
