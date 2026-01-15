@@ -247,7 +247,7 @@ const Outward = () => {
         expected_return_date: isInstallation ? null : (expectedReturnDate || null),
         remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
         po_number: poNumber.trim() || null,
-        created_by: currentEmployee?.id || null
+        created_by: userId || null
       };
 
       if (editingTransaction) {
@@ -271,7 +271,7 @@ const Outward = () => {
           site_name: site?.name,
           from_location: location?.name,
           edit_reason: 'Transaction updated',
-          created_by: currentEmployee?.id || null
+          created_by: userId || null
         });
 
         toast.success('Outward entry updated successfully');
@@ -298,7 +298,7 @@ const Outward = () => {
           from_location: location?.name,
           po_number: poNumber.trim() || null,
           remarks: txData.remarks,
-          created_by: currentEmployee?.id || null
+          created_by: userId || null
         });
 
         // Update inventory - decrease stock
