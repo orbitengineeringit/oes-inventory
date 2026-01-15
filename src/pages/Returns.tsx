@@ -98,7 +98,7 @@ const Returns = () => {
           return_condition: returnCondition,
           to_location_id: toLocationId || null,
           remarks: remarks.trim() || null,
-          created_by: currentEmployee?.id || null
+          created_by: userId || null
         })
         .select()
         .single();
@@ -120,7 +120,7 @@ const Returns = () => {
         to_location: location?.name,
         condition: returnCondition,
         remarks: remarks.trim() || null,
-        created_by: currentEmployee?.id || null
+        created_by: userId || null
       });
 
       // Update assignment
