@@ -2,8 +2,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
 import { EmployeeSessionProvider } from "@/hooks/useEmployeeSession";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
 import Materials from "./pages/Materials";
@@ -18,25 +26,47 @@ import MaterialRequests from "./pages/MaterialRequests";
 import MaterialRequestForm from "./pages/MaterialRequestForm";
 import MaterialRequestDetail from "./pages/MaterialRequestDetail";
 import NotFound from "./pages/NotFound";
+import Auth from "./pages/Auth";
 
 const queryClient = new QueryClient();
+
+const FullscreenLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="h-8 w-8 rounded-full border-2 border-muted-foreground/20 border-t-primary animate-spin" />
+  </div>
+);
+
+const RequireAuth = () => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <FullscreenLoader />;
+  if (!user) return <Navigate to="/auth" replace state={{ from: location }} />;
+
+  return <Outlet />;
+};
 
 const AppRoutes = () => {
   return (
     <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/employees" element={<Employees />} />
-      <Route path="/materials" element={<Materials />} />
-      <Route path="/sites" element={<Sites />} />
-      <Route path="/inventory" element={<Inventory />} />
-      <Route path="/inward" element={<Inward />} />
-      <Route path="/outward" element={<Outward />} />
-      <Route path="/returns" element={<Returns />} />
-      <Route path="/history" element={<History />} />
-      <Route path="/settings" element={<Settings />} />
-      <Route path="/material-requests" element={<MaterialRequests />} />
-      <Route path="/material-requests/new" element={<MaterialRequestForm />} />
-      <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />
+      <Route path="/auth" element={<Auth />} />
+
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/employees" element={<Employees />} />
+        <Route path="/materials" element={<Materials />} />
+        <Route path="/sites" element={<Sites />} />
+        <Route path="/inventory" element={<Inventory />} />
+        <Route path="/inward" element={<Inward />} />
+        <Route path="/outward" element={<Outward />} />
+        <Route path="/returns" element={<Returns />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/material-requests" element={<MaterialRequests />} />
+        <Route path="/material-requests/new" element={<MaterialRequestForm />} />
+        <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />
+      </Route>
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
@@ -47,11 +77,13 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <EmployeeSessionProvider>
-          <AppRoutes />
-        </EmployeeSessionProvider>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <EmployeeSessionProvider>
+            <AppRoutes />
+          </EmployeeSessionProvider>
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
