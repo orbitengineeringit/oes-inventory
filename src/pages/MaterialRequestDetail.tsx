@@ -90,16 +90,16 @@ const MaterialRequestDetail = () => {
       const updateData: any = { status: newStatus, ...additionalData };
       
       if (newStatus === 'manager_approved') {
-        updateData.manager_approved_by = userId;
+        updateData.manager_approved_by = currentEmployee.id;
         updateData.manager_approved_at = new Date().toISOString();
         updateData.manager_remarks = remarks;
         updateData.status = 'quotation_pending';
       } else if (newStatus === 'owner_approved') {
-        updateData.owner_approved_by = userId;
+        updateData.owner_approved_by = currentEmployee.id;
         updateData.owner_approved_at = new Date().toISOString();
         updateData.owner_remarks = remarks;
       } else if (newStatus === 'payment_completed') {
-        updateData.payment_completed_by = userId;
+        updateData.payment_completed_by = currentEmployee.id;
         updateData.payment_completed_at = new Date().toISOString();
         updateData.payment_mode = paymentForm.mode;
         updateData.payment_reference = paymentForm.reference;
@@ -112,7 +112,7 @@ const MaterialRequestDetail = () => {
         request_id: id,
         from_status: request.status,
         to_status: newStatus,
-        changed_by: userId,
+        changed_by: currentEmployee.id,
         changed_by_name: currentEmployee.name,
         remarks: remarks || additionalData.remarks,
       }]);
@@ -148,7 +148,7 @@ const MaterialRequestDetail = () => {
         amount: parseFloat(quotationForm.amount),
         lead_time: quotationForm.lead_time,
         remarks: quotationForm.remarks,
-        created_by: userId,
+        created_by: currentEmployee.id,
       }]);
 
       if (quotations.length === 0) {
@@ -177,7 +177,7 @@ const MaterialRequestDetail = () => {
       await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
       await supabase.from('request_quotations').update({ 
         is_selected: true, 
-        selected_by: userId, 
+        selected_by: currentEmployee.id, 
         selected_at: new Date().toISOString() 
       }).eq('id', quotationId);
       
