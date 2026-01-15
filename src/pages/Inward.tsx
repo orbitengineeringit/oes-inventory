@@ -203,7 +203,7 @@ const Inward = () => {
         condition,
         to_location_id: locationId || null,
         remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
-        created_by: currentEmployee?.id || null
+        created_by: userId || null
       };
 
       if (editingTransaction) {
@@ -224,7 +224,7 @@ const Inward = () => {
           vendor_name: vendor?.name,
           to_location: location?.name,
           edit_reason: 'Transaction updated',
-          created_by: currentEmployee?.id || null
+          created_by: userId || null
         });
 
         toast.success('Inward entry updated successfully');
@@ -251,7 +251,7 @@ const Inward = () => {
           invoice_number: invoiceNumber.trim() || null,
           po_number: poNumber.trim() || null,
           remarks: txData.remarks,
-          created_by: currentEmployee?.id || null
+          created_by: userId || null
         });
 
         // Update inventory

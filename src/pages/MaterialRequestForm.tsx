@@ -139,7 +139,7 @@ const MaterialRequestForm = () => {
   // Auto-save functionality
   const autoSave = useCallback(
     debounce(async (data: typeof formData, managers: string[]) => {
-      if (!currentEmployee || !data.material_name.trim()) return;
+      if (!currentEmployee || !userId || !data.material_name.trim()) return;
       
       setAutoSaving(true);
       try {
@@ -174,7 +174,7 @@ const MaterialRequestForm = () => {
               ...saveData,
               request_number: requestNumber,
               requested_by_employee_id: currentEmployee.id,
-              created_by: currentEmployee.id, // Using employee ID instead of auth user
+              created_by: userId,
               status: 'draft' as const,
             }])
             .select()
@@ -259,7 +259,7 @@ const MaterialRequestForm = () => {
             ...saveData,
             request_number: requestNumber,
             requested_by_employee_id: currentEmployee.id,
-            created_by: currentEmployee.id,
+            created_by: userId,
           }])
           .select()
           .single();
@@ -336,7 +336,7 @@ const MaterialRequestForm = () => {
             ...saveData,
             request_number: requestNumber,
             requested_by_employee_id: currentEmployee.id,
-            created_by: currentEmployee.id,
+            created_by: userId,
           }])
           .select()
           .single();
@@ -350,7 +350,7 @@ const MaterialRequestForm = () => {
         request_id: requestId,
         from_status: 'draft',
         to_status: 'submitted',
-        changed_by: currentEmployee.id,
+        changed_by: userId,
         changed_by_name: currentEmployee.name,
         remarks: 'Request submitted for manager approval',
       });
