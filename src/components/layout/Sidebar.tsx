@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
+import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 
 const menuItems = [
@@ -38,6 +39,13 @@ const menuItems = [
 
 const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onCollapse?: () => void }) => {
   const { currentEmployee, logout } = useEmployeeSession();
+  const { user, signOut } = useAuth();
+
+  const handleLogout = async () => {
+    // Clear employee verification + sign out from app
+    logout();
+    await signOut();
+  };
 
   return (
     <div className="flex flex-col h-full bg-card border-r border-border">
@@ -89,10 +97,13 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
       </nav>
 
       {/* User & Logout */}
-      <div className="border-t border-border p-4">
+      <div className="border-t border-border p-4 space-y-2">
+        {!collapsed && user?.email && (
+          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+        )}
         {!collapsed && currentEmployee && (
-          <p className="text-xs text-muted-foreground mb-2 truncate">
-            {currentEmployee.name}
+          <p className="text-xs text-muted-foreground truncate">
+            Employee: {currentEmployee.name}
           </p>
         )}
         <Button
@@ -101,7 +112,7 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
             "w-full text-muted-foreground hover:text-destructive hover:bg-destructive/10",
             collapsed ? "px-2" : "justify-start"
           )}
-          onClick={() => logout()}
+          onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" />
           {!collapsed && <span className="ml-2">Logout</span>}
