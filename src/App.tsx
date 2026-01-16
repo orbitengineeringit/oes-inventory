@@ -12,6 +12,7 @@ import {
 } from "react-router-dom";
 import { EmployeeSessionProvider } from "@/hooks/useEmployeeSession";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { UserRolesProvider } from "@/hooks/useUserRoles";
 import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
 import Materials from "./pages/Materials";
@@ -78,11 +79,13 @@ const App = () => (
       <Toaster />
       <Sonner />
       <AuthProvider>
-        <BrowserRouter>
-          <EmployeeSessionProvider>
-            <AppRoutes />
-          </EmployeeSessionProvider>
-        </BrowserRouter>
+        <UserRolesProvider>
+          <BrowserRouter>
+            <EmployeeSessionProvider>
+              <AppRoutes />
+            </EmployeeSessionProvider>
+          </BrowserRouter>
+        </UserRolesProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

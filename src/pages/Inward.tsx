@@ -12,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRoles } from '@/hooks/useUserRoles';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Search } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Search, ShieldAlert } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -22,6 +23,11 @@ const Inward = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
+  const { isStore, isOwner, loading: rolesLoading } = useUserRoles();
+  
+  // Role-based access: Only store and owner can perform inward
+  const canPerformInward = isStore() || isOwner();
+  
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
@@ -193,8 +199,8 @@ const Inward = () => {
       const vendor = vendors.find(v => v.id === vendorId);
       const location = locations.find(l => l.id === locationId);
 
-      // Combine serial numbers into a single string for storage separately
-      const serialNumbersStr = serialNumbers.filter(s => s.trim()).join(', ');
+      // Store serial numbers as array, not in remarks
+      const serialNumbersArray = serialNumbers.filter(s => s.trim());
 
       const txData = {
         transaction_type: 'inward' as const,
@@ -209,6 +215,7 @@ const Inward = () => {
         condition,
         to_location_id: locationId || null,
         remarks: remarks.trim() || null,
+        serial_numbers: serialNumbersArray,
         created_by: userId || null
       };
 
@@ -228,9 +235,10 @@ const Inward = () => {
           quantity: parseInt(quantity),
           performed_by: receivedBy || 'System',
           vendor_name: vendor?.name,
+          serial_numbers: serialNumbersArray,
           to_location: location?.name,
           edit_reason: 'Transaction updated',
-          remarks: serialNumbersStr ? `Serial Numbers: ${serialNumbersStr}` : null,
+          remarks: remarks.trim() || null,
           created_by: userId || null
         });
 
@@ -257,11 +265,12 @@ const Inward = () => {
           condition,
           invoice_number: invoiceNumber.trim() || null,
           po_number: poNumber.trim() || null,
-          remarks: serialNumbersStr ? `Serial Numbers: ${serialNumbersStr}. ${remarks || ''}`.trim() : (remarks || null),
+          remarks: remarks.trim() || null,
+          serial_numbers: serialNumbersArray,
           created_by: userId || null
         });
-
-        // Update inventory
+        
+        // Update inventory with serial numbers
         const { data: existingInv } = await supabase
           .from('inventory')
           .select('*')
@@ -270,15 +279,20 @@ const Inward = () => {
           .single();
 
         if (existingInv) {
+          const existingSerials = existingInv.serial_numbers || [];
           await supabase
             .from('inventory')
-            .update({ quantity: (existingInv.quantity || 0) + parseInt(quantity) })
+            .update({ 
+              quantity: (existingInv.quantity || 0) + parseInt(quantity),
+              serial_numbers: [...existingSerials, ...serialNumbersArray]
+            })
             .eq('id', existingInv.id);
         } else if (locationId) {
           await supabase.from('inventory').insert({
             material_id: materialId,
             store_location_id: locationId,
-            quantity: parseInt(quantity)
+            quantity: parseInt(quantity),
+            serial_numbers: serialNumbersArray
           });
         }
 
@@ -352,11 +366,16 @@ const Inward = () => {
     { key: 'po_number', header: 'PO No.', render: (item: any) => item.po_number || '-' },
     {
       key: 'serial',
-      header: 'Serial',
+      header: 'Serial Numbers',
       render: (item: any) => {
-        const remarksStr = item.remarks || '';
-        const serialMatch = remarksStr.match(/Serial Numbers?: ([^.]+)/i);
-        return serialMatch ? <span className="text-xs font-mono">{serialMatch[1].substring(0, 20)}...</span> : '-';
+        const serials = item.serial_numbers || [];
+        if (serials.length === 0) return '-';
+        const display = serials.slice(0, 2).join(', ');
+        return (
+          <span className="text-xs font-mono" title={serials.join(', ')}>
+            {display}{serials.length > 2 ? ` +${serials.length - 2}` : ''}
+          </span>
+        );
       }
     },
     {
@@ -376,6 +395,28 @@ const Inward = () => {
       )
     }
   ];
+
+  if (rolesLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </MainLayout>
+    );
+  }
+
+  if (!canPerformInward) {
+    return (
+      <MainLayout>
+        <div className="flex flex-col items-center justify-center h-64 gap-4">
+          <ShieldAlert className="h-16 w-16 text-destructive" />
+          <h2 className="text-xl font-semibold">Access Denied</h2>
+          <p className="text-muted-foreground">Only Store and Owner roles can access Inward Entry.</p>
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

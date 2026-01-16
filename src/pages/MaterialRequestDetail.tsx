@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRoles } from '@/hooks/useUserRoles';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
 import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package } from 'lucide-react';
@@ -26,6 +27,7 @@ const MaterialRequestDetail = () => {
   const { currentEmployee, isVerified } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
+  const { isManager, isOwner, isAccounts, isStore } = useUserRoles();
   
   const [request, setRequest] = useState<any>(null);
   const [quotations, setQuotations] = useState<any[]>([]);
@@ -240,11 +242,12 @@ const MaterialRequestDetail = () => {
 
   if (!request) return null;
 
-  const canApprove = isAssignedManager() && request.status === 'submitted';
-  const canAddQuotation = isAssignedManager() && ['manager_approved', 'quotation_pending', 'quotation_added'].includes(request.status);
-  const canSelectQuotation = request.status === 'quotation_added' && quotations.length > 0;
-  const canMarkPayment = request.status === 'payment_pending';
-  const canMarkInward = request.status === 'inward_pending';
+  // Role-based access control for workflow actions
+  const canApprove = isManager() && isAssignedManager() && request.status === 'submitted';
+  const canAddQuotation = isManager() && isAssignedManager() && ['manager_approved', 'quotation_pending', 'quotation_added'].includes(request.status);
+  const canSelectQuotation = isOwner() && request.status === 'quotation_added' && quotations.length > 0;
+  const canMarkPayment = isAccounts() && request.status === 'payment_pending';
+  const canMarkInward = isStore() && request.status === 'inward_pending';
 
   return (
     <MainLayout>

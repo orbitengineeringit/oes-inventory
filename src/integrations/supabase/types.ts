@@ -112,6 +112,7 @@ export type Database = {
           id: string
           material_id: string | null
           quantity: number | null
+          serial_numbers: string[] | null
           store_location_id: string | null
           updated_at: string | null
         }
@@ -120,6 +121,7 @@ export type Database = {
           id?: string
           material_id?: string | null
           quantity?: number | null
+          serial_numbers?: string[] | null
           store_location_id?: string | null
           updated_at?: string | null
         }
@@ -128,6 +130,7 @@ export type Database = {
           id?: string
           material_id?: string | null
           quantity?: number | null
+          serial_numbers?: string[] | null
           store_location_id?: string | null
           updated_at?: string | null
         }
@@ -255,6 +258,7 @@ export type Database = {
           po_number: string | null
           quantity: number | null
           remarks: string | null
+          serial_numbers: string[] | null
           site_id: string | null
           site_name: string | null
           to_location: string | null
@@ -282,6 +286,7 @@ export type Database = {
           po_number?: string | null
           quantity?: number | null
           remarks?: string | null
+          serial_numbers?: string[] | null
           site_id?: string | null
           site_name?: string | null
           to_location?: string | null
@@ -309,6 +314,7 @@ export type Database = {
           po_number?: string | null
           quantity?: number | null
           remarks?: string | null
+          serial_numbers?: string[] | null
           site_id?: string | null
           site_name?: string | null
           to_location?: string | null
@@ -534,6 +540,7 @@ export type Database = {
             | Database["public"]["Enums"]["material_condition"]
             | null
           returned_by: string | null
+          serial_numbers: string[] | null
           to_location_id: string | null
           transaction_date: string | null
           transaction_type: Database["public"]["Enums"]["transaction_type"]
@@ -564,6 +571,7 @@ export type Database = {
             | Database["public"]["Enums"]["material_condition"]
             | null
           returned_by?: string | null
+          serial_numbers?: string[] | null
           to_location_id?: string | null
           transaction_date?: string | null
           transaction_type: Database["public"]["Enums"]["transaction_type"]
@@ -594,6 +602,7 @@ export type Database = {
             | Database["public"]["Enums"]["material_condition"]
             | null
           returned_by?: string | null
+          serial_numbers?: string[] | null
           to_location_id?: string | null
           transaction_date?: string | null
           transaction_type?: Database["public"]["Enums"]["transaction_type"]
