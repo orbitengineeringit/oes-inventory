@@ -15,9 +15,10 @@ interface Props {
   selectedIds: string[];
   onChange: (ids: string[]) => void;
   disabled?: boolean;
+  maxSelection?: number;
 }
 
-export const ManagerSelector = ({ selectedIds, onChange, disabled }: Props) => {
+export const ManagerSelector = ({ selectedIds, onChange, disabled, maxSelection = 3 }: Props) => {
   const [managers, setManagers] = useState<Manager[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,28 +28,18 @@ export const ManagerSelector = ({ selectedIds, onChange, disabled }: Props) => {
 
   const fetchManagers = async () => {
     try {
-      // Fetch employees with Manager designation
+      // Fetch employees with Manager designation ONLY - exclude Owner
       const { data: designations } = await supabase
         .from('designations')
-        .select('id')
-        .in('name', ['Manager', 'Owner', 'Project Manager', 'Operations Manager', 'Sales Manager'])
+        .select('id, name')
+        .in('name', ['Manager', 'Project Manager', 'Operations Manager', 'Sales Manager'])
         .eq('is_active', true);
 
       const designationIds = designations?.map(d => d.id) || [];
 
       if (designationIds.length === 0) {
-        // If no manager designations exist, show all employees as potential approvers
-        const { data } = await supabase
-          .from('employees')
-          .select('id, name, designations(name)')
-          .eq('is_active', true)
-          .order('name');
-        
-        setManagers((data || []).map(e => ({
-          id: e.id,
-          name: e.name,
-          designation_name: (e.designations as any)?.name || null
-        })));
+        // If no manager designations exist, show message
+        setManagers([]);
       } else {
         const { data } = await supabase
           .from('employees')
@@ -76,6 +67,10 @@ export const ManagerSelector = ({ selectedIds, onChange, disabled }: Props) => {
     if (selectedIds.includes(managerId)) {
       onChange(selectedIds.filter(id => id !== managerId));
     } else {
+      // Check max selection limit
+      if (selectedIds.length >= maxSelection) {
+        return; // Don't add more than max
+      }
       onChange([...selectedIds, managerId]);
     }
   };
@@ -101,38 +96,45 @@ export const ManagerSelector = ({ selectedIds, onChange, disabled }: Props) => {
     <div className="space-y-3">
       <Label className="flex items-center gap-2">
         <UserCheck className="h-4 w-4" />
-        Select Manager(s) for Approval
+        Select Manager(s) for Approval (max {maxSelection})
       </Label>
       <div className="grid gap-2 sm:grid-cols-2">
-        {managers.map((manager) => (
-          <div
-            key={manager.id}
-            className={`flex items-center space-x-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-              selectedIds.includes(manager.id) 
-                ? 'border-primary bg-primary/5' 
-                : 'hover:bg-muted/50'
-            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-            onClick={() => handleToggle(manager.id)}
-          >
-            <Checkbox
-              checked={selectedIds.includes(manager.id)}
-              onCheckedChange={() => handleToggle(manager.id)}
-              disabled={disabled}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm truncate">{manager.name}</p>
-              {manager.designation_name && (
-                <Badge variant="secondary" className="text-xs mt-1">
-                  {manager.designation_name}
-                </Badge>
-              )}
+        {managers.map((manager) => {
+          const isSelected = selectedIds.includes(manager.id);
+          const isDisabledByMax = !isSelected && selectedIds.length >= maxSelection;
+          
+          return (
+            <div
+              key={manager.id}
+              className={`flex items-center space-x-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                isSelected 
+                  ? 'border-primary bg-primary/5' 
+                  : isDisabledByMax
+                  ? 'opacity-50 cursor-not-allowed bg-muted/30'
+                  : 'hover:bg-muted/50'
+              } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              onClick={() => !isDisabledByMax && handleToggle(manager.id)}
+            >
+              <Checkbox
+                checked={isSelected}
+                onCheckedChange={() => !isDisabledByMax && handleToggle(manager.id)}
+                disabled={disabled || isDisabledByMax}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm truncate">{manager.name}</p>
+                {manager.designation_name && (
+                  <Badge variant="secondary" className="text-xs mt-1">
+                    {manager.designation_name}
+                  </Badge>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {selectedIds.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {selectedIds.length} manager(s) selected
+          {selectedIds.length} of {maxSelection} manager(s) selected
         </p>
       )}
     </div>

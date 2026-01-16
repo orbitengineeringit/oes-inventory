@@ -11,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Plus, Eye, FileText, Clock, CheckCircle, XCircle, User, LogOut } from 'lucide-react';
+import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -30,8 +30,12 @@ interface MaterialRequest {
   requested_by_employee_id: string | null;
   assigned_manager_ids: string[] | null;
   sites?: { name: string } | null;
-  employees?: { name: string } | null;
 }
+
+// Designation names for workflow access
+const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager', 'Sales Manager'];
+const OWNER_DESIGNATION = 'Owner';
+const ACCOUNTS_DESIGNATION = 'Accounts';
 
 const MaterialRequests = () => {
   const navigate = useNavigate();
@@ -41,6 +45,13 @@ const MaterialRequests = () => {
   const [activeTab, setActiveTab] = useState('all');
   const [showPinDialog, setShowPinDialog] = useState(false);
   const [employees, setEmployees] = useState<Map<string, string>>(new Map());
+
+  // Get current employee designation
+  const currentDesignation = currentEmployee?.designation_name || '';
+  const isManager = MANAGER_DESIGNATIONS.includes(currentDesignation);
+  const isOwner = currentDesignation === OWNER_DESIGNATION;
+  const isAccounts = currentDesignation === ACCOUNTS_DESIGNATION;
+  const isService = !isManager && !isOwner && !isAccounts;
 
   useEffect(() => {
     fetchRequests();
@@ -52,10 +63,13 @@ const MaterialRequests = () => {
       const { data, error } = await supabase
         .from('material_requests')
         .select('*, sites(name)')
+        .neq('status', 'draft') // Never show drafts since they don't exist anymore
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setRequests(data || []);
+      // Filter out any legacy drafts from the data
+      const filteredData = (data || []).filter(r => r.status !== 'draft') as MaterialRequest[];
+      setRequests(filteredData);
     } catch (error: any) {
       toast.error('Failed to fetch requests');
     } finally {
@@ -78,35 +92,73 @@ const MaterialRequests = () => {
     }
   };
 
-  // Check if current employee is a manager (assigned to approve)
+  // Check if current employee is an assigned manager
   const isAssignedManager = (request: MaterialRequest) => {
     if (!currentEmployee || !request.assigned_manager_ids) return false;
     return request.assigned_manager_ids.includes(currentEmployee.id);
   };
 
-  // Filter requests based on tab
+  // Filter requests based on designation and workflow visibility
   const getFilteredRequests = () => {
+    if (!currentEmployee) {
+      // Show all non-draft requests for anonymous users
+      return requests;
+    }
+
     switch (activeTab) {
       case 'my':
-        return requests.filter(r => r.requested_by_employee_id === currentEmployee?.id);
+        return requests.filter(r => r.requested_by_employee_id === currentEmployee.id);
+      
       case 'pending':
         return requests.filter(r => {
-          // Show requests assigned to current employee for approval
-          if (isAssignedManager(r) && r.status === 'submitted') return true;
-          // Owner/Manager designation checks for later stages can be added
+          // Manager: Show submitted requests assigned to them
+          if (isManager && isAssignedManager(r) && r.status === 'submitted') return true;
+          // Manager: Show requests pending quotation where they are assigned
+          if (isManager && isAssignedManager(r) && ['manager_approved', 'quotation_pending', 'quotation_added'].includes(r.status)) return true;
+          // Owner: Show requests with quotation_added status
+          if (isOwner && r.status === 'quotation_added') return true;
+          // Owner: Show re_quotation_requested
+          if (isOwner && r.status === 're_quotation_requested') return true;
+          // Accounts: Show payment_pending
+          if (isAccounts && r.status === 'payment_pending') return true;
           return false;
         });
-      case 'drafts':
-        return requests.filter(r => r.status === 'draft' && r.requested_by_employee_id === currentEmployee?.id);
+      
       default:
-        return requests.filter(r => r.status !== 'draft'); // Hide others' drafts
+        // Filter based on designation visibility
+        return requests.filter(r => {
+          // Service can see their own requests
+          if (r.requested_by_employee_id === currentEmployee.id) return true;
+          // Manager can see submitted and beyond (except owner-stage requests without quotation)
+          if (isManager && isAssignedManager(r)) return true;
+          // Owner can see requests with quotation_added and beyond
+          if (isOwner && ['quotation_added', 'owner_approved', 'owner_rejected', 're_quotation_requested', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
+          // Accounts can see payment_pending and beyond
+          if (isAccounts && ['payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
+          return false;
+        });
     }
   };
 
-  // Stats
+  // Stats based on designation
   const myRequests = requests.filter(r => r.requested_by_employee_id === currentEmployee?.id).length;
-  const pendingApproval = requests.filter(r => isAssignedManager(r) && r.status === 'submitted').length;
-  const drafts = requests.filter(r => r.status === 'draft' && r.requested_by_employee_id === currentEmployee?.id).length;
+  
+  // Pending count based on designation
+  const getPendingCount = () => {
+    if (!currentEmployee) return 0;
+    if (isManager) {
+      return requests.filter(r => isAssignedManager(r) && ['submitted', 'manager_approved', 'quotation_pending'].includes(r.status)).length;
+    }
+    if (isOwner) {
+      return requests.filter(r => r.status === 'quotation_added').length;
+    }
+    if (isAccounts) {
+      return requests.filter(r => r.status === 'payment_pending').length;
+    }
+    return 0;
+  };
+  
+  const pendingApproval = getPendingCount();
   const completed = requests.filter(r => r.status === 'inventory_updated').length;
 
   const columns = [
@@ -188,6 +240,9 @@ const MaterialRequests = () => {
                 <Badge variant="outline" className="flex items-center gap-1 hidden sm:flex">
                   <User className="h-3 w-3" />
                   {currentEmployee.name}
+                  {currentEmployee.designation_name && (
+                    <span className="text-xs text-muted-foreground">({currentEmployee.designation_name})</span>
+                  )}
                 </Badge>
                 <Button variant="ghost" size="sm" onClick={logout} title="Logout">
                   <LogOut className="h-4 w-4" />
@@ -215,7 +270,7 @@ const MaterialRequests = () => {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
         <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('my')}>
           <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
             <FileText className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
@@ -225,24 +280,17 @@ const MaterialRequests = () => {
             </div>
           </CardContent>
         </Card>
-        <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('pending')}>
-          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <Clock className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">Pending</p>
-              <p className="text-xl sm:text-2xl font-bold text-orange-500">{pendingApproval}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('drafts')}>
-          <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
-            <XCircle className="h-6 w-6 sm:h-8 sm:w-8 text-gray-500 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">Drafts</p>
-              <p className="text-xl sm:text-2xl font-bold">{drafts}</p>
-            </div>
-          </CardContent>
-        </Card>
+        {(isManager || isOwner || isAccounts) && (
+          <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('pending')}>
+            <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
+              <Clock className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm text-muted-foreground truncate">Pending Action</p>
+                <p className="text-xl sm:text-2xl font-bold text-orange-500">{pendingApproval}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
             <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-500 shrink-0" />
@@ -258,17 +306,14 @@ const MaterialRequests = () => {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
         <TabsList className="w-full flex flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="all" className="flex-1 min-w-[60px] text-xs sm:text-sm">All</TabsTrigger>
-          <TabsTrigger value="my" className="flex-1 min-w-[60px] text-xs sm:text-sm">My</TabsTrigger>
-          {pendingApproval > 0 && (
+          <TabsTrigger value="my" className="flex-1 min-w-[60px] text-xs sm:text-sm">My Requests</TabsTrigger>
+          {(isManager || isOwner || isAccounts) && pendingApproval > 0 && (
             <TabsTrigger value="pending" className="flex-1 min-w-[80px] text-xs sm:text-sm relative">
               Pending
               <span className="ml-1 bg-orange-500 text-white text-xs px-1 py-0.5 rounded-full">
                 {pendingApproval}
               </span>
             </TabsTrigger>
-          )}
-          {drafts > 0 && (
-            <TabsTrigger value="drafts" className="flex-1 min-w-[60px] text-xs sm:text-sm">Drafts ({drafts})</TabsTrigger>
           )}
         </TabsList>
       </Tabs>

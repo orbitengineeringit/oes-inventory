@@ -8,18 +8,24 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
-import { useUserRoles } from '@/hooks/useUserRoles';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package } from 'lucide-react';
+import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package, Clock, AlertCircle } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { RequestWorkflowProgress } from '@/components/requests/RequestWorkflowProgress';
-import { formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
+
+// Designation names for workflow access
+const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager', 'Sales Manager'];
+const OWNER_DESIGNATION = 'Owner';
+const ACCOUNTS_DESIGNATION = 'Accounts';
+const STORE_DESIGNATION = 'Store';
 
 const MaterialRequestDetail = () => {
   const navigate = useNavigate();
@@ -27,7 +33,6 @@ const MaterialRequestDetail = () => {
   const { currentEmployee, isVerified } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
-  const { isManager, isOwner, isAccounts, isStore } = useUserRoles();
   
   const [request, setRequest] = useState<any>(null);
   const [quotations, setQuotations] = useState<any[]>([]);
@@ -40,6 +45,8 @@ const MaterialRequestDetail = () => {
   const [approveDialog, setApproveDialog] = useState(false);
   const [rejectDialog, setRejectDialog] = useState(false);
   const [quotationDialog, setQuotationDialog] = useState(false);
+  const [ownerApproveDialog, setOwnerApproveDialog] = useState(false);
+  const [ownerRejectDialog, setOwnerRejectDialog] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState(false);
   const [inwardDialog, setInwardDialog] = useState(false);
   const [remarks, setRemarks] = useState('');
@@ -47,6 +54,13 @@ const MaterialRequestDetail = () => {
   const [quotationForm, setQuotationForm] = useState({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
   const [paymentForm, setPaymentForm] = useState({ mode: '', reference: '', remarks: '' });
   const [inwardForm, setInwardForm] = useState({ quantity: '', remarks: '' });
+
+  // Get current employee designation
+  const currentDesignation = currentEmployee?.designation_name || '';
+  const isManager = MANAGER_DESIGNATIONS.includes(currentDesignation);
+  const isOwner = currentDesignation === OWNER_DESIGNATION;
+  const isAccounts = currentDesignation === ACCOUNTS_DESIGNATION;
+  const isStore = currentDesignation === STORE_DESIGNATION;
 
   useEffect(() => {
     if (id) {
@@ -87,12 +101,26 @@ const MaterialRequestDetail = () => {
     setEmployees(empMap);
   };
 
+  // Check if current employee is an assigned manager
   const isAssignedManager = () => {
     if (!currentEmployee || !request?.assigned_manager_ids) return false;
     return request.assigned_manager_ids.includes(currentEmployee.id);
   };
 
-  const handleStatusChange = async (newStatus: RequestStatus, additionalData: any = {}) => {
+  // Log history entry
+  const logHistory = async (fromStatus: RequestStatus | null, toStatus: RequestStatus, customRemarks?: string) => {
+    await supabase.from('request_status_history').insert([{
+      request_id: id,
+      from_status: fromStatus,
+      to_status: toStatus,
+      changed_by: userId,
+      changed_by_name: `${currentEmployee?.name} (${currentDesignation})`,
+      remarks: customRemarks || remarks,
+    }]);
+  };
+
+  // MANAGER APPROVAL
+  const handleManagerApprove = async () => {
     if (!isVerified || !currentEmployee) {
       setShowPinDialog(true);
       return;
@@ -100,59 +128,58 @@ const MaterialRequestDetail = () => {
 
     setActionLoading(true);
     try {
-      const updateData: any = { status: newStatus, ...additionalData };
+      await supabase.from('material_requests').update({
+        status: 'quotation_pending',
+        manager_approved_by: userId,
+        manager_approved_at: new Date().toISOString(),
+        manager_remarks: remarks,
+      }).eq('id', id);
       
-      if (newStatus === 'manager_approved') {
-        updateData.manager_approved_by = userId;
-        updateData.manager_approved_at = new Date().toISOString();
-        updateData.manager_remarks = remarks;
-        updateData.status = 'quotation_pending';
-      } else if (newStatus === 'owner_approved') {
-        updateData.owner_approved_by = userId;
-        updateData.owner_approved_at = new Date().toISOString();
-        updateData.owner_remarks = remarks;
-        updateData.status = 'payment_pending';
-      } else if (newStatus === 'payment_completed') {
-        updateData.payment_completed_by = userId;
-        updateData.payment_completed_at = new Date().toISOString();
-        updateData.payment_mode = paymentForm.mode;
-        updateData.payment_reference = paymentForm.reference;
-        updateData.payment_remarks = paymentForm.remarks;
-        updateData.status = 'inward_pending';
-      } else if (newStatus === 'inward_completed') {
-        updateData.inward_completed_at = new Date().toISOString();
-        updateData.inward_quantity = parseInt(inwardForm.quantity) || request.quantity;
-        updateData.inward_remarks = inwardForm.remarks;
-        updateData.status = 'inventory_updated';
-      }
+      await logHistory(request.status, 'quotation_pending', `Manager approved. ${remarks || ''}`);
 
-      await supabase.from('material_requests').update(updateData).eq('id', id);
-      
-      await supabase.from('request_status_history').insert([{
-        request_id: id,
-        from_status: request.status,
-        to_status: updateData.status || newStatus,
-        changed_by: userId,
-        changed_by_name: currentEmployee.name,
-        remarks: remarks || additionalData.remarks || paymentForm.remarks || inwardForm.remarks,
-      }]);
-
-      toast.success('Status updated successfully');
+      toast.success('Request approved! Now add quotations.');
       setApproveDialog(false);
-      setRejectDialog(false);
-      setPaymentDialog(false);
-      setInwardDialog(false);
       setRemarks('');
-      setPaymentForm({ mode: '', reference: '', remarks: '' });
-      setInwardForm({ quantity: '', remarks: '' });
       fetchData();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to update status');
+      toast.error(error.message || 'Failed to approve');
     } finally {
       setActionLoading(false);
     }
   };
 
+  // MANAGER REJECT
+  const handleManagerReject = async () => {
+    if (!isVerified || !currentEmployee) {
+      setShowPinDialog(true);
+      return;
+    }
+    if (!remarks.trim()) {
+      toast.error('Rejection reason is required');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      await supabase.from('material_requests').update({
+        status: 'manager_rejected',
+        manager_remarks: remarks,
+      }).eq('id', id);
+      
+      await logHistory(request.status, 'manager_rejected', `Rejected by Manager: ${remarks}`);
+
+      toast.success('Request rejected');
+      setRejectDialog(false);
+      setRemarks('');
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to reject');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // ADD QUOTATION (Manager only)
   const handleAddQuotation = async () => {
     if (!isVerified || !currentEmployee) {
       setShowPinDialog(true);
@@ -174,9 +201,10 @@ const MaterialRequestDetail = () => {
         created_by: userId,
       }]);
 
-      if (quotations.length === 0) {
-        await supabase.from('material_requests').update({ status: 'quotation_added' }).eq('id', id);
-      }
+      // Update status to quotation_added
+      await supabase.from('material_requests').update({ status: 'quotation_added' }).eq('id', id);
+      
+      await logHistory(request.status, 'quotation_added', `Quotation added by ${currentEmployee.name}: ₹${quotationForm.amount} from ${quotationForm.vendor_name}`);
 
       toast.success('Quotation added');
       setQuotationDialog(false);
@@ -189,42 +217,144 @@ const MaterialRequestDetail = () => {
     }
   };
 
-  const handleSelectQuotation = async (quotationId: string) => {
+  // OWNER APPROVE (Select quotation)
+  const handleOwnerApprove = async (quotationId?: string) => {
     if (!isVerified || !currentEmployee) {
       setShowPinDialog(true);
       return;
     }
-    
+
     setActionLoading(true);
     try {
-      await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
-      await supabase.from('request_quotations').update({ 
-        is_selected: true, 
-        selected_by: userId, 
-        selected_at: new Date().toISOString() 
-      }).eq('id', quotationId);
-      
-      // After selecting quotation, move to owner_approved -> payment_pending
-      await supabase.from('material_requests').update({ 
-        selected_quotation_id: quotationId,
+      // If quotation selected, mark it
+      if (quotationId) {
+        await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
+        await supabase.from('request_quotations').update({ 
+          is_selected: true, 
+          selected_by: userId, 
+          selected_at: new Date().toISOString() 
+        }).eq('id', quotationId);
+      }
+
+      await supabase.from('material_requests').update({
         status: 'payment_pending',
+        selected_quotation_id: quotationId || null,
         owner_approved_by: userId,
         owner_approved_at: new Date().toISOString(),
+        owner_remarks: remarks,
       }).eq('id', id);
+      
+      await logHistory(request.status, 'payment_pending', `Owner approved. ${remarks || ''}`);
 
-      await supabase.from('request_status_history').insert([{
-        request_id: id,
-        from_status: request.status,
-        to_status: 'payment_pending',
-        changed_by: userId,
-        changed_by_name: currentEmployee.name,
-        remarks: 'Quotation selected and approved',
-      }]);
-
-      toast.success('Quotation selected and approved');
+      toast.success('Request approved! Payment pending.');
+      setOwnerApproveDialog(false);
+      setRemarks('');
       fetchData();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to select quotation');
+      toast.error(error.message || 'Failed to approve');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // OWNER REJECT
+  const handleOwnerReject = async () => {
+    if (!isVerified || !currentEmployee) {
+      setShowPinDialog(true);
+      return;
+    }
+    if (!remarks.trim()) {
+      toast.error('Rejection reason is required');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      await supabase.from('material_requests').update({
+        status: 'owner_rejected',
+        owner_remarks: remarks,
+      }).eq('id', id);
+      
+      await logHistory(request.status, 'owner_rejected', `Rejected by Owner: ${remarks}`);
+
+      toast.success('Request rejected');
+      setOwnerRejectDialog(false);
+      setRemarks('');
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to reject');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // ACCOUNTS - PAYMENT
+  const handlePaymentComplete = async () => {
+    if (!isVerified || !currentEmployee) {
+      setShowPinDialog(true);
+      return;
+    }
+    if (!paymentForm.mode) {
+      toast.error('Payment mode is required');
+      return;
+    }
+    if (!paymentForm.reference.trim()) {
+      toast.error('Payment reference number is required');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      await supabase.from('material_requests').update({
+        status: 'inward_pending',
+        payment_completed_by: userId,
+        payment_completed_at: new Date().toISOString(),
+        payment_mode: paymentForm.mode,
+        payment_reference: paymentForm.reference,
+        payment_remarks: paymentForm.remarks,
+      }).eq('id', id);
+      
+      await logHistory(request.status, 'inward_pending', `Payment completed. Mode: ${paymentForm.mode}, Ref: ${paymentForm.reference}. ${paymentForm.remarks || ''}`);
+
+      toast.success('Payment marked complete! Inward pending.');
+      setPaymentDialog(false);
+      setPaymentForm({ mode: '', reference: '', remarks: '' });
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to mark payment');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // STORE - INWARD
+  const handleInwardComplete = async () => {
+    if (!isVerified || !currentEmployee) {
+      setShowPinDialog(true);
+      return;
+    }
+    if (!inwardForm.quantity) {
+      toast.error('Quantity is required');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      await supabase.from('material_requests').update({
+        status: 'inventory_updated',
+        inward_completed_at: new Date().toISOString(),
+        inward_quantity: parseInt(inwardForm.quantity) || request.quantity,
+        inward_remarks: inwardForm.remarks,
+      }).eq('id', id);
+      
+      await logHistory(request.status, 'inventory_updated', `Inward completed. Qty: ${inwardForm.quantity}. ${inwardForm.remarks || ''}`);
+
+      toast.success('Inward completed! Request is now complete.');
+      setInwardDialog(false);
+      setInwardForm({ quantity: '', remarks: '' });
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to complete inward');
     } finally {
       setActionLoading(false);
     }
@@ -242,12 +372,15 @@ const MaterialRequestDetail = () => {
 
   if (!request) return null;
 
-  // Role-based access control for workflow actions
-  const canApprove = isManager() && isAssignedManager() && request.status === 'submitted';
-  const canAddQuotation = isManager() && isAssignedManager() && ['manager_approved', 'quotation_pending', 'quotation_added'].includes(request.status);
-  const canSelectQuotation = isOwner() && request.status === 'quotation_added' && quotations.length > 0;
-  const canMarkPayment = isAccounts() && request.status === 'payment_pending';
-  const canMarkInward = isStore() && request.status === 'inward_pending';
+  // DESIGNATION-BASED ACCESS CONTROL
+  const canManagerApprove = isManager && isAssignedManager() && request.status === 'submitted';
+  const canAddQuotation = isManager && isAssignedManager() && ['quotation_pending', 'quotation_added'].includes(request.status);
+  const canOwnerApprove = isOwner && request.status === 'quotation_added' && quotations.length > 0;
+  const canAccountsPayment = isAccounts && request.status === 'payment_pending';
+  const canStoreInward = isStore && request.status === 'inward_pending';
+
+  // Visibility rules - Owner should NOT see request until quotation_added
+  const canViewQuotations = isManager || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
 
   return (
     <MainLayout>
@@ -260,6 +393,7 @@ const MaterialRequestDetail = () => {
               <Badge variant="outline" className="flex items-center gap-1">
                 <User className="h-3 w-3" />
                 {currentEmployee.name}
+                <span className="text-xs text-muted-foreground">({currentDesignation})</span>
               </Badge>
             )}
             <Button variant="outline" onClick={() => navigate('/material-requests')}>
@@ -270,6 +404,22 @@ const MaterialRequestDetail = () => {
         }
       />
 
+      {/* PIN Verification Warning */}
+      {!isVerified && (
+        <Card className="mb-4 border-yellow-500/50 bg-yellow-500/10">
+          <CardContent className="py-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-yellow-600" />
+              <span className="text-sm">Verify your identity to perform actions</span>
+            </div>
+            <Button onClick={() => setShowPinDialog(true)} size="sm">
+              Verify
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Workflow Progress */}
       <Card className="mb-6">
         <CardContent className="pt-4">
           <RequestWorkflowProgress status={request.status} />
@@ -278,6 +428,7 @@ const MaterialRequestDetail = () => {
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
+          {/* Request Details */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -293,82 +444,99 @@ const MaterialRequestDetail = () => {
                 <div><span className="text-muted-foreground">Required:</span> {request.required_date ? new Date(request.required_date).toLocaleDateString() : '-'}</div>
                 <div><span className="text-muted-foreground">Project:</span> {request.project_name || '-'}</div>
                 <div><span className="text-muted-foreground">Site:</span> {request.sites?.name || '-'}</div>
+                {request.reason && <div className="col-span-2"><span className="text-muted-foreground">Reason:</span> {request.reason}</div>}
               </div>
               
-              {/* Show approval info */}
+              {/* Assigned Managers */}
+              {request.assigned_manager_ids && request.assigned_manager_ids.length > 0 && (
+                <div className="pt-2 border-t">
+                  <p className="text-sm text-muted-foreground mb-2">Assigned Managers:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {request.assigned_manager_ids.map((managerId: string) => (
+                      <Badge key={managerId} variant="secondary">
+                        {employees.get(managerId) || 'Unknown'}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Approval Info Cards */}
               {request.manager_approved_by && (
                 <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm">
-                  <p><strong>Manager Approved:</strong> {employees.get(request.manager_approved_by) || 'Unknown'}</p>
+                  <p className="font-semibold text-green-800">Manager Approved</p>
+                  <p className="text-green-700">{employees.get(request.manager_approved_by) || 'Unknown'}</p>
                   {request.manager_approved_at && (
-                    <p className="text-muted-foreground text-xs">{new Date(request.manager_approved_at).toLocaleString()}</p>
+                    <p className="text-green-600 text-xs">{format(new Date(request.manager_approved_at), 'PPpp')}</p>
                   )}
-                  {request.manager_remarks && <p className="mt-1">Remarks: {request.manager_remarks}</p>}
+                  {request.manager_remarks && <p className="mt-1 italic">"{request.manager_remarks}"</p>}
                 </div>
               )}
               
               {request.owner_approved_by && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm">
-                  <p><strong>Owner Approved:</strong> {employees.get(request.owner_approved_by) || 'Unknown'}</p>
+                  <p className="font-semibold text-emerald-800">Owner Approved</p>
+                  <p className="text-emerald-700">{employees.get(request.owner_approved_by) || 'Unknown'}</p>
                   {request.owner_approved_at && (
-                    <p className="text-muted-foreground text-xs">{new Date(request.owner_approved_at).toLocaleString()}</p>
+                    <p className="text-emerald-600 text-xs">{format(new Date(request.owner_approved_at), 'PPpp')}</p>
                   )}
-                  {request.owner_remarks && <p className="mt-1">Remarks: {request.owner_remarks}</p>}
+                  {request.owner_remarks && <p className="mt-1 italic">"{request.owner_remarks}"</p>}
                 </div>
               )}
               
               {request.payment_completed_by && (
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm">
-                  <p><strong>Payment Completed</strong></p>
-                  {request.payment_mode && <p>Mode: {request.payment_mode}</p>}
-                  {request.payment_reference && <p>Reference: {request.payment_reference}</p>}
+                  <p className="font-semibold text-blue-800">Payment Completed</p>
+                  {request.payment_mode && <p className="text-blue-700">Mode: {request.payment_mode}</p>}
+                  {request.payment_reference && <p className="text-blue-700">Reference: {request.payment_reference}</p>}
                   {request.payment_completed_at && (
-                    <p className="text-muted-foreground text-xs">{new Date(request.payment_completed_at).toLocaleString()}</p>
+                    <p className="text-blue-600 text-xs">{format(new Date(request.payment_completed_at), 'PPpp')}</p>
                   )}
                 </div>
               )}
               
               {request.inward_completed_at && (
                 <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg text-sm">
-                  <p><strong>Inward Completed</strong></p>
-                  {request.inward_quantity && <p>Quantity Received: {request.inward_quantity}</p>}
+                  <p className="font-semibold text-purple-800">Inward Completed</p>
+                  {request.inward_quantity && <p className="text-purple-700">Quantity Received: {request.inward_quantity}</p>}
                   {request.inward_completed_at && (
-                    <p className="text-muted-foreground text-xs">{new Date(request.inward_completed_at).toLocaleString()}</p>
+                    <p className="text-purple-600 text-xs">{format(new Date(request.inward_completed_at), 'PPpp')}</p>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {(quotations.length > 0 || canAddQuotation) && (
+          {/* Quotations - Only visible to Manager (always) and Owner (after quotation_added) */}
+          {canViewQuotations && (quotations.length > 0 || canAddQuotation) && (
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle>Quotations</CardTitle>
                   {canAddQuotation && (
                     <Button size="sm" onClick={() => setQuotationDialog(true)}>
-                      <Plus className="h-4 w-4 mr-1" /> Add
+                      <Plus className="h-4 w-4 mr-1" /> Add Quotation
                     </Button>
                   )}
                 </div>
               </CardHeader>
               <CardContent>
                 {quotations.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">No quotations yet</p>
+                  <p className="text-muted-foreground text-sm">No quotations yet. Manager needs to add quotations before Owner can approve.</p>
                 ) : (
                   <div className="space-y-3">
                     {quotations.map((q) => (
-                      <div key={q.id} className={`p-3 border rounded-lg ${q.is_selected ? 'border-green-500 bg-green-50' : ''}`}>
+                      <div key={q.id} className={`p-4 border rounded-lg ${q.is_selected ? 'border-green-500 bg-green-50' : ''}`}>
                         <div className="flex justify-between items-start">
                           <div>
                             <p className="font-medium">{q.vendor_name}</p>
-                            <p className="text-lg font-bold">₹{q.amount.toLocaleString()}</p>
+                            <p className="text-2xl font-bold">₹{q.amount.toLocaleString()}</p>
+                            {q.lead_time && <p className="text-sm text-muted-foreground">Lead time: {q.lead_time}</p>}
+                            {q.remarks && <p className="text-sm mt-1 italic">"{q.remarks}"</p>}
                           </div>
-                          {canSelectQuotation && !q.is_selected && (
-                            <Button size="sm" onClick={() => handleSelectQuotation(q.id)} disabled={actionLoading}>
-                              Select
-                            </Button>
+                          {q.is_selected && (
+                            <Badge className="bg-green-600">✓ Selected</Badge>
                           )}
-                          {q.is_selected && <span className="text-green-600 text-sm">✓ Selected</span>}
                         </div>
                       </div>
                     ))}
@@ -379,11 +547,17 @@ const MaterialRequestDetail = () => {
           )}
         </div>
 
+        {/* Sidebar - Actions & History */}
         <div className="space-y-6">
-          {/* Action Cards based on status */}
-          {canApprove && (
-            <Card>
-              <CardHeader><CardTitle>Manager Actions</CardTitle></CardHeader>
+          {/* MANAGER ACTIONS */}
+          {canManagerApprove && (
+            <Card className="border-primary">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Check className="h-5 w-5 text-primary" />
+                  Manager Actions
+                </CardTitle>
+              </CardHeader>
               <CardContent className="space-y-2">
                 <Button className="w-full" onClick={() => setApproveDialog(true)}>
                   <Check className="h-4 w-4 mr-2" /> Approve
@@ -395,10 +569,82 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {canMarkPayment && (
-            <Card>
-              <CardHeader><CardTitle>Payment Action</CardTitle></CardHeader>
+          {/* MANAGER QUOTATION ACTION */}
+          {canAddQuotation && (
+            <Card className="border-orange-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Plus className="h-5 w-5 text-orange-500" />
+                  Add Quotation
+                </CardTitle>
+              </CardHeader>
               <CardContent>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Add vendor quotations. Owner will see this request only after at least one quotation is added.
+                </p>
+                <Button className="w-full" onClick={() => setQuotationDialog(true)}>
+                  <Plus className="h-4 w-4 mr-2" /> Add Quotation
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* OWNER ACTIONS */}
+          {canOwnerApprove && (
+            <Card className="border-emerald-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Check className="h-5 w-5 text-emerald-500" />
+                  Owner Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Review quotations and approve to proceed to payment.
+                </p>
+                {quotations.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Select a quotation to approve:</Label>
+                    {quotations.map((q) => (
+                      <Button 
+                        key={q.id}
+                        variant="outline" 
+                        className="w-full justify-start text-left h-auto py-3"
+                        onClick={() => {
+                          setOwnerApproveDialog(true);
+                          // Store selected quotation ID temporarily
+                          (window as any).__selectedQuotationId = q.id;
+                        }}
+                      >
+                        <div>
+                          <p className="font-medium">{q.vendor_name}</p>
+                          <p className="text-lg font-bold">₹{q.amount.toLocaleString()}</p>
+                        </div>
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                <Separator />
+                <Button variant="destructive" className="w-full" onClick={() => setOwnerRejectDialog(true)}>
+                  <X className="h-4 w-4 mr-2" /> Reject
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ACCOUNTS PAYMENT ACTION */}
+          {canAccountsPayment && (
+            <Card className="border-blue-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-blue-500" />
+                  Payment Action
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Record payment details to proceed to inward.
+                </p>
                 <Button className="w-full" onClick={() => setPaymentDialog(true)}>
                   <CreditCard className="h-4 w-4 mr-2" /> Mark Payment Done
                 </Button>
@@ -406,10 +652,19 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {canMarkInward && (
-            <Card>
-              <CardHeader><CardTitle>Inward Action</CardTitle></CardHeader>
+          {/* STORE INWARD ACTION */}
+          {canStoreInward && (
+            <Card className="border-purple-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Package className="h-5 w-5 text-purple-500" />
+                  Inward Action
+                </CardTitle>
+              </CardHeader>
               <CardContent>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Complete the inward to finish the workflow.
+                </p>
                 <Button className="w-full" onClick={() => setInwardDialog(true)}>
                   <Package className="h-4 w-4 mr-2" /> Complete Inward
                 </Button>
@@ -417,52 +672,80 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
+          {/* HISTORY - Visible to all */}
           <Card>
-            <CardHeader><CardTitle>History</CardTitle></CardHeader>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Clock className="h-5 w-5" />
+                Timeline
+              </CardTitle>
+            </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {history.map((h) => (
-                  <div key={h.id} className="text-sm border-l-2 pl-3 py-1">
-                    <RequestStatusBadge status={h.to_status} size="sm" />
-                    {h.changed_by_name && <p className="text-xs text-muted-foreground">by {h.changed_by_name}</p>}
-                    <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(h.created_at), { addSuffix: true })}</p>
-                    {h.remarks && <p className="text-xs mt-1 italic">{h.remarks}</p>}
-                  </div>
-                ))}
+                {history.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No history yet</p>
+                ) : (
+                  history.map((h) => (
+                    <div key={h.id} className="text-sm border-l-2 border-primary/30 pl-3 py-1">
+                      <RequestStatusBadge status={h.to_status} size="sm" />
+                      {h.changed_by_name && (
+                        <p className="text-xs font-medium mt-1">{h.changed_by_name}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {format(new Date(h.created_at), 'PPpp')}
+                      </p>
+                      {h.remarks && <p className="text-xs mt-1 italic text-muted-foreground">"{h.remarks}"</p>}
+                    </div>
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
         </div>
       </div>
 
-      {/* Approve Dialog */}
+      {/* DIALOGS */}
+      
+      {/* Manager Approve Dialog */}
       <Dialog open={approveDialog} onOpenChange={setApproveDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Approve Request</DialogTitle>
-            <DialogDescription>Approve this material request and move to quotation stage.</DialogDescription>
+            <DialogDescription>Approve this request and proceed to add quotations.</DialogDescription>
           </DialogHeader>
-          <div><Label>Remarks</Label><Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Optional remarks..." /></div>
+          <div className="space-y-3">
+            <div>
+              <Label>Remarks (Optional)</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add your approval remarks..." />
+            </div>
+          </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveDialog(false)}>Cancel</Button>
-            <Button onClick={() => handleStatusChange('manager_approved')} disabled={actionLoading}>
+            <Button variant="outline" onClick={() => { setApproveDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button onClick={handleManagerApprove} disabled={actionLoading}>
               {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Reject Dialog */}
+      {/* Manager Reject Dialog */}
       <Dialog open={rejectDialog} onOpenChange={setRejectDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reject Request</DialogTitle>
-            <DialogDescription>Reject this material request with a reason.</DialogDescription>
+            <DialogDescription>Provide a reason for rejection.</DialogDescription>
           </DialogHeader>
-          <div><Label>Reason *</Label><Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Enter rejection reason..." /></div>
+          <div className="space-y-3">
+            <div>
+              <Label>Reason *</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Enter rejection reason..." />
+            </div>
+          </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectDialog(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => handleStatusChange('manager_rejected')} disabled={actionLoading || !remarks}>Reject</Button>
+            <Button variant="outline" onClick={() => { setRejectDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button variant="destructive" onClick={handleManagerReject} disabled={actionLoading || !remarks.trim()}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Reject
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -472,16 +755,75 @@ const MaterialRequestDetail = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Quotation</DialogTitle>
-            <DialogDescription>Add a vendor quotation for this request.</DialogDescription>
+            <DialogDescription>Add vendor quotation details.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div><Label>Vendor *</Label><Input value={quotationForm.vendor_name} onChange={(e) => setQuotationForm({...quotationForm, vendor_name: e.target.value})} placeholder="Vendor name" /></div>
-            <div><Label>Amount (₹) *</Label><Input type="number" value={quotationForm.amount} onChange={(e) => setQuotationForm({...quotationForm, amount: e.target.value})} placeholder="0" /></div>
-            <div><Label>Lead Time</Label><Input value={quotationForm.lead_time} onChange={(e) => setQuotationForm({...quotationForm, lead_time: e.target.value})} placeholder="e.g., 3-5 days" /></div>
+            <div>
+              <Label>Vendor Name *</Label>
+              <Input value={quotationForm.vendor_name} onChange={(e) => setQuotationForm({...quotationForm, vendor_name: e.target.value})} placeholder="Vendor name" />
+            </div>
+            <div>
+              <Label>Amount (₹) *</Label>
+              <Input type="number" value={quotationForm.amount} onChange={(e) => setQuotationForm({...quotationForm, amount: e.target.value})} placeholder="0" />
+            </div>
+            <div>
+              <Label>Lead Time</Label>
+              <Input value={quotationForm.lead_time} onChange={(e) => setQuotationForm({...quotationForm, lead_time: e.target.value})} placeholder="e.g., 3-5 days" />
+            </div>
+            <div>
+              <Label>Remarks</Label>
+              <Textarea value={quotationForm.remarks} onChange={(e) => setQuotationForm({...quotationForm, remarks: e.target.value})} placeholder="Additional notes..." />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setQuotationDialog(false)}>Cancel</Button>
-            <Button onClick={handleAddQuotation} disabled={actionLoading}>Add</Button>
+            <Button onClick={handleAddQuotation} disabled={actionLoading || !quotationForm.vendor_name || !quotationForm.amount}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Add Quotation
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Owner Approve Dialog */}
+      <Dialog open={ownerApproveDialog} onOpenChange={setOwnerApproveDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve Request</DialogTitle>
+            <DialogDescription>Approve this request to proceed to payment.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Remarks (Optional)</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add your approval remarks..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setOwnerApproveDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button onClick={() => handleOwnerApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Owner Reject Dialog */}
+      <Dialog open={ownerRejectDialog} onOpenChange={setOwnerRejectDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Request</DialogTitle>
+            <DialogDescription>Provide a reason for rejection.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Reason *</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Enter rejection reason..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setOwnerRejectDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button variant="destructive" onClick={handleOwnerReject} disabled={actionLoading || !remarks.trim()}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Reject
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -491,7 +833,7 @@ const MaterialRequestDetail = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Mark Payment Complete</DialogTitle>
-            <DialogDescription>Record payment details for this material request.</DialogDescription>
+            <DialogDescription>Enter payment details.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -507,12 +849,18 @@ const MaterialRequestDetail = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label>Reference Number</Label><Input value={paymentForm.reference} onChange={(e) => setPaymentForm({...paymentForm, reference: e.target.value})} placeholder="Transaction/Cheque number" /></div>
-            <div><Label>Remarks</Label><Textarea value={paymentForm.remarks} onChange={(e) => setPaymentForm({...paymentForm, remarks: e.target.value})} placeholder="Optional remarks..." /></div>
+            <div>
+              <Label>Reference Number *</Label>
+              <Input value={paymentForm.reference} onChange={(e) => setPaymentForm({...paymentForm, reference: e.target.value})} placeholder="Transaction/Cheque number" />
+            </div>
+            <div>
+              <Label>Remarks</Label>
+              <Textarea value={paymentForm.remarks} onChange={(e) => setPaymentForm({...paymentForm, remarks: e.target.value})} placeholder="Optional remarks..." />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPaymentDialog(false)}>Cancel</Button>
-            <Button onClick={() => handleStatusChange('payment_completed')} disabled={actionLoading || !paymentForm.mode}>
+            <Button onClick={handlePaymentComplete} disabled={actionLoading || !paymentForm.mode || !paymentForm.reference.trim()}>
               {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Complete Payment
             </Button>
           </DialogFooter>
@@ -524,7 +872,7 @@ const MaterialRequestDetail = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Complete Inward</DialogTitle>
-            <DialogDescription>Mark the material as received and complete the workflow.</DialogDescription>
+            <DialogDescription>Mark the material as received.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -536,11 +884,14 @@ const MaterialRequestDetail = () => {
                 placeholder={String(request.quantity)}
               />
             </div>
-            <div><Label>Remarks</Label><Textarea value={inwardForm.remarks} onChange={(e) => setInwardForm({...inwardForm, remarks: e.target.value})} placeholder="Optional remarks..." /></div>
+            <div>
+              <Label>Remarks</Label>
+              <Textarea value={inwardForm.remarks} onChange={(e) => setInwardForm({...inwardForm, remarks: e.target.value})} placeholder="Optional remarks..." />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setInwardDialog(false)}>Cancel</Button>
-            <Button onClick={() => handleStatusChange('inward_completed')} disabled={actionLoading || !inwardForm.quantity}>
+            <Button onClick={handleInwardComplete} disabled={actionLoading || !inwardForm.quantity}>
               {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Complete Inward
             </Button>
           </DialogFooter>
