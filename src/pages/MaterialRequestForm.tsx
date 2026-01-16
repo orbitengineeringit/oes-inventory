@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { Loader2, Save, Send, ArrowLeft, Clock, User, Shield } from 'lucide-react';
 import { debounce } from '@/lib/utils';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
+import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { ManagerSelector } from '@/components/employee/ManagerSelector';
 
@@ -22,6 +23,8 @@ const MaterialRequestForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { currentEmployee, isVerified, logout } = useEmployeeSession();
+  const { user } = useAuth();
+  const userId = user?.id;
   const isEditing = !!id && id !== 'new';
 
   const [loading, setLoading] = useState(false);

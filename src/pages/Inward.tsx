@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, UserPlus, Trash2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
@@ -19,6 +20,8 @@ type MaterialCondition = Database['public']['Enums']['material_condition'];
 
 const Inward = () => {
   const { currentEmployee } = useEmployeeSession();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
