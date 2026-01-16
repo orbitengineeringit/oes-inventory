@@ -14,7 +14,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserRoles } from '@/hooks/useUserRoles';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Search, ShieldAlert } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Search } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -23,10 +23,6 @@ const Inward = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
-  const { isStore, isOwner, loading: rolesLoading } = useUserRoles();
-  
-  // Role-based access: Only store and owner can perform inward
-  const canPerformInward = isStore() || isOwner();
   
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
@@ -395,28 +391,6 @@ const Inward = () => {
       )
     }
   ];
-
-  if (rolesLoading) {
-    return (
-      <MainLayout>
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      </MainLayout>
-    );
-  }
-
-  if (!canPerformInward) {
-    return (
-      <MainLayout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <ShieldAlert className="h-16 w-16 text-destructive" />
-          <h2 className="text-xl font-semibold">Access Denied</h2>
-          <p className="text-muted-foreground">Only Store and Owner roles can access Inward Entry.</p>
-        </div>
-      </MainLayout>
-    );
-  }
 
   return (
     <MainLayout>

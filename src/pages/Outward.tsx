@@ -14,19 +14,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
-import { useUserRoles } from '@/hooks/useUserRoles';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Plus, Edit, Loader2, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
-  const { isStore, isOwner, loading: rolesLoading } = useUserRoles();
-  
-  // Role-based access: Only store and owner can perform outward
-  const canPerformOutward = isStore() || isOwner();
   
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
@@ -422,28 +417,6 @@ const Outward = () => {
       )
     }
   ];
-
-  if (rolesLoading) {
-    return (
-      <MainLayout>
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      </MainLayout>
-    );
-  }
-
-  if (!canPerformOutward) {
-    return (
-      <MainLayout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <ShieldAlert className="h-16 w-16 text-destructive" />
-          <h2 className="text-xl font-semibold">Access Denied</h2>
-          <p className="text-muted-foreground">Only Store and Owner roles can access Outward Entry.</p>
-        </div>
-      </MainLayout>
-    );
-  }
 
   return (
     <MainLayout>

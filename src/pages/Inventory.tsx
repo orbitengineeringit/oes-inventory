@@ -172,11 +172,6 @@ const Inventory = () => {
         );
       }
     },
-    {
-      key: 'reorder_level',
-      header: 'Reorder Level',
-      render: (item: InventoryItem) => item.reorder_level
-    }
   ];
 
   return (
