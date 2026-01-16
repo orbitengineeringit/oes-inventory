@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Loader2, X, Users } from 'lucide-react';
+import { Plus, Loader2, X, Users, AlertTriangle } from 'lucide-react';
+
+type TableName = 'designations' | 'categories' | 'store_locations' | 'purposes' | 'vendors';
 
 const Settings = () => {
   const [loading, setLoading] = useState(true);
@@ -31,6 +34,14 @@ const Settings = () => {
   const [newVendorName, setNewVendorName] = useState('');
   const [newVendorPhone, setNewVendorPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
+
+  // Delete confirmation state
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    open: boolean;
+    table: TableName | null;
+    id: string;
+    name: string;
+  }>({ open: false, table: null, id: '', name: '' });
 
   useEffect(() => {
     fetchAll();
@@ -127,12 +138,20 @@ const Settings = () => {
     }
   };
 
-  type TableName = 'designations' | 'categories' | 'store_locations' | 'purposes' | 'vendors';
+  const openDeleteConfirm = (table: TableName, id: string, name: string) => {
+    setDeleteConfirm({ open: true, table, id, name });
+  };
 
-  const deactivateItem = async (table: TableName, id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirm.table || !deleteConfirm.id) return;
+
     setSaving(true);
     try {
-      const { error } = await supabase.from(table).update({ is_active: false } as any).eq('id', id);
+      const { error } = await supabase
+        .from(deleteConfirm.table)
+        .update({ is_active: false } as any)
+        .eq('id', deleteConfirm.id);
+      
       if (error) throw error;
       toast.success('Removed successfully');
       fetchAll();
@@ -140,6 +159,7 @@ const Settings = () => {
       toast.error(error.message || 'Failed to remove item');
     } finally {
       setSaving(false);
+      setDeleteConfirm({ open: false, table: null, id: '', name: '' });
     }
   };
 
@@ -176,7 +196,7 @@ const Settings = () => {
           >
             <span className="truncate max-w-[150px]">{item.name}</span>
             <button
-              onClick={() => deactivateItem(table, item.id)}
+              onClick={() => openDeleteConfirm(table, item.id, item.name)}
               className="ml-1 p-0.5 hover:bg-destructive/20 rounded-full shrink-0"
               disabled={saving}
             >
@@ -338,7 +358,7 @@ const Settings = () => {
                     <span className="truncate max-w-[150px]">{v.name}</span>
                     {v.phone && <span className="text-muted-foreground text-xs">({v.phone})</span>}
                     <button
-                      onClick={() => deactivateItem('vendors', v.id)}
+                      onClick={() => openDeleteConfirm('vendors', v.id, v.name)}
                       className="ml-1 p-0.5 hover:bg-destructive/20 rounded-full shrink-0"
                       disabled={saving}
                     >
@@ -351,6 +371,32 @@ const Settings = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteConfirm.open} onOpenChange={(open) => setDeleteConfirm({ ...deleteConfirm, open })}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Are you sure?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You are about to remove <strong>"{deleteConfirm.name}"</strong>. This action will deactivate the item and it will no longer appear in dropdown lists.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmDelete} 
+              disabled={saving}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </MainLayout>
   );
 };

@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Trash2 } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Search } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -44,6 +44,7 @@ const Inward = () => {
   const [condition, setCondition] = useState<MaterialCondition>('new');
   const [locationId, setLocationId] = useState('');
   const [remarks, setRemarks] = useState('');
+  const [requestId, setRequestId] = useState('');
   
   // Dynamic serial numbers based on quantity
   const [serialNumbers, setSerialNumbers] = useState<string[]>(['']);
@@ -106,6 +107,7 @@ const Inward = () => {
     setLocationId('');
     setRemarks('');
     setSerialNumbers(['']);
+    setRequestId('');
     setDialogOpen(true);
   };
 
@@ -123,6 +125,7 @@ const Inward = () => {
     setLocationId(tx.to_location_id || '');
     setRemarks(tx.remarks || '');
     setSerialNumbers(Array(tx.quantity || 1).fill(''));
+    setRequestId('');
     setDialogOpen(true);
   };
 
@@ -190,7 +193,7 @@ const Inward = () => {
       const vendor = vendors.find(v => v.id === vendorId);
       const location = locations.find(l => l.id === locationId);
 
-      // Combine serial numbers into a single string
+      // Combine serial numbers into a single string for storage separately
       const serialNumbersStr = serialNumbers.filter(s => s.trim()).join(', ');
 
       const txData = {
@@ -205,7 +208,7 @@ const Inward = () => {
         rate: rate ? parseFloat(rate) : null,
         condition,
         to_location_id: locationId || null,
-        remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
+        remarks: remarks.trim() || null,
         created_by: userId || null
       };
 
@@ -227,6 +230,7 @@ const Inward = () => {
           vendor_name: vendor?.name,
           to_location: location?.name,
           edit_reason: 'Transaction updated',
+          remarks: serialNumbersStr ? `Serial Numbers: ${serialNumbersStr}` : null,
           created_by: userId || null
         });
 
@@ -253,7 +257,7 @@ const Inward = () => {
           condition,
           invoice_number: invoiceNumber.trim() || null,
           po_number: poNumber.trim() || null,
-          remarks: txData.remarks,
+          remarks: serialNumbersStr ? `Serial Numbers: ${serialNumbersStr}. ${remarks || ''}`.trim() : (remarks || null),
           created_by: userId || null
         });
 
@@ -276,6 +280,42 @@ const Inward = () => {
             store_location_id: locationId,
             quantity: parseInt(quantity)
           });
+        }
+
+        // If request ID is provided, complete the material request workflow
+        if (requestId.trim()) {
+          const reqNumber = requestId.trim().toUpperCase();
+          const { data: reqData } = await supabase
+            .from('material_requests')
+            .select('id, status')
+            .or(`request_number.eq.${reqNumber},id.eq.${reqNumber}`)
+            .single();
+
+          if (reqData) {
+            await supabase
+              .from('material_requests')
+              .update({
+                status: 'inventory_updated',
+                inward_transaction_id: newTx.id,
+                inward_completed_at: new Date().toISOString(),
+                inward_quantity: parseInt(quantity),
+                inward_remarks: remarks || null
+              })
+              .eq('id', reqData.id);
+
+            await supabase.from('request_status_history').insert({
+              request_id: reqData.id,
+              from_status: reqData.status,
+              to_status: 'inventory_updated',
+              changed_by: userId,
+              changed_by_name: currentEmployee?.name || 'System',
+              remarks: 'Inward completed via manual entry'
+            });
+
+            toast.success('Material request workflow completed!');
+          } else {
+            toast.warning('Request ID not found, but inward entry was created');
+          }
         }
 
         toast.success('Inward entry created successfully');
@@ -311,6 +351,15 @@ const Inward = () => {
     { key: 'invoice_number', header: 'Invoice No.', render: (item: any) => item.invoice_number || '-' },
     { key: 'po_number', header: 'PO No.', render: (item: any) => item.po_number || '-' },
     {
+      key: 'serial',
+      header: 'Serial',
+      render: (item: any) => {
+        const remarksStr = item.remarks || '';
+        const serialMatch = remarksStr.match(/Serial Numbers?: ([^.]+)/i);
+        return serialMatch ? <span className="text-xs font-mono">{serialMatch[1].substring(0, 20)}...</span> : '-';
+      }
+    },
+    {
       key: 'condition',
       header: 'Condition',
       render: (item: any) => (
@@ -344,8 +393,8 @@ const Inward = () => {
       <DataTable
         data={transactions}
         columns={columns}
-        searchPlaceholder="Search entries..."
-        searchKeys={['received_by', 'invoice_number']}
+        searchPlaceholder="Search by receiver, invoice, serial..."
+        searchKeys={['received_by', 'invoice_number', 'remarks']}
         isLoading={loading}
         emptyMessage="No inward entries found"
       />
@@ -362,6 +411,26 @@ const Inward = () => {
           </DialogHeader>
           
           <div className="space-y-4 py-4">
+            {/* Link to Material Request */}
+            {!editingTransaction && (
+              <div className="space-y-2 p-3 bg-muted/50 rounded-lg border border-dashed">
+                <Label htmlFor="requestId" className="flex items-center gap-2">
+                  <Search className="h-4 w-4" />
+                  Link to Material Request (Optional)
+                </Label>
+                <Input
+                  id="requestId"
+                  value={requestId}
+                  onChange={(e) => setRequestId(e.target.value)}
+                  placeholder="Enter Request ID (e.g., MR25-0001)"
+                  className="font-mono"
+                />
+                <p className="text-xs text-muted-foreground">
+                  If this inward is for a material request, enter the request number to complete its workflow automatically.
+                </p>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="material">Material *</Label>
@@ -411,7 +480,7 @@ const Inward = () => {
                         value={serial}
                         onChange={(e) => updateSerialNumber(index, e.target.value)}
                         placeholder={`Serial #${index + 1}`}
-                        className="h-8 text-sm"
+                        className="h-8 text-sm font-mono"
                       />
                     </div>
                   ))}
@@ -497,10 +566,9 @@ const Inward = () => {
                 <Input
                   id="rate"
                   type="number"
-                  step="0.01"
                   value={rate}
                   onChange={(e) => setRate(e.target.value)}
-                  placeholder="Per unit price"
+                  placeholder="0.00"
                 />
               </div>
 
@@ -546,11 +614,12 @@ const Inward = () => {
 
       {/* Add Vendor Dialog */}
       <Dialog open={vendorDialogOpen} onOpenChange={setVendorDialogOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Add New Vendor</DialogTitle>
-            <DialogDescription>Add a new vendor to your system.</DialogDescription>
+            <DialogDescription>Add a new vendor to the system.</DialogDescription>
           </DialogHeader>
+          
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="vendorName">Vendor Name *</Label>
@@ -561,24 +630,25 @@ const Inward = () => {
                 placeholder="Enter vendor name"
               />
             </div>
+
             <div className="space-y-2">
-              <Label htmlFor="vendorPhone">Phone (Optional)</Label>
+              <Label htmlFor="vendorPhone">Phone Number</Label>
               <Input
                 id="vendorPhone"
                 value={newVendorPhone}
                 onChange={(e) => handlePhoneChange(e.target.value)}
-                placeholder="Phone number"
-                inputMode="numeric"
-                pattern="[0-9]*"
+                placeholder="Enter phone number"
+                className={phoneError ? 'border-destructive' : ''}
               />
               {phoneError && <p className="text-xs text-destructive">{phoneError}</p>}
             </div>
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setVendorDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddVendor} disabled={saving}>
+            <Button onClick={handleAddVendor} disabled={saving || !newVendorName.trim()}>
               {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Add Vendor
             </Button>
