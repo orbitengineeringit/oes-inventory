@@ -12,12 +12,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);

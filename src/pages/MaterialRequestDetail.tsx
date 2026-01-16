@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
+import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
 import { Loader2, ArrowLeft, Check, X, Plus, User } from 'lucide-react';
@@ -22,6 +23,8 @@ const MaterialRequestDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { currentEmployee, isVerified } = useEmployeeSession();
+  const { user } = useAuth();
+  const userId = user?.id;
   
   const [request, setRequest] = useState<any>(null);
   const [quotations, setQuotations] = useState<any[]>([]);
