@@ -1,7 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 
 export type RequestStatus = 
-  | 'draft'
   | 'submitted'
   | 'manager_approved'
   | 'manager_rejected'
@@ -23,7 +22,6 @@ interface Props {
 }
 
 const statusConfig: Record<RequestStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string }> = {
-  draft: { label: 'Draft', variant: 'secondary', className: 'bg-gray-500/10 text-gray-600 border-gray-300' },
   submitted: { label: 'Submitted', variant: 'outline', className: 'bg-blue-500/10 text-blue-600 border-blue-300' },
   manager_approved: { label: 'Manager Approved', variant: 'outline', className: 'bg-green-500/10 text-green-600 border-green-300' },
   manager_rejected: { label: 'Manager Rejected', variant: 'destructive' },

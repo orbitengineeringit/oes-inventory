@@ -5,8 +5,8 @@ interface Props {
   status: RequestStatus;
 }
 
+// Workflow steps - NO DRAFT
 const workflowSteps = [
-  { key: 'draft', label: 'Draft' },
   { key: 'submitted', label: 'Submitted' },
   { key: 'manager_approved', label: 'Manager Approval' },
   { key: 'quotation_added', label: 'Quotation' },
@@ -17,20 +17,19 @@ const workflowSteps = [
 ];
 
 const statusOrder: Record<string, number> = {
-  draft: 0,
-  submitted: 1,
-  manager_approved: 2,
-  manager_rejected: 2,
-  quotation_pending: 3,
-  quotation_added: 3,
-  owner_approved: 4,
-  owner_rejected: 4,
-  re_quotation_requested: 3,
-  payment_pending: 5,
-  payment_completed: 5,
-  inward_pending: 6,
-  inward_completed: 6,
-  inventory_updated: 7,
+  submitted: 0,
+  manager_approved: 1,
+  manager_rejected: 1,
+  quotation_pending: 2,
+  quotation_added: 2,
+  owner_approved: 3,
+  owner_rejected: 3,
+  re_quotation_requested: 2,
+  payment_pending: 4,
+  payment_completed: 4,
+  inward_pending: 5,
+  inward_completed: 5,
+  inventory_updated: 6,
   cancelled: -1,
 };
 
@@ -38,9 +37,9 @@ const rejectedStatuses = ['manager_rejected', 'owner_rejected', 'cancelled'];
 
 // Status that shows the step is "in progress" but not yet complete
 const inProgressStatuses: Record<string, number> = {
-  quotation_pending: 3,
-  payment_pending: 5,
-  inward_pending: 6,
+  quotation_pending: 2,
+  payment_pending: 4,
+  inward_pending: 5,
 };
 
 export const RequestWorkflowProgress = ({ status }: Props) => {
@@ -56,11 +55,10 @@ export const RequestWorkflowProgress = ({ status }: Props) => {
           const isCurrent = index === currentIndex;
           const isPending = index > currentIndex;
 
-          // Special handling: if status is "payment_pending", owner_approved step should show as completed
-          // Similarly for other pending states
+          // Special handling for pending states
           let effectiveCompleted = isCompleted;
-          if (status === 'payment_pending' && index <= 4) effectiveCompleted = true;
-          if (status === 'inward_pending' && index <= 5) effectiveCompleted = true;
+          if (status === 'payment_pending' && index <= 3) effectiveCompleted = true;
+          if (status === 'inward_pending' && index <= 4) effectiveCompleted = true;
 
           const showInProgress = isCurrent && isInProgress && !isRejected;
 
