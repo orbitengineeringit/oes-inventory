@@ -10,17 +10,24 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserRoles } from '@/hooks/useUserRoles';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, AlertTriangle } from 'lucide-react';
+import { Plus, Edit, Loader2, AlertTriangle, ShieldAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
+  const { isStore, isOwner, loading: rolesLoading } = useUserRoles();
+  
+  // Role-based access: Only store and owner can perform outward
+  const canPerformOutward = isStore() || isOwner();
+  
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -48,8 +55,9 @@ const Outward = () => {
   const [remarks, setRemarks] = useState('');
   const [poNumber, setPoNumber] = useState('');
 
-  // Dynamic serial numbers based on quantity
-  const [serialNumbers, setSerialNumbers] = useState<string[]>(['']);
+  // Available serial numbers from inventory for selection
+  const [availableSerialNumbers, setAvailableSerialNumbers] = useState<string[]>([]);
+  const [selectedSerialNumbers, setSelectedSerialNumbers] = useState<string[]>([]);
 
   // Stock validation
   const [availableStock, setAvailableStock] = useState<number>(0);
@@ -62,16 +70,25 @@ const Outward = () => {
     fetchData();
   }, []);
 
-  // Update serial number fields when quantity changes
+  // Fetch available serial numbers when material or location changes
   useEffect(() => {
-    const qty = parseInt(quantity) || 1;
-    setSerialNumbers(prev => {
-      if (qty > prev.length) {
-        return [...prev, ...Array(qty - prev.length).fill('')];
-      }
-      return prev.slice(0, qty);
-    });
-  }, [quantity]);
+    if (materialId && fromLocationId) {
+      const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
+      const serials = inv?.serial_numbers || [];
+      setAvailableSerialNumbers(serials);
+      setSelectedSerialNumbers([]);
+    } else if (materialId) {
+      // Get all serial numbers for this material across all locations
+      const allSerials = inventory
+        .filter(i => i.material_id === materialId)
+        .flatMap(i => i.serial_numbers || []);
+      setAvailableSerialNumbers(allSerials);
+      setSelectedSerialNumbers([]);
+    } else {
+      setAvailableSerialNumbers([]);
+      setSelectedSerialNumbers([]);
+    }
+  }, [materialId, fromLocationId, inventory]);
 
   // Check if purpose is installation
   useEffect(() => {
@@ -159,7 +176,7 @@ const Outward = () => {
     setExpectedReturnDate('');
     setRemarks('');
     setPoNumber('');
-    setSerialNumbers(['']);
+    setSelectedSerialNumbers([]);
     setAvailableStock(0);
     setStockWarning('');
     setIsInstallation(false);
@@ -181,15 +198,22 @@ const Outward = () => {
     setExpectedReturnDate(tx.expected_return_date || '');
     setRemarks(tx.remarks || '');
     setPoNumber(tx.po_number || '');
-    setSerialNumbers(Array(tx.quantity || 1).fill(''));
+    setSelectedSerialNumbers(tx.serial_numbers || []);
     setDialogOpen(true);
   };
 
-  const updateSerialNumber = (index: number, value: string) => {
-    setSerialNumbers(prev => {
-      const updated = [...prev];
-      updated[index] = value;
-      return updated;
+  const toggleSerialNumber = (serial: string) => {
+    setSelectedSerialNumbers(prev => {
+      if (prev.includes(serial)) {
+        return prev.filter(s => s !== serial);
+      }
+      // Don't allow selecting more than quantity
+      const qty = parseInt(quantity) || 1;
+      if (prev.length >= qty) {
+        toast.warning(`You can only select ${qty} serial number(s)`);
+        return prev;
+      }
+      return [...prev, serial];
     });
   };
 
@@ -234,9 +258,6 @@ const Outward = () => {
       const purpose = purposes.find(p => p.id === purposeId);
       const location = locations.find(l => l.id === fromLocationId);
 
-      // Combine serial numbers into a single string
-      const serialNumbersStr = serialNumbers.filter(s => s.trim()).join(', ');
-
       const txData = {
         transaction_type: issueType === 'site' ? 'issue_site' as const : 'issue_employee' as const,
         material_id: materialId,
@@ -248,8 +269,9 @@ const Outward = () => {
         purpose_id: purposeId || null,
         from_location_id: fromLocationId || null,
         expected_return_date: isInstallation ? null : (expectedReturnDate || null),
-        remarks: serialNumbersStr ? `Serial: ${serialNumbersStr}${remarks ? '. ' + remarks : ''}` : (remarks.trim() || null),
+        remarks: remarks.trim() || null,
         po_number: poNumber.trim() || null,
+        serial_numbers: selectedSerialNumbers,
         created_by: userId || null
       };
 
@@ -274,6 +296,7 @@ const Outward = () => {
           site_name: site?.name,
           from_location: location?.name,
           edit_reason: 'Transaction updated',
+          serial_numbers: selectedSerialNumbers,
           created_by: userId || null
         });
 
@@ -300,11 +323,12 @@ const Outward = () => {
           site_name: site?.name,
           from_location: location?.name,
           po_number: poNumber.trim() || null,
-          remarks: txData.remarks,
+          remarks: remarks.trim() || null,
+          serial_numbers: selectedSerialNumbers,
           created_by: userId || null
         });
 
-        // Update inventory - decrease stock
+        // Update inventory - decrease stock and remove serial numbers
         if (fromLocationId) {
           const { data: existingInv } = await supabase
             .from('inventory')
@@ -314,9 +338,16 @@ const Outward = () => {
             .single();
 
           if (existingInv) {
+            // Remove selected serial numbers from inventory
+            const remainingSerials = (existingInv.serial_numbers || []).filter(
+              (s: string) => !selectedSerialNumbers.includes(s)
+            );
             await supabase
               .from('inventory')
-              .update({ quantity: Math.max(0, (existingInv.quantity || 0) - parseInt(quantity)) })
+              .update({ 
+                quantity: Math.max(0, (existingInv.quantity || 0) - parseInt(quantity)),
+                serial_numbers: remainingSerials
+              })
               .eq('id', existingInv.id);
           }
         }
@@ -391,6 +422,28 @@ const Outward = () => {
       )
     }
   ];
+
+  if (rolesLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </MainLayout>
+    );
+  }
+
+  if (!canPerformOutward) {
+    return (
+      <MainLayout>
+        <div className="flex flex-col items-center justify-center h-64 gap-4">
+          <ShieldAlert className="h-16 w-16 text-destructive" />
+          <h2 className="text-xl font-semibold">Access Denied</h2>
+          <p className="text-muted-foreground">Only Store and Owner roles can access Outward Entry.</p>
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
@@ -478,23 +531,30 @@ const Outward = () => {
               />
             </div>
 
-            {/* Dynamic Serial Number Fields */}
-            {parseInt(quantity) > 0 && (
+            {/* Serial Number Selection from Inventory */}
+            {availableSerialNumbers.length > 0 && (
               <div className="space-y-2">
-                <Label>Serial Numbers ({parseInt(quantity)} items)</Label>
+                <Label>Select Serial Numbers ({selectedSerialNumbers.length}/{quantity} selected)</Label>
                 <div className="grid grid-cols-2 gap-2 max-h-[200px] overflow-y-auto p-2 border rounded-lg bg-muted/30">
-                  {serialNumbers.map((serial, index) => (
-                    <div key={index} className="flex items-center gap-1">
-                      <span className="text-xs text-muted-foreground w-6">{index + 1}.</span>
-                      <Input
-                        value={serial}
-                        onChange={(e) => updateSerialNumber(index, e.target.value)}
-                        placeholder={`Serial #${index + 1}`}
-                        className="h-8 text-sm"
+                  {availableSerialNumbers.map((serial, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`serial-${index}`}
+                        checked={selectedSerialNumbers.includes(serial)}
+                        onCheckedChange={() => toggleSerialNumber(serial)}
                       />
+                      <label 
+                        htmlFor={`serial-${index}`}
+                        className="text-sm font-mono cursor-pointer"
+                      >
+                        {serial}
+                      </label>
                     </div>
                   ))}
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Select {quantity} serial number(s) from inventory
+                </p>
               </div>
             )}
 
