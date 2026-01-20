@@ -33,6 +33,9 @@ const MaterialRequestForm = () => {
   const [sites, setSites] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
 
+  // Get today's date for min date restriction
+  const today = new Date().toISOString().split('T')[0];
+
   // Form state - NO DRAFT STATUS
   const [formData, setFormData] = useState({
     material_name: '',
@@ -41,7 +44,7 @@ const MaterialRequestForm = () => {
     unit: 'pcs',
     project_name: '',
     site_id: '',
-    required_date: '',
+    required_date: today,
     preferred_vendor_id: '',
     vendor_name: '',
     vendor_contact: '',
@@ -51,6 +54,11 @@ const MaterialRequestForm = () => {
   });
 
   const [selectedManagerIds, setSelectedManagerIds] = useState<string[]>([]);
+
+  // Validation errors
+  const [materialNameError, setMaterialNameError] = useState('');
+  const [quantityError, setQuantityError] = useState('');
+  const [managerError, setManagerError] = useState('');
 
   useEffect(() => {
     fetchDropdownData();
@@ -74,29 +82,47 @@ const MaterialRequestForm = () => {
 
   const handleChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear errors on change
+    if (field === 'material_name') setMaterialNameError('');
+    if (field === 'quantity') setQuantityError('');
   };
 
   const handleManagerChange = (ids: string[]) => {
     setSelectedManagerIds(ids);
+    setManagerError('');
+  };
+
+  const clearErrors = () => {
+    setMaterialNameError('');
+    setQuantityError('');
+    setManagerError('');
   };
 
   // Direct Submit - No Draft
   const handleSubmit = async () => {
+    clearErrors();
+    let hasErrors = false;
+
     // Validation
     if (!formData.material_name.trim()) {
-      toast.error('Material name is required');
-      return;
+      setMaterialNameError('Material name is required');
+      hasErrors = true;
     }
     if (!formData.quantity || formData.quantity < 1) {
-      toast.error('Valid quantity is required');
-      return;
+      setQuantityError('Quantity must be greater than 0');
+      hasErrors = true;
     }
     if (selectedManagerIds.length === 0) {
-      toast.error('Please select at least one manager for approval');
-      return;
+      setManagerError('Please select at least one manager for approval');
+      hasErrors = true;
     }
     if (selectedManagerIds.length > 3) {
-      toast.error('You can select maximum 3 managers');
+      setManagerError('You can select maximum 3 managers');
+      hasErrors = true;
+    }
+
+    if (hasErrors) {
+      toast.error('Please fix the validation errors');
       return;
     }
 
@@ -112,19 +138,19 @@ const MaterialRequestForm = () => {
       
       const saveData = {
         request_number: requestNumber,
-        material_name: formData.material_name,
-        model_no: formData.model_no || null,
+        material_name: formData.material_name.trim(),
+        model_no: formData.model_no.trim() || null,
         quantity: formData.quantity,
         unit: formData.unit,
-        project_name: formData.project_name || null,
+        project_name: formData.project_name.trim() || null,
         site_id: formData.site_id || null,
         required_date: formData.required_date || null,
         preferred_vendor_id: formData.preferred_vendor_id || null,
-        vendor_name: formData.vendor_name || null,
-        vendor_contact: formData.vendor_contact || null,
-        vendor_address: formData.vendor_address || null,
-        remarks: formData.remarks || null,
-        reason: formData.reason || null,
+        vendor_name: formData.vendor_name.trim() || null,
+        vendor_contact: formData.vendor_contact.trim() || null,
+        vendor_address: formData.vendor_address.trim() || null,
+        remarks: formData.remarks.trim() || null,
+        reason: formData.reason.trim() || null,
         status: 'submitted' as const,
         current_stage: 'submitted',
         assigned_manager_ids: selectedManagerIds,
@@ -224,7 +250,9 @@ const MaterialRequestForm = () => {
                 onChange={(e) => handleChange('material_name', e.target.value)}
                 placeholder="Enter material name"
                 disabled={!isVerified}
+                className={materialNameError ? 'border-destructive' : ''}
               />
+              {materialNameError && <p className="text-xs text-destructive">{materialNameError}</p>}
             </div>
 
             <div className="space-y-2">
@@ -248,7 +276,9 @@ const MaterialRequestForm = () => {
                   value={formData.quantity}
                   onChange={(e) => handleChange('quantity', parseInt(e.target.value) || 1)}
                   disabled={!isVerified}
+                  className={quantityError ? 'border-destructive' : ''}
                 />
+                {quantityError && <p className="text-xs text-destructive">{quantityError}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="unit">Unit</Label>
@@ -301,6 +331,7 @@ const MaterialRequestForm = () => {
                 id="required_date"
                 type="date"
                 value={formData.required_date}
+                min={today}
                 onChange={(e) => handleChange('required_date', e.target.value)}
                 disabled={!isVerified}
               />
@@ -322,6 +353,7 @@ const MaterialRequestForm = () => {
                 disabled={!isVerified}
                 maxSelection={3}
               />
+              {managerError && <p className="text-xs text-destructive mt-2">{managerError}</p>}
               <p className="text-xs text-muted-foreground mt-2">
                 Select up to 3 managers for approval. Owner will see the request only after manager approval and quotation.
               </p>

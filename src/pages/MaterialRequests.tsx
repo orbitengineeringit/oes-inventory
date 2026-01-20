@@ -2,18 +2,20 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
-import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut } from 'lucide-react';
+import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format } from 'date-fns';
 
 interface MaterialRequest {
   id: string;
@@ -45,6 +47,11 @@ const MaterialRequests = () => {
   const [activeTab, setActiveTab] = useState('all');
   const [showPinDialog, setShowPinDialog] = useState(false);
   const [employees, setEmployees] = useState<Map<string, string>>(new Map());
+  
+  // Search and pagination state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   // Get current employee designation
   const currentDesignation = currentEmployee?.designation_name || '';
@@ -100,45 +107,78 @@ const MaterialRequests = () => {
 
   // Filter requests based on designation and workflow visibility
   const getFilteredRequests = () => {
-    if (!currentEmployee) {
-      // Show all non-draft requests for anonymous users
-      return requests;
+    let filtered = requests;
+    
+    if (currentEmployee) {
+      switch (activeTab) {
+        case 'my':
+          filtered = requests.filter(r => r.requested_by_employee_id === currentEmployee.id);
+          break;
+        
+        case 'pending':
+          filtered = requests.filter(r => {
+            // Manager: Show submitted requests assigned to them
+            if (isManager && isAssignedManager(r) && r.status === 'submitted') return true;
+            // Manager: Show requests pending quotation where they are assigned
+            if (isManager && isAssignedManager(r) && ['manager_approved', 'quotation_pending', 'quotation_added'].includes(r.status)) return true;
+            // Owner: Show requests with quotation_added status
+            if (isOwner && r.status === 'quotation_added') return true;
+            // Owner: Show re_quotation_requested
+            if (isOwner && r.status === 're_quotation_requested') return true;
+            // Accounts: Show payment_pending
+            if (isAccounts && r.status === 'payment_pending') return true;
+            return false;
+          });
+          break;
+        
+        default:
+          // Filter based on designation visibility
+          filtered = requests.filter(r => {
+            // Service can see their own requests
+            if (r.requested_by_employee_id === currentEmployee.id) return true;
+            // Manager can see submitted and beyond (except owner-stage requests without quotation)
+            if (isManager && isAssignedManager(r)) return true;
+            // Owner can see requests with quotation_added and beyond
+            if (isOwner && ['quotation_added', 'owner_approved', 'owner_rejected', 're_quotation_requested', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
+            // Accounts can see payment_pending and beyond
+            if (isAccounts && ['payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
+            return false;
+          });
+      }
     }
-
-    switch (activeTab) {
-      case 'my':
-        return requests.filter(r => r.requested_by_employee_id === currentEmployee.id);
-      
-      case 'pending':
-        return requests.filter(r => {
-          // Manager: Show submitted requests assigned to them
-          if (isManager && isAssignedManager(r) && r.status === 'submitted') return true;
-          // Manager: Show requests pending quotation where they are assigned
-          if (isManager && isAssignedManager(r) && ['manager_approved', 'quotation_pending', 'quotation_added'].includes(r.status)) return true;
-          // Owner: Show requests with quotation_added status
-          if (isOwner && r.status === 'quotation_added') return true;
-          // Owner: Show re_quotation_requested
-          if (isOwner && r.status === 're_quotation_requested') return true;
-          // Accounts: Show payment_pending
-          if (isAccounts && r.status === 'payment_pending') return true;
-          return false;
-        });
-      
-      default:
-        // Filter based on designation visibility
-        return requests.filter(r => {
-          // Service can see their own requests
-          if (r.requested_by_employee_id === currentEmployee.id) return true;
-          // Manager can see submitted and beyond (except owner-stage requests without quotation)
-          if (isManager && isAssignedManager(r)) return true;
-          // Owner can see requests with quotation_added and beyond
-          if (isOwner && ['quotation_added', 'owner_approved', 'owner_rejected', 're_quotation_requested', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
-          // Accounts can see payment_pending and beyond
-          if (isAccounts && ['payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
-          return false;
-        });
+    
+    // Apply search filter across ALL columns
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase().trim();
+      filtered = filtered.filter(r => {
+        const requestNumber = r.request_number?.toLowerCase() || '';
+        const materialName = r.material_name?.toLowerCase() || '';
+        const requestedByName = (r.requested_by_employee_id ? employees.get(r.requested_by_employee_id) || '' : '').toLowerCase();
+        const quantity = `${r.quantity} ${r.unit}`.toLowerCase();
+        const projectName = r.project_name?.toLowerCase() || '';
+        const siteName = r.sites?.name?.toLowerCase() || '';
+        const status = r.status?.toLowerCase() || '';
+        const createdDate = format(new Date(r.created_at), 'dd/MM/yyyy').toLowerCase();
+        
+        return (
+          requestNumber.includes(query) ||
+          materialName.includes(query) ||
+          requestedByName.includes(query) ||
+          quantity.includes(query) ||
+          projectName.includes(query) ||
+          siteName.includes(query) ||
+          status.includes(query) ||
+          createdDate.includes(query)
+        );
+      });
     }
+    
+    return filtered;
   };
+
+  const filteredData = getFilteredRequests();
+  const totalPages = Math.ceil(filteredData.length / pageSize);
+  const paginatedData = filteredData.slice((page - 1) * pageSize, page * pageSize);
 
   // Stats based on designation
   const myRequests = requests.filter(r => r.requested_by_employee_id === currentEmployee?.id).length;
@@ -160,73 +200,6 @@ const MaterialRequests = () => {
   
   const pendingApproval = getPendingCount();
   const completed = requests.filter(r => r.status === 'inventory_updated').length;
-
-  const columns = [
-    {
-      key: 'request_number',
-      header: 'Request #',
-      render: (item: MaterialRequest) => (
-        <span className="font-mono font-medium">{item.request_number}</span>
-      )
-    },
-    {
-      key: 'material_name',
-      header: 'Material',
-      render: (item: MaterialRequest) => (
-        <div>
-          <p className="font-medium">{item.material_name}</p>
-          {item.model_no && <p className="text-xs text-muted-foreground">{item.model_no}</p>}
-        </div>
-      )
-    },
-    {
-      key: 'requested_by',
-      header: 'Requested By',
-      render: (item: MaterialRequest) => (
-        <span className="text-sm">
-          {item.requested_by_employee_id ? employees.get(item.requested_by_employee_id) || 'Unknown' : '-'}
-        </span>
-      )
-    },
-    {
-      key: 'quantity',
-      header: 'Qty',
-      render: (item: MaterialRequest) => `${item.quantity} ${item.unit}`
-    },
-    {
-      key: 'project_name',
-      header: 'Project/Site',
-      render: (item: MaterialRequest) => (
-        <div>
-          {item.project_name && <p className="font-medium">{item.project_name}</p>}
-          {item.sites?.name && <p className="text-xs text-muted-foreground">{item.sites.name}</p>}
-        </div>
-      )
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (item: MaterialRequest) => <RequestStatusBadge status={item.status} />
-    },
-    {
-      key: 'created_at',
-      header: 'Created',
-      render: (item: MaterialRequest) => formatDistanceToNow(new Date(item.created_at), { addSuffix: true })
-    },
-    {
-      key: 'actions',
-      header: '',
-      render: (item: MaterialRequest) => (
-        <Button 
-          variant="ghost" 
-          size="sm"
-          onClick={() => navigate(`/material-requests/${item.id}`)}
-        >
-          <Eye className="h-4 w-4" />
-        </Button>
-      )
-    }
-  ];
 
   return (
     <MainLayout>
@@ -303,7 +276,7 @@ const MaterialRequests = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setPage(1); }} className="mb-4">
         <TabsList className="w-full flex flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="all" className="flex-1 min-w-[60px] text-xs sm:text-sm">All</TabsTrigger>
           <TabsTrigger value="my" className="flex-1 min-w-[60px] text-xs sm:text-sm">My Requests</TabsTrigger>
@@ -318,14 +291,126 @@ const MaterialRequests = () => {
         </TabsList>
       </Tabs>
 
-      <DataTable
-        data={getFilteredRequests()}
-        columns={columns}
-        searchPlaceholder="Search requests..."
-        searchKeys={['request_number', 'material_name', 'project_name']}
-        isLoading={loading}
-        emptyMessage="No requests found"
-      />
+      {/* Global Search */}
+      <div className="space-y-4">
+        <div className="relative w-full sm:max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by request #, material, requester, quantity, project, site, status, date..."
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
+            className="pl-9"
+          />
+        </div>
+
+        {/* Table with horizontal scroll on mobile */}
+        <div className="rounded-lg border border-border bg-card overflow-hidden">
+          <ScrollArea className="w-full">
+            <div className="min-w-[800px]">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="whitespace-nowrap">Request #</TableHead>
+                    <TableHead className="whitespace-nowrap">Material</TableHead>
+                    <TableHead className="whitespace-nowrap">Requested By</TableHead>
+                    <TableHead className="whitespace-nowrap">Qty</TableHead>
+                    <TableHead className="whitespace-nowrap">Project/Site</TableHead>
+                    <TableHead className="whitespace-nowrap">Status</TableHead>
+                    <TableHead className="whitespace-nowrap">Created</TableHead>
+                    <TableHead className="whitespace-nowrap"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="h-32 text-center">
+                        <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                      </TableCell>
+                    </TableRow>
+                  ) : paginatedData.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="h-32 text-center text-muted-foreground">
+                        No requests found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    paginatedData.map((item) => (
+                      <TableRow key={item.id} className="hover:bg-muted/30">
+                        <TableCell>
+                          <span className="font-mono font-medium">{item.request_number}</span>
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <p className="font-medium">{item.material_name}</p>
+                            {item.model_no && <p className="text-xs text-muted-foreground">{item.model_no}</p>}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-sm">
+                            {item.requested_by_employee_id ? employees.get(item.requested_by_employee_id) || 'Unknown' : '-'}
+                          </span>
+                        </TableCell>
+                        <TableCell>{item.quantity} {item.unit}</TableCell>
+                        <TableCell>
+                          <div>
+                            {item.project_name && <p className="font-medium">{item.project_name}</p>}
+                            {item.sites?.name && <p className="text-xs text-muted-foreground">{item.sites.name}</p>}
+                          </div>
+                        </TableCell>
+                        <TableCell><RequestStatusBadge status={item.status} /></TableCell>
+                        <TableCell>{formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}</TableCell>
+                        <TableCell>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => navigate(`/material-requests/${item.id}`)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground text-center sm:text-left">
+              Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, filteredData.length)} of {filteredData.length}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm whitespace-nowrap">
+                Page {page} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <EmployeePinVerification
         open={showPinDialog}
