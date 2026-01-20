@@ -18,12 +18,16 @@ import type { Database } from '@/integrations/supabase/types';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
 
+// Purposes that ALLOW returns (not installation)
+const ALLOWED_RETURN_PURPOSES = ['demo', 'testing', 'site testing'];
+
 const Returns = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
   const [assignments, setAssignments] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
+  const [purposes, setPurposes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,23 +41,46 @@ const Returns = () => {
   const [toLocationId, setToLocationId] = useState('');
   const [remarks, setRemarks] = useState('');
 
+  // Get today's date for min date restriction
+  const today = new Date().toISOString().split('T')[0];
+
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
     try {
-      const [assignRes, locRes] = await Promise.all([
+      const [assignRes, locRes, purRes] = await Promise.all([
         supabase
           .from('material_assignments')
-          .select('*, materials(name), employees(name), sites(name)')
+          .select('*, materials(name), employees(name), sites(name), material_transactions(purpose_id, purposes(name))')
           .eq('is_active', true)
           .eq('status', 'assigned')
           .order('assigned_date', { ascending: false }),
-        supabase.from('store_locations').select('*').eq('is_active', true).order('name')
+        supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
+        supabase.from('purposes').select('*').eq('is_active', true).order('name')
       ]);
-      setAssignments(assignRes.data || []);
+      
+      // Filter out installation items - only show items that were issued for allowed purposes
+      const allAssignments = assignRes.data || [];
+      const filteredAssignments = allAssignments.filter(assignment => {
+        // Get the purpose from the related transaction
+        const transaction = assignment.material_transactions;
+        if (!transaction) return true; // If no transaction, allow return
+        
+        const purposeName = transaction.purposes?.name?.toLowerCase() || '';
+        
+        // If purpose is installation, do NOT show in returns
+        if (purposeName.includes('installation')) {
+          return false;
+        }
+        
+        return true;
+      });
+      
+      setAssignments(filteredAssignments);
       setLocations(locRes.data || []);
+      setPurposes(purRes.data || []);
     } catch (error) {
       toast.error('Failed to fetch data');
     } finally {
@@ -79,6 +106,10 @@ const Returns = () => {
     }
     if (parseInt(returnQuantity) > selectedAssignment.quantity) {
       toast.error('Return quantity cannot exceed assigned quantity');
+      return;
+    }
+    if (!toLocationId) {
+      toast.error('Please select a return location');
       return;
     }
 
@@ -235,7 +266,7 @@ const Returns = () => {
     <MainLayout>
       <PageHeader
         title="Returns"
-        description="Process material returns from employees and sites"
+        description="Process material returns from employees and sites (Installation items excluded)"
       />
 
       <DataTable
@@ -244,7 +275,7 @@ const Returns = () => {
         searchPlaceholder="Search assignments..."
         searchKeys={[]}
         isLoading={loading}
-        emptyMessage="No pending returns"
+        emptyMessage="No pending returns (Installation items are excluded from returns)"
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -284,6 +315,7 @@ const Returns = () => {
                     id="returnDate"
                     type="date"
                     value={returnDate}
+                    min={today}
                     onChange={(e) => setReturnDate(e.target.value)}
                   />
                 </div>
@@ -316,7 +348,7 @@ const Returns = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="toLocation">Return To Location</Label>
+                  <Label htmlFor="toLocation">Return To Location *</Label>
                   <Select value={toLocationId} onValueChange={setToLocationId}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select location" />

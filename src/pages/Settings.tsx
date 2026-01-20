@@ -70,14 +70,15 @@ const Settings = () => {
   };
 
   const addItem = async (table: 'designations' | 'categories' | 'store_locations' | 'purposes', name: string, setNew: (v: string) => void) => {
-    if (!name.trim()) {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
       toast.error('Name is required');
       return;
     }
 
     setSaving(true);
     try {
-      const { error } = await supabase.from(table).insert({ name: name.trim() } as any);
+      const { error } = await supabase.from(table).insert({ name: trimmedName } as any);
       if (error) {
         if (error.message.includes('duplicate')) {
           toast.error('This item already exists');
@@ -96,28 +97,51 @@ const Settings = () => {
     }
   };
 
-  // Phone validation - only digits allowed
+  // Phone validation on blur only - allow any input during typing
   const handlePhoneChange = (value: string) => {
-    const digitsOnly = value.replace(/\D/g, '');
-    setNewVendorPhone(digitsOnly);
-    if (value !== digitsOnly && value.length > 0) {
-      setPhoneError('Only numbers are allowed');
-    } else {
-      setPhoneError('');
+    // Allow typing any character, just store the raw value
+    setNewVendorPhone(value);
+    // Clear error while typing
+    setPhoneError('');
+  };
+
+  // Validate phone on blur
+  const validatePhoneOnBlur = () => {
+    if (newVendorPhone.trim()) {
+      const digitsOnly = newVendorPhone.replace(/\D/g, '');
+      if (digitsOnly.length !== 10) {
+        setPhoneError('Phone number must be exactly 10 digits');
+      } else if (newVendorPhone !== digitsOnly) {
+        // Auto-correct to digits only
+        setNewVendorPhone(digitsOnly);
+        setPhoneError('');
+      }
     }
   };
 
   const addVendor = async () => {
-    if (!newVendorName.trim()) {
+    const trimmedName = newVendorName.trim();
+    if (!trimmedName) {
       toast.error('Vendor name is required');
       return;
     }
 
+    // Validate phone on submit
+    if (newVendorPhone.trim()) {
+      const digitsOnly = newVendorPhone.replace(/\D/g, '');
+      if (digitsOnly.length !== 10) {
+        setPhoneError('Phone number must be exactly 10 digits');
+        toast.error('Phone number must be exactly 10 digits');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
+      const phoneDigits = newVendorPhone.replace(/\D/g, '');
       const { error } = await supabase.from('vendors').insert({ 
-        name: newVendorName.trim(), 
-        phone: newVendorPhone.trim() || null 
+        name: trimmedName, 
+        phone: phoneDigits || null 
       });
       if (error) {
         if (error.message.includes('duplicate')) {
@@ -129,6 +153,7 @@ const Settings = () => {
         toast.success('Vendor added successfully');
         setNewVendorName('');
         setNewVendorPhone('');
+        setPhoneError('');
         fetchAll();
       }
     } catch (error: any) {
@@ -333,9 +358,11 @@ const Settings = () => {
                 />
                 <div className="flex-1">
                   <Input
-                    placeholder="Phone (optional)"
+                    placeholder="Phone (10 digits, optional)"
                     value={newVendorPhone}
                     onChange={(e) => handlePhoneChange(e.target.value)}
+                    onBlur={validatePhoneOnBlur}
+                    maxLength={10}
                     className={phoneError ? 'border-destructive' : ''}
                   />
                   {phoneError && <p className="text-xs text-destructive mt-1">{phoneError}</p>}

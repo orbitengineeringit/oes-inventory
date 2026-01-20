@@ -34,6 +34,11 @@ const Materials = () => {
   const [description, setDescription] = useState('');
   const [locationId, setLocationId] = useState('');
 
+  // Validation errors
+  const [nameError, setNameError] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  const [unitError, setUnitError] = useState('');
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -55,6 +60,12 @@ const Materials = () => {
     }
   };
 
+  const clearErrors = () => {
+    setNameError('');
+    setCategoryError('');
+    setUnitError('');
+  };
+
   const openAddDialog = () => {
     setEditingMaterial(null);
     setName('');
@@ -62,6 +73,7 @@ const Materials = () => {
     setUnit('pcs');
     setDescription('');
     setLocationId('');
+    clearErrors();
     setDialogOpen(true);
   };
 
@@ -72,12 +84,45 @@ const Materials = () => {
     setUnit(material.unit || 'pcs');
     setDescription(material.description || '');
     setLocationId(material.store_location_id || '');
+    clearErrors();
     setDialogOpen(true);
   };
 
-  const handleSave = async () => {
+  // Validate name on blur
+  const validateNameOnBlur = () => {
     if (!name.trim()) {
-      toast.error('Name is required');
+      setNameError('Name is required');
+    } else {
+      setNameError('');
+    }
+  };
+
+  const handleSave = async () => {
+    // Clear previous errors
+    clearErrors();
+    
+    let hasErrors = false;
+
+    // Validate name
+    if (!name.trim()) {
+      setNameError('Name is required');
+      hasErrors = true;
+    }
+
+    // Validate category
+    if (!categoryId) {
+      setCategoryError('Category is required');
+      hasErrors = true;
+    }
+
+    // Validate unit
+    if (!unit) {
+      setUnitError('Unit is required');
+      hasErrors = true;
+    }
+
+    if (hasErrors) {
+      toast.error('Please fix the validation errors');
       return;
     }
 
@@ -175,7 +220,7 @@ const Materials = () => {
         data={materials}
         columns={columns}
         searchPlaceholder="Search materials..."
-        searchKeys={['name']}
+        searchKeys={['name', 'description']}
         isLoading={loading}
         emptyMessage="No materials found. Add your first material!"
       />
@@ -194,16 +239,28 @@ const Materials = () => {
               <Input
                 id="name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameError('');
+                }}
+                onBlur={validateNameOnBlur}
                 placeholder="Material name"
+                className={nameError ? 'border-destructive' : ''}
               />
+              {nameError && <p className="text-xs text-destructive">{nameError}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger>
+                <Label htmlFor="category">Category *</Label>
+                <Select 
+                  value={categoryId} 
+                  onValueChange={(v) => {
+                    setCategoryId(v);
+                    setCategoryError('');
+                  }}
+                >
+                  <SelectTrigger className={categoryError ? 'border-destructive' : ''}>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -212,12 +269,19 @@ const Materials = () => {
                     ))}
                   </SelectContent>
                 </Select>
+                {categoryError && <p className="text-xs text-destructive">{categoryError}</p>}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="unit">Unit</Label>
-                <Select value={unit} onValueChange={setUnit}>
-                  <SelectTrigger>
+                <Label htmlFor="unit">Unit *</Label>
+                <Select 
+                  value={unit} 
+                  onValueChange={(v) => {
+                    setUnit(v);
+                    setUnitError('');
+                  }}
+                >
+                  <SelectTrigger className={unitError ? 'border-destructive' : ''}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -229,6 +293,7 @@ const Materials = () => {
                     <SelectItem value="set">Set</SelectItem>
                   </SelectContent>
                 </Select>
+                {unitError && <p className="text-xs text-destructive">{unitError}</p>}
               </div>
             </div>
 

@@ -32,6 +32,11 @@ const Employees = () => {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<EmployeeStatus>('office');
 
+  // Validation errors
+  const [nameError, setNameError] = useState('');
+  const [mobileError, setMobileError] = useState('');
+  const [emailError, setEmailError] = useState('');
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -51,6 +56,12 @@ const Employees = () => {
     }
   };
 
+  const clearErrors = () => {
+    setNameError('');
+    setMobileError('');
+    setEmailError('');
+  };
+
   const openAddDialog = () => {
     setEditingEmployee(null);
     setName('');
@@ -58,6 +69,7 @@ const Employees = () => {
     setMobile('');
     setEmail('');
     setStatus('office');
+    clearErrors();
     setDialogOpen(true);
   };
 
@@ -68,24 +80,96 @@ const Employees = () => {
     setMobile(employee.mobile || '');
     setEmail(employee.email || '');
     setStatus(employee.status || 'office');
+    clearErrors();
     setDialogOpen(true);
   };
 
-  const handleSave = async () => {
+  // Validate mobile on blur
+  const validateMobileOnBlur = () => {
+    if (mobile.trim()) {
+      const digitsOnly = mobile.replace(/\D/g, '');
+      if (digitsOnly.length !== 10) {
+        setMobileError('Mobile number must be exactly 10 digits');
+      } else if (mobile !== digitsOnly) {
+        setMobile(digitsOnly);
+        setMobileError('');
+      } else {
+        setMobileError('');
+      }
+    } else {
+      setMobileError('');
+    }
+  };
+
+  // Validate email on blur
+  const validateEmailOnBlur = () => {
+    if (email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email.trim())) {
+        setEmailError('Please enter a valid email address');
+      } else {
+        setEmailError('');
+      }
+    } else {
+      setEmailError('');
+    }
+  };
+
+  // Validate name on blur
+  const validateNameOnBlur = () => {
     if (!name.trim()) {
-      toast.error('Name is required');
+      setNameError('Name is required');
+    } else {
+      setNameError('');
+    }
+  };
+
+  const handleSave = async () => {
+    // Clear previous errors
+    clearErrors();
+    
+    let hasErrors = false;
+
+    // Validate name
+    if (!name.trim()) {
+      setNameError('Name is required');
+      hasErrors = true;
+    }
+
+    // Validate mobile (10 digits if provided)
+    if (mobile.trim()) {
+      const digitsOnly = mobile.replace(/\D/g, '');
+      if (digitsOnly.length !== 10) {
+        setMobileError('Mobile number must be exactly 10 digits');
+        hasErrors = true;
+      }
+    }
+
+    // Validate email format if provided
+    if (email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email.trim())) {
+        setEmailError('Please enter a valid email address');
+        hasErrors = true;
+      }
+    }
+
+    if (hasErrors) {
+      toast.error('Please fix the validation errors');
       return;
     }
 
     setSaving(true);
     try {
+      const mobileDigits = mobile.replace(/\D/g, '');
+      
       if (editingEmployee) {
         const { error } = await supabase
           .from('employees')
           .update({
             name: name.trim(),
             designation_id: designationId || null,
-            mobile: mobile.trim() || null,
+            mobile: mobileDigits || null,
             email: email.trim() || null,
             status
           })
@@ -99,7 +183,7 @@ const Employees = () => {
           .insert({
             name: name.trim(),
             designation_id: designationId || null,
-            mobile: mobile.trim() || null,
+            mobile: mobileDigits || null,
             email: email.trim() || null,
             status
           });
@@ -198,8 +282,11 @@ const Employees = () => {
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                onBlur={validateNameOnBlur}
                 placeholder="Employee name"
+                className={nameError ? 'border-destructive' : ''}
               />
+              {nameError && <p className="text-xs text-destructive">{nameError}</p>}
             </div>
 
             <div className="space-y-2">
@@ -217,13 +304,20 @@ const Employees = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="mobile">Mobile</Label>
+              <Label htmlFor="mobile">Mobile (10 digits)</Label>
               <Input
                 id="mobile"
                 value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                placeholder="Mobile number"
+                onChange={(e) => {
+                  setMobile(e.target.value);
+                  setMobileError('');
+                }}
+                onBlur={validateMobileOnBlur}
+                placeholder="10-digit mobile number"
+                maxLength={10}
+                className={mobileError ? 'border-destructive' : ''}
               />
+              {mobileError && <p className="text-xs text-destructive">{mobileError}</p>}
             </div>
 
             <div className="space-y-2">
@@ -232,9 +326,15 @@ const Employees = () => {
                 id="email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError('');
+                }}
+                onBlur={validateEmailOnBlur}
                 placeholder="Email address"
+                className={emailError ? 'border-destructive' : ''}
               />
+              {emailError && <p className="text-xs text-destructive">{emailError}</p>}
             </div>
 
             <div className="space-y-2">
