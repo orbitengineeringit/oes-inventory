@@ -80,6 +80,14 @@ const Sites = () => {
       toast.error('Site name is required');
       return;
     }
+    if (!location.trim()) {
+      toast.error('Location is required');
+      return;
+    }
+    if (!clientName.trim()) {
+      toast.error('Client name is required');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -201,7 +209,7 @@ const Sites = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="location">Location</Label>
+              <Label htmlFor="location">Location *</Label>
               <Input
                 id="location"
                 value={location}
@@ -212,7 +220,7 @@ const Sites = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="client">Client Name</Label>
+                <Label htmlFor="client">Client Name *</Label>
                 <Input
                   id="client"
                   value={clientName}

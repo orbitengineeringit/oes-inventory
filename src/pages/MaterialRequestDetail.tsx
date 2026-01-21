@@ -20,6 +20,7 @@ import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package, Clock, A
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { RequestWorkflowProgress } from '@/components/requests/RequestWorkflowProgress';
 import { format } from 'date-fns';
+import { notifyRole, notifyCreator, notifyEmployees } from '@/lib/notifications';
 
 // Designation names for workflow access
 const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager', 'Sales Manager'];
@@ -137,6 +138,16 @@ const MaterialRequestDetail = () => {
       
       await logHistory(request.status, 'quotation_pending', `Manager approved. ${remarks || ''}`);
 
+      // Notify the creator that their request was approved by manager
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Approved by Manager',
+          message: `Your request ${request.request_number} for ${request.material_name} has been approved by ${currentEmployee.name}. Awaiting quotation.`,
+          requestId: id!,
+          type: 'success',
+        });
+      }
+
       toast.success('Request approved! Now add quotations.');
       setApproveDialog(false);
       setRemarks('');
@@ -167,6 +178,16 @@ const MaterialRequestDetail = () => {
       }).eq('id', id);
       
       await logHistory(request.status, 'manager_rejected', `Rejected by Manager: ${remarks}`);
+
+      // Notify the creator that their request was rejected
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Rejected',
+          message: `Your request ${request.request_number} for ${request.material_name} has been rejected by ${currentEmployee.name}. Reason: ${remarks}`,
+          requestId: id!,
+          type: 'error',
+        });
+      }
 
       toast.success('Request rejected');
       setRejectDialog(false);
@@ -205,6 +226,14 @@ const MaterialRequestDetail = () => {
       await supabase.from('material_requests').update({ status: 'quotation_added' }).eq('id', id);
       
       await logHistory(request.status, 'quotation_added', `Quotation added by ${currentEmployee.name}: ₹${quotationForm.amount} from ${quotationForm.vendor_name}`);
+
+      // Notify Owner that quotation is ready for approval
+      await notifyRole('owner', {
+        title: 'Quotation Added - Approval Required',
+        message: `Quotation of ₹${quotationForm.amount} from ${quotationForm.vendor_name} has been added for request ${request.request_number} (${request.material_name}). Your approval is required.`,
+        requestId: id!,
+        type: 'info',
+      });
 
       toast.success('Quotation added');
       setQuotationDialog(false);
@@ -246,6 +275,24 @@ const MaterialRequestDetail = () => {
       
       await logHistory(request.status, 'payment_pending', `Owner approved. ${remarks || ''}`);
 
+      // Notify Accounts for payment processing
+      await notifyRole('accounts', {
+        title: 'Payment Required',
+        message: `Request ${request.request_number} for ${request.material_name} has been approved by Owner. Payment is pending.`,
+        requestId: id!,
+        type: 'info',
+      });
+
+      // Notify the creator
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Approved by Owner',
+          message: `Your request ${request.request_number} has been approved by Owner. Payment is in process.`,
+          requestId: id!,
+          type: 'success',
+        });
+      }
+
       toast.success('Request approved! Payment pending.');
       setOwnerApproveDialog(false);
       setRemarks('');
@@ -276,6 +323,24 @@ const MaterialRequestDetail = () => {
       }).eq('id', id);
       
       await logHistory(request.status, 'owner_rejected', `Rejected by Owner: ${remarks}`);
+
+      // Notify the creator and assigned managers
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Rejected by Owner',
+          message: `Your request ${request.request_number} for ${request.material_name} has been rejected by Owner. Reason: ${remarks}`,
+          requestId: id!,
+          type: 'error',
+        });
+      }
+      if (request.assigned_manager_ids?.length > 0) {
+        await notifyEmployees(request.assigned_manager_ids, {
+          title: 'Request Rejected by Owner',
+          message: `Request ${request.request_number} has been rejected by Owner. Reason: ${remarks}`,
+          requestId: id!,
+          type: 'warning',
+        });
+      }
 
       toast.success('Request rejected');
       setOwnerRejectDialog(false);
@@ -316,6 +381,24 @@ const MaterialRequestDetail = () => {
       
       await logHistory(request.status, 'inward_pending', `Payment completed. Mode: ${paymentForm.mode}, Ref: ${paymentForm.reference}. ${paymentForm.remarks || ''}`);
 
+      // Notify Store for inward processing
+      await notifyRole('store', {
+        title: 'Inward Pending',
+        message: `Payment completed for request ${request.request_number} (${request.material_name}). Material inward is pending.`,
+        requestId: id!,
+        type: 'info',
+      });
+
+      // Notify the creator
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Payment Completed',
+          message: `Payment has been completed for your request ${request.request_number}. Material inward is pending.`,
+          requestId: id!,
+          type: 'success',
+        });
+      }
+
       toast.success('Payment marked complete! Inward pending.');
       setPaymentDialog(false);
       setPaymentForm({ mode: '', reference: '', remarks: '' });
@@ -348,6 +431,16 @@ const MaterialRequestDetail = () => {
       }).eq('id', id);
       
       await logHistory(request.status, 'inventory_updated', `Inward completed. Qty: ${inwardForm.quantity}. ${inwardForm.remarks || ''}`);
+
+      // Notify the creator that the request is complete
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Completed',
+          message: `Your request ${request.request_number} for ${request.material_name} has been completed. Material has been added to inventory.`,
+          requestId: id!,
+          type: 'success',
+        });
+      }
 
       toast.success('Inward completed! Request is now complete.');
       setInwardDialog(false);
