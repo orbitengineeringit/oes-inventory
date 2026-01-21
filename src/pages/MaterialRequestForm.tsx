@@ -38,6 +38,7 @@ const MaterialRequestForm = () => {
 
   // Form state - NO DRAFT STATUS
   const [formData, setFormData] = useState({
+    request_type: 'purchase',
     material_name: '',
     model_no: '',
     quantity: 1,
@@ -138,6 +139,7 @@ const MaterialRequestForm = () => {
       
       const saveData = {
         request_number: requestNumber,
+        request_type: formData.request_type,
         material_name: formData.material_name.trim(),
         model_no: formData.model_no.trim() || null,
         quantity: formData.quantity,
@@ -242,6 +244,23 @@ const MaterialRequestForm = () => {
             <CardTitle className="text-lg">Material Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="request_type">Request Type</Label>
+              <Select
+                value={formData.request_type}
+                onValueChange={(v) => handleChange('request_type', v)}
+                disabled={!isVerified}
+              >
+                <SelectTrigger id="request_type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="purchase">Purchase</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="material_name">Material Name *</Label>
               <Input

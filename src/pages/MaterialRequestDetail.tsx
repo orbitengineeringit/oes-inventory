@@ -438,6 +438,10 @@ const MaterialRequestDetail = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Request Type:</span>{' '}
+                  <strong>{(request.request_type || 'purchase') === 'other' ? 'Other' : 'Purchase'}</strong>
+                </div>
                 <div><span className="text-muted-foreground">Material:</span> <strong>{request.material_name}</strong></div>
                 <div><span className="text-muted-foreground">Requested By:</span> <strong>{employees.get(request.requested_by_employee_id) || '-'}</strong></div>
                 <div><span className="text-muted-foreground">Quantity:</span> {request.quantity} {request.unit}</div>

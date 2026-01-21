@@ -391,6 +391,7 @@ export type Database = {
           reason: string | null
           remarks: string | null
           request_number: string
+          request_type: string
           requested_by_employee_id: string | null
           required_date: string | null
           selected_quotation_id: string | null
@@ -432,6 +433,7 @@ export type Database = {
           reason?: string | null
           remarks?: string | null
           request_number: string
+          request_type?: string
           requested_by_employee_id?: string | null
           required_date?: string | null
           selected_quotation_id?: string | null
@@ -473,6 +475,7 @@ export type Database = {
           reason?: string | null
           remarks?: string | null
           request_number?: string
+          request_type?: string
           requested_by_employee_id?: string | null
           required_date?: string | null
           selected_quotation_id?: string | null
