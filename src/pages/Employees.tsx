@@ -34,6 +34,7 @@ const Employees = () => {
 
   // Validation errors
   const [nameError, setNameError] = useState('');
+  const [designationError, setDesignationError] = useState('');
   const [mobileError, setMobileError] = useState('');
   const [emailError, setEmailError] = useState('');
 
@@ -58,6 +59,7 @@ const Employees = () => {
 
   const clearErrors = () => {
     setNameError('');
+    setDesignationError('');
     setMobileError('');
     setEmailError('');
   };
@@ -130,14 +132,23 @@ const Employees = () => {
     
     let hasErrors = false;
 
-    // Validate name
+    // Validate name (required)
     if (!name.trim()) {
       setNameError('Name is required');
       hasErrors = true;
     }
 
-    // Validate mobile (10 digits if provided)
-    if (mobile.trim()) {
+    // Validate designation (required)
+    if (!designationId) {
+      setDesignationError('Designation is required');
+      hasErrors = true;
+    }
+
+    // Validate mobile (required, 10 digits)
+    if (!mobile.trim()) {
+      setMobileError('Mobile number is required');
+      hasErrors = true;
+    } else {
       const digitsOnly = mobile.replace(/\D/g, '');
       if (digitsOnly.length !== 10) {
         setMobileError('Mobile number must be exactly 10 digits');
@@ -145,8 +156,11 @@ const Employees = () => {
       }
     }
 
-    // Validate email format if provided
-    if (email.trim()) {
+    // Validate email (required, valid format)
+    if (!email.trim()) {
+      setEmailError('Email is required');
+      hasErrors = true;
+    } else {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email.trim())) {
         setEmailError('Please enter a valid email address');
@@ -155,7 +169,7 @@ const Employees = () => {
     }
 
     if (hasErrors) {
-      toast.error('Please fix the validation errors');
+      toast.error('Please fill all required fields correctly');
       return;
     }
 
@@ -290,9 +304,15 @@ const Employees = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="designation">Designation</Label>
-              <Select value={designationId} onValueChange={setDesignationId}>
-                <SelectTrigger>
+              <Label htmlFor="designation">Designation *</Label>
+              <Select 
+                value={designationId} 
+                onValueChange={(v) => {
+                  setDesignationId(v);
+                  setDesignationError('');
+                }}
+              >
+                <SelectTrigger className={designationError ? 'border-destructive' : ''}>
                   <SelectValue placeholder="Select designation" />
                 </SelectTrigger>
                 <SelectContent>
@@ -301,10 +321,11 @@ const Employees = () => {
                   ))}
                 </SelectContent>
               </Select>
+              {designationError && <p className="text-xs text-destructive">{designationError}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="mobile">Mobile (10 digits)</Label>
+              <Label htmlFor="mobile">Mobile (10 digits) *</Label>
               <Input
                 id="mobile"
                 value={mobile}
@@ -321,7 +342,7 @@ const Employees = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email *</Label>
               <Input
                 id="email"
                 type="email"

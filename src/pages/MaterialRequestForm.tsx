@@ -17,6 +17,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { ManagerSelector } from '@/components/employee/ManagerSelector';
+import { notifyEmployees } from '@/lib/notifications';
 
 const MaterialRequestForm = () => {
   const navigate = useNavigate();
@@ -177,6 +178,16 @@ const MaterialRequestForm = () => {
         changed_by_name: currentEmployee.name,
         remarks: `Request submitted by ${currentEmployee.name} (${currentEmployee.designation_name || 'Service'})`,
       });
+
+      // Notify assigned managers about the new request
+      if (selectedManagerIds.length > 0) {
+        await notifyEmployees(selectedManagerIds, {
+          title: 'New Material Request',
+          message: `${currentEmployee.name} has submitted a new request for ${formData.material_name} (${data.request_number}). Your approval is required.`,
+          requestId: data.id,
+          type: 'info',
+        });
+      }
 
       toast.success('Request submitted successfully!');
       navigate('/material-requests');

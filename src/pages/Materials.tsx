@@ -38,6 +38,7 @@ const Materials = () => {
   const [nameError, setNameError] = useState('');
   const [categoryError, setCategoryError] = useState('');
   const [unitError, setUnitError] = useState('');
+  const [locationError, setLocationError] = useState('');
 
   useEffect(() => {
     fetchData();
@@ -64,6 +65,7 @@ const Materials = () => {
     setNameError('');
     setCategoryError('');
     setUnitError('');
+    setLocationError('');
   };
 
   const openAddDialog = () => {
@@ -103,26 +105,32 @@ const Materials = () => {
     
     let hasErrors = false;
 
-    // Validate name
+    // Validate name (required)
     if (!name.trim()) {
       setNameError('Name is required');
       hasErrors = true;
     }
 
-    // Validate category
+    // Validate category (required)
     if (!categoryId) {
       setCategoryError('Category is required');
       hasErrors = true;
     }
 
-    // Validate unit
+    // Validate unit (required)
     if (!unit) {
       setUnitError('Unit is required');
       hasErrors = true;
     }
 
+    // Validate location (required)
+    if (!locationId) {
+      setLocationError('Store location is required');
+      hasErrors = true;
+    }
+
     if (hasErrors) {
-      toast.error('Please fix the validation errors');
+      toast.error('Please fill all required fields');
       return;
     }
 
@@ -298,9 +306,15 @@ const Materials = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="location">Store Location</Label>
-              <Select value={locationId} onValueChange={setLocationId}>
-                <SelectTrigger>
+              <Label htmlFor="location">Store Location *</Label>
+              <Select 
+                value={locationId} 
+                onValueChange={(v) => {
+                  setLocationId(v);
+                  setLocationError('');
+                }}
+              >
+                <SelectTrigger className={locationError ? 'border-destructive' : ''}>
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -309,6 +323,7 @@ const Materials = () => {
                   ))}
                 </SelectContent>
               </Select>
+              {locationError && <p className="text-xs text-destructive">{locationError}</p>}
             </div>
 
             <div className="space-y-2">
