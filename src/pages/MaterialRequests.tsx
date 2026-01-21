@@ -22,6 +22,7 @@ interface MaterialRequest {
   request_number: string;
   material_name: string;
   model_no: string | null;
+  request_type?: 'purchase' | 'other';
   quantity: number;
   unit: string;
   project_name: string | null;
@@ -158,6 +159,7 @@ const MaterialRequests = () => {
         const projectName = r.project_name?.toLowerCase() || '';
         const siteName = r.sites?.name?.toLowerCase() || '';
         const status = r.status?.toLowerCase() || '';
+        const requestType = (r.request_type || '').toLowerCase();
         const createdDate = format(new Date(r.created_at), 'dd/MM/yyyy').toLowerCase();
         
         return (
@@ -168,6 +170,7 @@ const MaterialRequests = () => {
           projectName.includes(query) ||
           siteName.includes(query) ||
           status.includes(query) ||
+          requestType.includes(query) ||
           createdDate.includes(query)
         );
       });
@@ -346,6 +349,11 @@ const MaterialRequests = () => {
                           <div>
                             <p className="font-medium">{item.material_name}</p>
                             {item.model_no && <p className="text-xs text-muted-foreground">{item.model_no}</p>}
+                            {(item.request_type || 'purchase') && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {(item.request_type || 'purchase') === 'other' ? 'Other Request' : 'Purchase Request'}
+                              </p>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>

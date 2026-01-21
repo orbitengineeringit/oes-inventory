@@ -10,6 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Plus, Loader2, X, Users, AlertTriangle } from 'lucide-react';
+import { SettingsItemList } from '@/components/settings/SettingsItemList';
 
 type TableName = 'designations' | 'categories' | 'store_locations' | 'purposes' | 'vendors';
 
@@ -188,50 +189,7 @@ const Settings = () => {
     }
   };
 
-  const ItemList = ({ items, table, newValue, setNewValue, placeholder }: {
-    items: any[];
-    table: 'designations' | 'categories' | 'store_locations' | 'purposes';
-    newValue: string;
-    setNewValue: (v: string) => void;
-    placeholder: string;
-  }) => (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        <Input
-          placeholder={placeholder}
-          value={newValue}
-          onChange={(e) => setNewValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && addItem(table, newValue, setNewValue)}
-          className="flex-1"
-        />
-        <Button 
-          onClick={() => addItem(table, newValue, setNewValue)} 
-          disabled={saving || !newValue.trim()}
-          size="sm"
-          className="shrink-0"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center gap-1 px-3 py-1.5 bg-muted rounded-full text-sm"
-          >
-            <span className="truncate max-w-[150px]">{item.name}</span>
-            <button
-              onClick={() => openDeleteConfirm(table, item.id, item.name)}
-              className="ml-1 p-0.5 hover:bg-destructive/20 rounded-full shrink-0"
-              disabled={saving}
-            >
-              <X className="h-3 w-3 text-muted-foreground hover:text-destructive" />
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  // ItemList moved to a separate component to prevent input focus loss on re-render.
 
   if (loading) {
     return (
@@ -273,12 +231,14 @@ const Settings = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ItemList
+              <SettingsItemList
                 items={designations}
-                table="designations"
                 newValue={newDesignation}
                 setNewValue={setNewDesignation}
                 placeholder="Add new designation..."
+                saving={saving}
+                onAdd={() => addItem('designations', newDesignation, setNewDesignation)}
+                onDelete={(id, name) => openDeleteConfirm('designations', id, name)}
               />
             </CardContent>
           </Card>
@@ -292,12 +252,14 @@ const Settings = () => {
               <CardDescription>Organize materials by category</CardDescription>
             </CardHeader>
             <CardContent>
-              <ItemList
+              <SettingsItemList
                 items={categories}
-                table="categories"
                 newValue={newCategory}
                 setNewValue={setNewCategory}
                 placeholder="Add new category..."
+                saving={saving}
+                onAdd={() => addItem('categories', newCategory, setNewCategory)}
+                onDelete={(id, name) => openDeleteConfirm('categories', id, name)}
               />
             </CardContent>
           </Card>
@@ -311,12 +273,14 @@ const Settings = () => {
               <CardDescription>Manage storage locations for materials</CardDescription>
             </CardHeader>
             <CardContent>
-              <ItemList
+              <SettingsItemList
                 items={locations}
-                table="store_locations"
                 newValue={newLocation}
                 setNewValue={setNewLocation}
                 placeholder="Add new location..."
+                saving={saving}
+                onAdd={() => addItem('store_locations', newLocation, setNewLocation)}
+                onDelete={(id, name) => openDeleteConfirm('store_locations', id, name)}
               />
             </CardContent>
           </Card>
@@ -330,12 +294,14 @@ const Settings = () => {
               <CardDescription>Reasons for material issues</CardDescription>
             </CardHeader>
             <CardContent>
-              <ItemList
+              <SettingsItemList
                 items={purposes}
-                table="purposes"
                 newValue={newPurpose}
                 setNewValue={setNewPurpose}
                 placeholder="Add new purpose..."
+                saving={saving}
+                onAdd={() => addItem('purposes', newPurpose, setNewPurpose)}
+                onDelete={(id, name) => openDeleteConfirm('purposes', id, name)}
               />
             </CardContent>
           </Card>
