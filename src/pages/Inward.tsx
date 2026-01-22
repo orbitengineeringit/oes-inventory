@@ -37,7 +37,9 @@ const Inward = () => {
   // Form state
   const [materialId, setMaterialId] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0]);
+  // Get today's date for validation
+  const today = new Date().toISOString().split('T')[0];
+  const [transactionDate, setTransactionDate] = useState(today);
   const [receivedBy, setReceivedBy] = useState('');
   const [vendorId, setVendorId] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -99,7 +101,7 @@ const Inward = () => {
     setEditingTransaction(null);
     setMaterialId('');
     setQuantity('1');
-    setTransactionDate(new Date().toISOString().split('T')[0]);
+    setTransactionDate(today);
     setReceivedBy('');
     setVendorId('');
     setInvoiceNumber('');
@@ -474,12 +476,14 @@ const Inward = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">Date *</Label>
               <Input
                 id="date"
                 type="date"
                 value={transactionDate}
+                min={today}
                 onChange={(e) => setTransactionDate(e.target.value)}
+                onKeyDown={(e) => e.preventDefault()}
               />
             </div>
 

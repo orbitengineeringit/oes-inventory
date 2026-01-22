@@ -1,0 +1,357 @@
+import { useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Printer, X } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface ChallanData {
+  challan_number: string;
+  transaction_date: string;
+  material_name: string;
+  quantity: number;
+  unit?: string;
+  serial_numbers?: string[];
+  issued_to_name: string;
+  issued_to_type: 'employee' | 'site';
+  issued_by: string;
+  from_location?: string;
+  purpose?: string;
+  po_number?: string;
+  remarks?: string;
+}
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  data: ChallanData | null;
+  companyInfo?: {
+    name: string;
+    address: string;
+    phone: string;
+    gstin?: string;
+  };
+}
+
+const defaultCompanyInfo = {
+  name: 'Orbit Engineering',
+  address: 'Pune, Maharashtra, India',
+  phone: '+91 XXXXXXXXXX',
+  gstin: 'GSTIN: XXXXXXXXX'
+};
+
+export const DeliveryChallan = ({ open, onClose, data, companyInfo = defaultCompanyInfo }: Props) => {
+  const printRef = useRef<HTMLDivElement>(null);
+
+  if (!data) return null;
+
+  const handlePrint = () => {
+    const printContent = printRef.current;
+    if (!printContent) return;
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Please allow popups for printing');
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Delivery Challan - ${data.challan_number}</title>
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              padding: 20px;
+              background: white;
+              color: #333;
+            }
+            .challan-container {
+              max-width: 800px;
+              margin: 0 auto;
+              border: 2px solid #333;
+              padding: 20px;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 2px solid #333;
+              padding-bottom: 15px;
+              margin-bottom: 15px;
+            }
+            .company-name {
+              font-size: 24px;
+              font-weight: bold;
+              color: #1a365d;
+              margin-bottom: 5px;
+            }
+            .company-details {
+              font-size: 12px;
+              color: #666;
+            }
+            .challan-title {
+              font-size: 18px;
+              font-weight: bold;
+              text-align: center;
+              background: #f0f0f0;
+              padding: 8px;
+              margin: 15px 0;
+              border: 1px solid #333;
+            }
+            .info-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 10px;
+              padding: 5px 0;
+            }
+            .info-label {
+              font-weight: bold;
+              color: #555;
+            }
+            .info-value {
+              text-align: right;
+            }
+            .section-title {
+              font-weight: bold;
+              background: #e8e8e8;
+              padding: 8px;
+              margin: 15px 0 10px 0;
+              border-left: 4px solid #1a365d;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin: 15px 0;
+            }
+            th, td {
+              border: 1px solid #333;
+              padding: 10px;
+              text-align: left;
+            }
+            th {
+              background: #f0f0f0;
+              font-weight: bold;
+            }
+            .serial-numbers {
+              font-family: monospace;
+              font-size: 11px;
+              color: #555;
+            }
+            .signature-section {
+              display: flex;
+              justify-content: space-between;
+              margin-top: 50px;
+              padding-top: 20px;
+            }
+            .signature-box {
+              width: 45%;
+              text-align: center;
+            }
+            .signature-line {
+              border-top: 1px solid #333;
+              margin-top: 50px;
+              padding-top: 5px;
+            }
+            .footer {
+              text-align: center;
+              margin-top: 30px;
+              padding-top: 15px;
+              border-top: 1px dashed #999;
+              font-size: 11px;
+              color: #666;
+            }
+            .remarks-box {
+              background: #f9f9f9;
+              padding: 10px;
+              border: 1px solid #ddd;
+              border-radius: 4px;
+              margin-top: 10px;
+              font-style: italic;
+            }
+            @media print {
+              body { padding: 0; }
+              .challan-container { border: 2px solid #000; }
+            }
+          </style>
+        </head>
+        <body>
+          ${printContent.innerHTML}
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 250);
+  };
+
+  const formattedDate = data.transaction_date 
+    ? format(new Date(data.transaction_date), 'dd/MM/yyyy')
+    : format(new Date(), 'dd/MM/yyyy');
+
+  const currentTime = format(new Date(), 'hh:mm a');
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Printer className="h-5 w-5" />
+            Delivery Challan Preview
+          </DialogTitle>
+        </DialogHeader>
+
+        {/* Printable Content */}
+        <div ref={printRef} className="bg-white p-4">
+          <div className="challan-container border-2 border-gray-800 p-5">
+            {/* Header */}
+            <div className="header text-center border-b-2 border-gray-800 pb-4 mb-4">
+              <div className="company-name text-2xl font-bold text-primary mb-1">
+                {companyInfo.name}
+              </div>
+              <div className="company-details text-xs text-muted-foreground">
+                {companyInfo.address}
+                <br />
+                Phone: {companyInfo.phone} | {companyInfo.gstin}
+              </div>
+            </div>
+
+            {/* Challan Title */}
+            <div className="challan-title text-lg font-bold text-center bg-muted p-2 border border-gray-800 my-4">
+              DELIVERY CHALLAN
+            </div>
+
+            {/* Challan Info */}
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="info-row">
+                <span className="info-label font-semibold">Challan No:</span>
+                <span className="info-value font-mono font-bold text-primary">{data.challan_number}</span>
+              </div>
+              <div className="info-row text-right">
+                <span className="info-label font-semibold">Date:</span>
+                <span className="info-value ml-2">{formattedDate}</span>
+              </div>
+              <div className="info-row">
+                <span className="info-label font-semibold">Time:</span>
+                <span className="info-value">{currentTime}</span>
+              </div>
+              {data.po_number && (
+                <div className="info-row text-right">
+                  <span className="info-label font-semibold">PO No:</span>
+                  <span className="info-value ml-2">{data.po_number}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Issued To Section */}
+            <div className="section-title bg-muted p-2 border-l-4 border-primary mt-4">
+              Issued To ({data.issued_to_type === 'site' ? 'Site' : 'Employee'})
+            </div>
+            <div className="p-3 bg-gray-50 rounded">
+              <div className="font-semibold text-lg">{data.issued_to_name}</div>
+              {data.purpose && (
+                <div className="text-sm text-muted-foreground">Purpose: {data.purpose}</div>
+              )}
+            </div>
+
+            {/* Material Details Table */}
+            <div className="section-title bg-muted p-2 border-l-4 border-primary mt-4">
+              Material Details
+            </div>
+            <table className="w-full border-collapse my-4">
+              <thead>
+                <tr>
+                  <th className="border border-gray-800 p-2 bg-muted text-left">S.No</th>
+                  <th className="border border-gray-800 p-2 bg-muted text-left">Material</th>
+                  <th className="border border-gray-800 p-2 bg-muted text-center">Quantity</th>
+                  <th className="border border-gray-800 p-2 bg-muted text-left">Unit</th>
+                  <th className="border border-gray-800 p-2 bg-muted text-left">Serial Numbers</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="border border-gray-800 p-2">1</td>
+                  <td className="border border-gray-800 p-2 font-medium">{data.material_name}</td>
+                  <td className="border border-gray-800 p-2 text-center font-bold">{data.quantity}</td>
+                  <td className="border border-gray-800 p-2">{data.unit || 'pcs'}</td>
+                  <td className="border border-gray-800 p-2">
+                    {data.serial_numbers && data.serial_numbers.length > 0 ? (
+                      <span className="serial-numbers font-mono text-xs">
+                        {data.serial_numbers.join(', ')}
+                      </span>
+                    ) : '-'}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            {/* Additional Info */}
+            <div className="grid grid-cols-2 gap-4 mt-4">
+              <div>
+                <span className="font-semibold">Issued By:</span>
+                <span className="ml-2">{data.issued_by || '-'}</span>
+              </div>
+              {data.from_location && (
+                <div>
+                  <span className="font-semibold">From Location:</span>
+                  <span className="ml-2">{data.from_location}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Remarks */}
+            {data.remarks && (
+              <div className="mt-4">
+                <div className="font-semibold mb-1">Remarks:</div>
+                <div className="remarks-box bg-gray-50 p-3 border rounded italic text-sm">
+                  {data.remarks}
+                </div>
+              </div>
+            )}
+
+            {/* Signature Section */}
+            <div className="signature-section flex justify-between mt-12 pt-5">
+              <div className="signature-box text-center w-[45%]">
+                <div className="signature-line border-t border-gray-800 mt-12 pt-2">
+                  Received By
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">(Name & Signature)</div>
+              </div>
+              <div className="signature-box text-center w-[45%]">
+                <div className="signature-line border-t border-gray-800 mt-12 pt-2">
+                  Authorized By
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">(Store In-Charge)</div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="footer text-center mt-8 pt-4 border-t border-dashed border-gray-400 text-xs text-muted-foreground">
+              This is a computer-generated document. Please verify all details before acceptance.
+              <br />
+              © {new Date().getFullYear()} {companyInfo.name} - All Rights Reserved
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose}>
+            <X className="h-4 w-4 mr-2" />
+            Close
+          </Button>
+          <Button onClick={handlePrint}>
+            <Printer className="h-4 w-4 mr-2" />
+            Print Challan
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
