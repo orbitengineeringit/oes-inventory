@@ -186,8 +186,8 @@ const Sites = () => {
       <DataTable
         data={sites}
         columns={columns}
-        searchPlaceholder="Search sites..."
-        searchKeys={['name', 'location', 'client_name']}
+        searchPlaceholder="Search by site name, location, client, contact, status..."
+        searchKeys={['name', 'location', 'client_name', 'contact_person', 'contact_phone', 'status']}
         isLoading={loading}
         emptyMessage="No sites found. Add your first site!"
       />

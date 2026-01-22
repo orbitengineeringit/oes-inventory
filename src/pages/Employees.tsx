@@ -45,10 +45,17 @@ const Employees = () => {
   const fetchData = async () => {
     try {
       const [empRes, desRes] = await Promise.all([
-        supabase.from('employees').select('*').eq('is_active', true).order('name'),
+        supabase.from('employees').select('*, designations(name)').eq('is_active', true).order('name'),
         supabase.from('designations').select('*').eq('is_active', true).order('name')
       ]);
-      setEmployees(empRes.data || []);
+      
+      // Enrich employees with searchable computed fields
+      const enrichedEmployees = (empRes.data || []).map((e: any) => ({
+        ...e,
+        designation_name: e.designations?.name || ''
+      }));
+      
+      setEmployees(enrichedEmployees);
       setDesignations(desRes.data || []);
     } catch (error) {
       toast.error('Failed to fetch data');
@@ -275,8 +282,8 @@ const Employees = () => {
       <DataTable
         data={employees}
         columns={columns}
-        searchPlaceholder="Search employees..."
-        searchKeys={['name', 'email', 'mobile']}
+        searchPlaceholder="Search by name, email, mobile, designation, status..."
+        searchKeys={['name', 'email', 'mobile', 'designation_name', 'status']}
         isLoading={loading}
         emptyMessage="No employees found. Add your first employee!"
       />

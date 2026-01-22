@@ -13,9 +13,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Package, MapPin, Calendar, User, Clock } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Package } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
-import { formatDistanceToNow } from 'date-fns';
+import { RequestSearchableSelect } from '@/components/ui/request-searchable-select';
 import { notifyCreator } from '@/lib/notifications';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -136,7 +136,15 @@ const Inward = () => {
           .order('created_at', { ascending: false })
       ]);
 
-      setTransactions(txRes.data || []);
+      // Enrich transactions with searchable computed fields
+      const enrichedTransactions = (txRes.data || []).map((tx: any) => ({
+        ...tx,
+        material_name: tx.materials?.name || '',
+        vendor_name: tx.vendors?.name || '',
+        location_name: tx.store_locations?.name || ''
+      }));
+
+      setTransactions(enrichedTransactions);
       setMaterials(matRes.data || []);
       setVendors(venRes.data || []);
       setLocations(locRes.data || []);
@@ -431,53 +439,7 @@ const Inward = () => {
     }
   };
 
-  // Format request option for dropdown with full context - proper line spacing
-  const formatRequestOption = (req: EligibleRequest) => {
-    const timeAgo = formatDistanceToNow(new Date(req.created_at), { addSuffix: true });
-    const statusLabel = req.status === 'payment_completed' ? 'Inward Pending' : 'Inward Pending';
-    
-    return (
-      <div className="flex flex-col w-full py-2 space-y-1.5 min-h-[100px]" style={{ lineHeight: '1.4' }}>
-        {/* Row 1: Request Number + Type */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-mono font-bold text-primary text-sm">{req.request_number}</span>
-          <Badge variant="outline" className="text-[10px] capitalize shrink-0">{req.request_type}</Badge>
-        </div>
-        
-        {/* Row 2: Material Name */}
-        <div className="flex items-center gap-1.5 text-sm">
-          <Package className="h-3 w-3 text-muted-foreground shrink-0" />
-          <span className="font-medium truncate">{req.material_name}</span>
-          {req.model_no && <span className="text-muted-foreground text-xs">({req.model_no})</span>}
-        </div>
-        
-        {/* Row 3: Requester + Quantity */}
-        {req.requester_name && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <User className="h-3 w-3 shrink-0" />
-            <span>{req.requester_name} – {req.quantity} {req.unit || 'pcs'}</span>
-          </div>
-        )}
-        
-        {/* Row 4: Site Location */}
-        {req.site_name && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span className="truncate">{req.site_name}{req.site_location && `, ${req.site_location}`}</span>
-          </div>
-        )}
-        
-        {/* Row 5: Status + Time */}
-        <div className="flex items-center gap-2 text-xs pt-0.5">
-          <Badge variant="secondary" className="text-[10px] py-0 shrink-0">{statusLabel}</Badge>
-          <span className="flex items-center gap-1 text-muted-foreground">
-            <Clock className="h-3 w-3 shrink-0" />
-            {timeAgo}
-          </span>
-        </div>
-      </div>
-    );
-  };
+  // formatRequestOption moved to RequestSearchableSelect component
 
   const columns = [
     {
@@ -547,8 +509,8 @@ const Inward = () => {
       <DataTable
         data={transactions}
         columns={columns}
-        searchPlaceholder="Search by receiver, invoice, serial..."
-        searchKeys={['received_by', 'invoice_number', 'remarks']}
+        searchPlaceholder="Search by material, date, receiver, invoice, serial, vendor, condition..."
+        searchKeys={['material_name', 'transaction_date', 'received_by', 'invoice_number', 'po_number', 'remarks', 'vendor_name', 'location_name', 'condition', 'serial_numbers']}
         isLoading={loading}
         emptyMessage="No inward entries found"
       />
@@ -572,24 +534,14 @@ const Inward = () => {
                   <Package className="h-4 w-4" />
                   Link to Material Request (Payment Completed)
                 </Label>
-                <Select value={selectedRequestId} onValueChange={setSelectedRequestId}>
-                  <SelectTrigger className="w-full border-green-300 dark:border-green-800">
-                    <SelectValue placeholder="Select a payment-completed request..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[400px] w-[var(--radix-select-trigger-width)] overflow-hidden">
-                    {eligibleRequests.map((req) => (
-                      <SelectItem 
-                        key={req.id} 
-                        value={req.id} 
-                        className="py-0 px-2 cursor-pointer hover:bg-accent focus:bg-accent border-b border-border last:border-b-0 [&>span]:w-full"
-                      >
-                        {formatRequestOption(req)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <RequestSearchableSelect
+                  requests={eligibleRequests}
+                  value={selectedRequestId}
+                  onValueChange={setSelectedRequestId}
+                  placeholder="Search & select a payment-completed request..."
+                />
                 <p className="text-xs text-green-600 dark:text-green-500">
-                  ✓ Only showing requests where payment is completed. Selecting a request will auto-complete the workflow.
+                  ✓ Type anything to search. Selecting a request will auto-complete the workflow.
                 </p>
               </div>
             )}

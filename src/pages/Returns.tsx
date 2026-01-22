@@ -78,7 +78,15 @@ const Returns = () => {
         return true;
       });
       
-      setAssignments(filteredAssignments);
+      // Enrich assignments with searchable computed fields
+      const enrichedAssignments = filteredAssignments.map((a: any) => ({
+        ...a,
+        material_name: a.materials?.name || '',
+        employee_name: a.employees?.name || '',
+        site_name: a.sites?.name || ''
+      }));
+      
+      setAssignments(enrichedAssignments);
       setLocations(locRes.data || []);
       setPurposes(purRes.data || []);
     } catch (error) {
@@ -272,8 +280,8 @@ const Returns = () => {
       <DataTable
         data={assignments}
         columns={columns}
-        searchPlaceholder="Search assignments..."
-        searchKeys={[]}
+        searchPlaceholder="Search by material, employee, site, quantity, status..."
+        searchKeys={['material_name', 'employee_name', 'site_name', 'quantity', 'status']}
         isLoading={loading}
         emptyMessage="No pending returns (Installation items are excluded from returns)"
       />

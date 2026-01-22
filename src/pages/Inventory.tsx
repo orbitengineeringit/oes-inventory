@@ -249,8 +249,8 @@ const Inventory = () => {
       <DataTable
         data={filteredData}
         columns={columns}
-        searchPlaceholder="Search materials..."
-        searchKeys={['material_name', 'location_name']}
+        searchPlaceholder="Search by material name, category, location, quantity..."
+        searchKeys={['material_name', 'category_name', 'location_name', 'quantity', 'unit']}
         isLoading={loading}
         emptyMessage="No inventory data found"
       />
