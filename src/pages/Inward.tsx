@@ -12,12 +12,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
-import { useUserRoles } from '@/hooks/useUserRoles';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Search } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Package, MapPin, Calendar, User, Clock } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
+import { formatDistanceToNow } from 'date-fns';
+import { notifyCreator } from '@/lib/notifications';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
+
+interface EligibleRequest {
+  id: string;
+  request_number: string;
+  material_name: string;
+  model_no: string | null;
+  quantity: number;
+  unit: string | null;
+  request_type: string;
+  status: string;
+  created_at: string;
+  site_name: string | null;
+  site_location: string | null;
+  requester_name: string | null;
+  requested_by_employee_id: string | null;
+}
 
 const Inward = () => {
   const { currentEmployee } = useEmployeeSession();
@@ -28,6 +45,7 @@ const Inward = () => {
   const [materials, setMaterials] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
+  const [eligibleRequests, setEligibleRequests] = useState<EligibleRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
@@ -48,7 +66,7 @@ const Inward = () => {
   const [condition, setCondition] = useState<MaterialCondition>('new');
   const [locationId, setLocationId] = useState('');
   const [remarks, setRemarks] = useState('');
-  const [requestId, setRequestId] = useState('');
+  const [selectedRequestId, setSelectedRequestId] = useState('');
   
   // Dynamic serial numbers based on quantity
   const [serialNumbers, setSerialNumbers] = useState<string[]>(['']);
@@ -73,9 +91,22 @@ const Inward = () => {
     });
   }, [quantity]);
 
+  // Auto-fill form when request is selected
+  useEffect(() => {
+    if (selectedRequestId && eligibleRequests.length > 0) {
+      const selectedReq = eligibleRequests.find(r => r.id === selectedRequestId);
+      if (selectedReq) {
+        // Auto-fill quantity from request
+        setQuantity(String(selectedReq.quantity));
+        // Update serial numbers array
+        setSerialNumbers(Array(selectedReq.quantity).fill(''));
+      }
+    }
+  }, [selectedRequestId, eligibleRequests]);
+
   const fetchData = async () => {
     try {
-      const [txRes, matRes, venRes, locRes] = await Promise.all([
+      const [txRes, matRes, venRes, locRes, reqRes] = await Promise.all([
         supabase
           .from('material_transactions')
           .select('*, materials(name), vendors(name), store_locations:to_location_id(name)')
@@ -84,12 +115,67 @@ const Inward = () => {
           .order('created_at', { ascending: false }),
         supabase.from('materials').select('*').eq('is_active', true).order('name'),
         supabase.from('vendors').select('*').eq('is_active', true).order('name'),
-        supabase.from('store_locations').select('*').eq('is_active', true).order('name')
+        supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
+        // Fetch ONLY payment-completed requests that are pending inward
+        supabase
+          .from('material_requests')
+          .select(`
+            id,
+            request_number,
+            material_name,
+            model_no,
+            quantity,
+            unit,
+            request_type,
+            status,
+            created_at,
+            requested_by_employee_id,
+            sites(name, location)
+          `)
+          .in('status', ['payment_completed', 'inward_pending'])
+          .order('created_at', { ascending: false })
       ]);
+
       setTransactions(txRes.data || []);
       setMaterials(matRes.data || []);
       setVendors(venRes.data || []);
       setLocations(locRes.data || []);
+
+      // Process eligible requests with full context
+      if (reqRes.data) {
+        // Get employee names for requesters
+        const employeeIds = reqRes.data
+          .map(r => r.requested_by_employee_id)
+          .filter((id): id is string => !!id);
+        
+        let employeeMap = new Map<string, string>();
+        if (employeeIds.length > 0) {
+          const { data: employees } = await supabase
+            .from('employees')
+            .select('id, name')
+            .in('id', employeeIds);
+          
+          employees?.forEach(e => employeeMap.set(e.id, e.name));
+        }
+
+        const processed: EligibleRequest[] = reqRes.data.map(r => ({
+          id: r.id,
+          request_number: r.request_number,
+          material_name: r.material_name,
+          model_no: r.model_no,
+          quantity: r.quantity,
+          unit: r.unit,
+          request_type: r.request_type,
+          status: r.status,
+          created_at: r.created_at,
+          site_name: (r.sites as any)?.name || null,
+          site_location: (r.sites as any)?.location || null,
+          requester_name: r.requested_by_employee_id ? employeeMap.get(r.requested_by_employee_id) || null : null,
+          requested_by_employee_id: r.requested_by_employee_id
+        }));
+        
+        setEligibleRequests(processed);
+      }
     } catch (error) {
       toast.error('Failed to fetch data');
     } finally {
@@ -111,7 +197,7 @@ const Inward = () => {
     setLocationId('');
     setRemarks('');
     setSerialNumbers(['']);
-    setRequestId('');
+    setSelectedRequestId('');
     setDialogOpen(true);
   };
 
@@ -129,7 +215,7 @@ const Inward = () => {
     setLocationId(tx.to_location_id || '');
     setRemarks(tx.remarks || '');
     setSerialNumbers(Array(tx.quantity || 1).fill(''));
-    setRequestId('');
+    setSelectedRequestId('');
     setDialogOpen(true);
   };
 
@@ -294,16 +380,11 @@ const Inward = () => {
           });
         }
 
-        // If request ID is provided, complete the material request workflow
-        if (requestId.trim()) {
-          const reqNumber = requestId.trim().toUpperCase();
-          const { data: reqData } = await supabase
-            .from('material_requests')
-            .select('id, status')
-            .or(`request_number.eq.${reqNumber},id.eq.${reqNumber}`)
-            .single();
-
-          if (reqData) {
+        // If a request is selected from dropdown, complete the workflow
+        if (selectedRequestId) {
+          const selectedReq = eligibleRequests.find(r => r.id === selectedRequestId);
+          
+          if (selectedReq) {
             await supabase
               .from('material_requests')
               .update({
@@ -313,20 +394,28 @@ const Inward = () => {
                 inward_quantity: parseInt(quantity),
                 inward_remarks: remarks || null
               })
-              .eq('id', reqData.id);
+              .eq('id', selectedRequestId);
 
             await supabase.from('request_status_history').insert({
-              request_id: reqData.id,
-              from_status: reqData.status,
-              to_status: 'inventory_updated',
+              request_id: selectedRequestId,
+              from_status: selectedReq.status as any,
+              to_status: 'inventory_updated' as any,
               changed_by: userId,
               changed_by_name: currentEmployee?.name || 'System',
-              remarks: 'Inward completed via manual entry'
+              remarks: `Inward completed. Qty: ${quantity}. ${remarks || ''}`
             });
 
+            // Notify the creator that the request is complete
+            if (selectedReq.requested_by_employee_id) {
+              await notifyCreator(selectedReq.requested_by_employee_id, {
+                title: 'Request Completed',
+                message: `Your request ${selectedReq.request_number} for ${selectedReq.material_name} has been completed. Material has been added to inventory.`,
+                requestId: selectedRequestId,
+                type: 'success',
+              });
+            }
+
             toast.success('Material request workflow completed!');
-          } else {
-            toast.warning('Request ID not found, but inward entry was created');
           }
         }
 
@@ -340,6 +429,47 @@ const Inward = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  // Format request option for dropdown with full context
+  const formatRequestOption = (req: EligibleRequest) => {
+    const timeAgo = formatDistanceToNow(new Date(req.created_at), { addSuffix: true });
+    const statusLabel = req.status === 'payment_completed' ? 'Inward Pending' : 'Inward Pending';
+    
+    return (
+      <div className="flex flex-col gap-1 py-1">
+        <div className="flex items-center gap-2">
+          <span className="font-mono font-bold text-primary">{req.request_number}</span>
+          <Badge variant="outline" className="text-xs capitalize">{req.request_type}</Badge>
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          <Package className="h-3 w-3 text-muted-foreground" />
+          <span className="font-medium">{req.material_name}</span>
+          {req.model_no && <span className="text-muted-foreground">({req.model_no})</span>}
+        </div>
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          {req.requester_name && (
+            <span className="flex items-center gap-1">
+              <User className="h-3 w-3" />
+              {req.requester_name} – {req.quantity} {req.unit || 'pcs'}
+            </span>
+          )}
+          {req.site_name && (
+            <span className="flex items-center gap-1">
+              <MapPin className="h-3 w-3" />
+              {req.site_name}{req.site_location && `, ${req.site_location}`}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <Badge variant="secondary" className="text-[10px] py-0">{statusLabel}</Badge>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            {timeAgo}
+          </span>
+        </div>
+      </div>
+    );
   };
 
   const columns = [
@@ -428,22 +558,35 @@ const Inward = () => {
           </DialogHeader>
           
           <div className="space-y-4 py-4">
-            {/* Link to Material Request */}
-            {!editingTransaction && (
-              <div className="space-y-2 p-3 bg-muted/50 rounded-lg border border-dashed">
-                <Label htmlFor="requestId" className="flex items-center gap-2">
-                  <Search className="h-4 w-4" />
-                  Link to Material Request (Optional)
+            {/* Link to Material Request - DROPDOWN ONLY (NO manual typing) */}
+            {!editingTransaction && eligibleRequests.length > 0 && (
+              <div className="space-y-2 p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-900">
+                <Label className="flex items-center gap-2 text-green-700 dark:text-green-400">
+                  <Package className="h-4 w-4" />
+                  Link to Material Request (Payment Completed)
                 </Label>
-                <Input
-                  id="requestId"
-                  value={requestId}
-                  onChange={(e) => setRequestId(e.target.value)}
-                  placeholder="Enter Request ID (e.g., MR25-0001)"
-                  className="font-mono"
-                />
-                <p className="text-xs text-muted-foreground">
-                  If this inward is for a material request, enter the request number to complete its workflow automatically.
+                <Select value={selectedRequestId} onValueChange={setSelectedRequestId}>
+                  <SelectTrigger className="w-full border-green-300 dark:border-green-800">
+                    <SelectValue placeholder="Select a payment-completed request..." />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {eligibleRequests.map((req) => (
+                      <SelectItem key={req.id} value={req.id} className="py-2">
+                        {formatRequestOption(req)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-green-600 dark:text-green-500">
+                  ✓ Only showing requests where payment is completed. Selecting a request will auto-complete the workflow.
+                </p>
+              </div>
+            )}
+
+            {!editingTransaction && eligibleRequests.length === 0 && (
+              <div className="p-3 bg-muted/50 rounded-lg border border-dashed text-center">
+                <p className="text-sm text-muted-foreground">
+                  No payment-completed requests available for inward.
                 </p>
               </div>
             )}

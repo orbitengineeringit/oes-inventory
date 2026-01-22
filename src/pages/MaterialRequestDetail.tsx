@@ -50,6 +50,7 @@ const MaterialRequestDetail = () => {
   const [ownerRejectDialog, setOwnerRejectDialog] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState(false);
   const [inwardDialog, setInwardDialog] = useState(false);
+  const [markCompleteDialog, setMarkCompleteDialog] = useState(false);
   const [remarks, setRemarks] = useState('');
   
   const [quotationForm, setQuotationForm] = useState({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
@@ -453,6 +454,45 @@ const MaterialRequestDetail = () => {
     }
   };
 
+  // MANUAL MARK AS COMPLETED - Available to all verified users
+  const handleMarkComplete = async () => {
+    if (!isVerified || !currentEmployee) {
+      setShowPinDialog(true);
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      await supabase.from('material_requests').update({
+        status: 'inventory_updated',
+        inward_completed_at: new Date().toISOString(),
+        inward_quantity: request.quantity,
+        inward_remarks: `Manually marked as completed by ${currentEmployee.name}. ${remarks || ''}`,
+      }).eq('id', id);
+      
+      await logHistory(request.status, 'inventory_updated', `Manually marked as completed by ${currentEmployee.name}. ${remarks || ''}`);
+
+      // Notify the creator that the request is complete
+      if (request.requested_by_employee_id && request.requested_by_employee_id !== currentEmployee.id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Completed',
+          message: `Your request ${request.request_number} for ${request.material_name} has been marked as completed by ${currentEmployee.name}.`,
+          requestId: id!,
+          type: 'success',
+        });
+      }
+
+      toast.success('Request marked as completed!');
+      setMarkCompleteDialog(false);
+      setRemarks('');
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to mark complete');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <MainLayout>
@@ -769,6 +809,30 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
+          {/* MANUAL MARK AS COMPLETED - Available to all verified users when workflow is stuck */}
+          {isVerified && request.status !== 'inventory_updated' && request.status !== 'cancelled' && request.status !== 'draft' && (
+            <Card className="border-gray-400 border-dashed">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Check className="h-5 w-5 text-gray-500" />
+                  Manual Complete
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-3">
+                  If workflow is stuck or needs to be bypassed, you can manually mark this request as completed.
+                </p>
+                <Button 
+                  variant="outline" 
+                  className="w-full border-gray-400" 
+                  onClick={() => setMarkCompleteDialog(true)}
+                >
+                  <Check className="h-4 w-4 mr-2" /> Mark as Completed
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {/* HISTORY - Visible to all */}
           <Card>
             <CardHeader className="pb-3">
@@ -990,6 +1054,33 @@ const MaterialRequestDetail = () => {
             <Button variant="outline" onClick={() => setInwardDialog(false)}>Cancel</Button>
             <Button onClick={handleInwardComplete} disabled={actionLoading || !inwardForm.quantity}>
               {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Complete Inward
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mark Complete Dialog */}
+      <Dialog open={markCompleteDialog} onOpenChange={setMarkCompleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Mark as Completed</DialogTitle>
+            <DialogDescription>Manually mark this request as completed. This will close the workflow.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="p-3 bg-yellow-50 dark:bg-yellow-950/30 rounded border border-yellow-200 dark:border-yellow-900">
+              <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                ⚠️ This will bypass normal workflow steps. Use only if the workflow is stuck or needs to be manually completed.
+              </p>
+            </div>
+            <div>
+              <Label>Reason / Remarks</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Why are you marking this as complete manually?" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setMarkCompleteDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button onClick={handleMarkComplete} disabled={actionLoading}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Mark as Completed
             </Button>
           </DialogFooter>
         </DialogContent>
