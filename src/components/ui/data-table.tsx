@@ -42,15 +42,58 @@ export function DataTable<T extends Record<string, any>>({
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
+  // Enhanced multi-field search - searches ALL specified keys and nested values
   const filteredData = data.filter((item) => {
-    if (!search || searchKeys.length === 0) return true;
-    return searchKeys.some((key) => {
-      const value = item[key];
-      if (typeof value === 'string') {
-        return value.toLowerCase().includes(search.toLowerCase());
+    if (!search.trim()) return true;
+    
+    const query = search.toLowerCase().trim();
+    
+    // If searchKeys provided, use them
+    if (searchKeys.length > 0) {
+      return searchKeys.some((key) => {
+        // Support nested keys like 'materials.name'
+        const keys = key.split('.');
+        let value: any = item;
+        for (const k of keys) {
+          value = value?.[k];
+        }
+        
+        if (value === null || value === undefined) return false;
+        
+        // Handle different value types
+        if (typeof value === 'string') {
+          return value.toLowerCase().includes(query);
+        }
+        if (typeof value === 'number') {
+          return value.toString().includes(query);
+        }
+        if (Array.isArray(value)) {
+          return value.some(v => 
+            typeof v === 'string' && v.toLowerCase().includes(query)
+          );
+        }
+        return false;
+      });
+    }
+    
+    // Fallback: search all string/number values in the item
+    const searchAllValues = (obj: any): boolean => {
+      for (const value of Object.values(obj)) {
+        if (value === null || value === undefined) continue;
+        if (typeof value === 'string' && value.toLowerCase().includes(query)) {
+          return true;
+        }
+        if (typeof value === 'number' && value.toString().includes(query)) {
+          return true;
+        }
+        if (typeof value === 'object' && !Array.isArray(value)) {
+          if (searchAllValues(value)) return true;
+        }
       }
       return false;
-    });
+    };
+    
+    return searchAllValues(item);
   });
 
   const totalPages = Math.ceil(filteredData.length / pageSize);

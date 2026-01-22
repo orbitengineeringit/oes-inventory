@@ -149,7 +149,18 @@ const Outward = () => {
         supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
         supabase.from('inventory').select('*')
       ]);
-      setTransactions(txRes.data || []);
+      
+      // Enrich transactions with searchable computed fields
+      const enrichedTransactions = (txRes.data || []).map((tx: any) => ({
+        ...tx,
+        material_name: tx.materials?.name || '',
+        employee_name: tx.employees?.name || '',
+        site_name: tx.sites?.name || '',
+        purpose_name: tx.purposes?.name || '',
+        location_name: tx.store_locations?.name || ''
+      }));
+      
+      setTransactions(enrichedTransactions);
       setMaterials(matRes.data || []);
       setEmployees(empRes.data || []);
       setSites(siteRes.data || []);
@@ -478,8 +489,8 @@ const Outward = () => {
       <DataTable
         data={transactions}
         columns={columns}
-        searchPlaceholder="Search entries..."
-        searchKeys={['issued_by', 'po_number']}
+        searchPlaceholder="Search by material, employee, site, issued by, purpose, challan, date..."
+        searchKeys={['material_name', 'employee_name', 'site_name', 'issued_by', 'po_number', 'transaction_date', 'purpose_name', 'remarks', 'challan_number', 'location_name']}
         isLoading={loading}
         emptyMessage="No outward entries found"
       />

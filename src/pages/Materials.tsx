@@ -47,11 +47,19 @@ const Materials = () => {
   const fetchData = async () => {
     try {
       const [matRes, catRes, locRes] = await Promise.all([
-        supabase.from('materials').select('*').eq('is_active', true).order('name'),
+        supabase.from('materials').select('*, categories(name), store_locations(name)').eq('is_active', true).order('name'),
         supabase.from('categories').select('*').eq('is_active', true).order('name'),
         supabase.from('store_locations').select('*').eq('is_active', true).order('name')
       ]);
-      setMaterials(matRes.data || []);
+      
+      // Enrich materials with searchable computed fields
+      const enrichedMaterials = (matRes.data || []).map((m: any) => ({
+        ...m,
+        category_name: m.categories?.name || '',
+        location_name: m.store_locations?.name || ''
+      }));
+      
+      setMaterials(enrichedMaterials);
       setCategories(catRes.data || []);
       setLocations(locRes.data || []);
     } catch (error) {
@@ -227,8 +235,8 @@ const Materials = () => {
       <DataTable
         data={materials}
         columns={columns}
-        searchPlaceholder="Search materials..."
-        searchKeys={['name', 'description']}
+        searchPlaceholder="Search by name, description, category, unit, location..."
+        searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
         isLoading={loading}
         emptyMessage="No materials found. Add your first material!"
       />
