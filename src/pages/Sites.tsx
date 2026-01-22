@@ -51,13 +51,16 @@ const Sites = () => {
     }
   };
 
+  // Get today's date in YYYY-MM-DD format
+  const today = new Date().toISOString().split('T')[0];
+
   const openAddDialog = () => {
     setEditingSite(null);
     setName('');
     setLocation('');
     setClientName('');
     setStatus('active');
-    setStartDate('');
+    setStartDate(today); // Auto-fill with current date
     setContactPerson('');
     setContactPhone('');
     setDialogOpen(true);
@@ -246,12 +249,14 @@ const Sites = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date</Label>
+              <Label htmlFor="startDate">Start Date *</Label>
               <Input
                 id="startDate"
                 type="date"
                 value={startDate}
+                min={today}
                 onChange={(e) => setStartDate(e.target.value)}
+                onKeyDown={(e) => e.preventDefault()}
               />
             </div>
 

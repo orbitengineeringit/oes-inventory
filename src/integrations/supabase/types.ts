@@ -521,6 +521,7 @@ export type Database = {
       material_transactions: {
         Row: {
           cancel_reason: string | null
+          challan_number: string | null
           condition: Database["public"]["Enums"]["material_condition"] | null
           created_at: string | null
           created_by: string | null
@@ -552,6 +553,7 @@ export type Database = {
         }
         Insert: {
           cancel_reason?: string | null
+          challan_number?: string | null
           condition?: Database["public"]["Enums"]["material_condition"] | null
           created_at?: string | null
           created_by?: string | null
@@ -583,6 +585,7 @@ export type Database = {
         }
         Update: {
           cancel_reason?: string | null
+          challan_number?: string | null
           condition?: Database["public"]["Enums"]["material_condition"] | null
           created_at?: string | null
           created_by?: string | null

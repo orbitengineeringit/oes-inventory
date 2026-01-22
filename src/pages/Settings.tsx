@@ -98,23 +98,31 @@ const Settings = () => {
     }
   };
 
-  // Phone validation on blur only - allow any input during typing
+  // Phone validation - ONLY digits allowed, real-time validation
   const handlePhoneChange = (value: string) => {
-    // Allow typing any character, just store the raw value
-    setNewVendorPhone(value);
-    // Clear error while typing
-    setPhoneError('');
+    // Only allow digits - strip anything else immediately
+    const digitsOnly = value.replace(/\D/g, '');
+    
+    // Limit to 10 digits max
+    const limitedValue = digitsOnly.slice(0, 10);
+    setNewVendorPhone(limitedValue);
+    
+    // Show error if non-digits were entered
+    if (value !== digitsOnly && value.length > 0) {
+      setPhoneError('Only numbers are allowed');
+    } else if (limitedValue.length > 0 && limitedValue.length !== 10) {
+      setPhoneError(`Phone must be exactly 10 digits (${limitedValue.length}/10)`);
+    } else {
+      setPhoneError('');
+    }
   };
 
   // Validate phone on blur
   const validatePhoneOnBlur = () => {
     if (newVendorPhone.trim()) {
-      const digitsOnly = newVendorPhone.replace(/\D/g, '');
-      if (digitsOnly.length !== 10) {
+      if (newVendorPhone.length !== 10) {
         setPhoneError('Phone number must be exactly 10 digits');
-      } else if (newVendorPhone !== digitsOnly) {
-        // Auto-correct to digits only
-        setNewVendorPhone(digitsOnly);
+      } else {
         setPhoneError('');
       }
     }

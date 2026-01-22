@@ -15,8 +15,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, AlertTriangle } from 'lucide-react';
+import { Plus, Edit, Loader2, AlertTriangle, Printer } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
@@ -35,11 +36,17 @@ const Outward = () => {
   const [saving, setSaving] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
 
+  // Challan state
+  const [challanOpen, setChallanOpen] = useState(false);
+  const [challanData, setChallanData] = useState<any>(null);
+
   // Form state
   const [issueType, setIssueType] = useState<'employee' | 'site'>('employee');
   const [materialId, setMaterialId] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0]);
+  // Get today's date for validation
+  const today = new Date().toISOString().split('T')[0];
+  const [transactionDate, setTransactionDate] = useState(today);
   const [issuedBy, setIssuedBy] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [siteId, setSiteId] = useState('');
@@ -131,7 +138,7 @@ const Outward = () => {
       const [txRes, matRes, empRes, siteRes, purRes, locRes, invRes] = await Promise.all([
         supabase
           .from('material_transactions')
-          .select('*, materials(name), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
+          .select('*, materials(name, unit), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
           .in('transaction_type', ['issue_employee', 'issue_site', 'outward'])
           .eq('is_cancelled', false)
           .order('created_at', { ascending: false }),
@@ -161,7 +168,7 @@ const Outward = () => {
     setIssueType('employee');
     setMaterialId('');
     setQuantity('1');
-    setTransactionDate(new Date().toISOString().split('T')[0]);
+    setTransactionDate(today);
     setIssuedBy('');
     setEmployeeId('');
     setSiteId('');
@@ -375,7 +382,35 @@ const Outward = () => {
     return { label: 'Outward', className: 'bg-orange-500/10 text-orange-600' };
   };
 
+  const openChallan = (item: any) => {
+    setChallanData({
+      challan_number: item.challan_number || `DC-${item.id.substring(0, 8).toUpperCase()}`,
+      transaction_date: item.transaction_date,
+      material_name: item.materials?.name || 'Unknown Material',
+      quantity: item.quantity,
+      unit: item.materials?.unit || 'pcs',
+      serial_numbers: item.serial_numbers || [],
+      issued_to_name: item.employees?.name || item.sites?.name || 'Unknown',
+      issued_to_type: item.transaction_type === 'issue_site' ? 'site' : 'employee',
+      issued_by: item.issued_by || '-',
+      from_location: item.store_locations?.name,
+      purpose: item.purposes?.name,
+      po_number: item.po_number,
+      remarks: item.remarks,
+    });
+    setChallanOpen(true);
+  };
+
   const columns = [
+    {
+      key: 'challan_number',
+      header: 'Challan No.',
+      render: (item: any) => (
+        <span className="font-mono text-xs font-medium text-primary">
+          {item.challan_number || '-'}
+        </span>
+      )
+    },
     {
       key: 'transaction_date',
       header: 'Date',
@@ -401,7 +436,6 @@ const Outward = () => {
       render: (item: any) => item.employees?.name || item.sites?.name || '-'
     },
     { key: 'issued_by', header: 'Issued By', render: (item: any) => item.issued_by || '-' },
-    { key: 'po_number', header: 'PO No.', render: (item: any) => item.po_number || '-' },
     {
       key: 'purpose',
       header: 'Purpose',
@@ -411,9 +445,19 @@ const Outward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
-          <Edit className="h-4 w-4" />
-        </Button>
+        <div className="flex gap-1">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => openChallan(item)}
+            title="Print Delivery Challan"
+          >
+            <Printer className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
+            <Edit className="h-4 w-4" />
+          </Button>
+        </div>
       )
     }
   ];
@@ -495,12 +539,14 @@ const Outward = () => {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">Date *</Label>
               <Input
                 id="date"
                 type="date"
                 value={transactionDate}
+                min={today}
                 onChange={(e) => setTransactionDate(e.target.value)}
+                onKeyDown={(e) => e.preventDefault()}
               />
             </div>
 
@@ -635,7 +681,9 @@ const Outward = () => {
                     id="expectedReturn"
                     type="date"
                     value={expectedReturnDate}
+                    min={today}
                     onChange={(e) => setExpectedReturnDate(e.target.value)}
+                    onKeyDown={(e) => e.preventDefault()}
                   />
                 </div>
               )}
@@ -670,6 +718,13 @@ const Outward = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delivery Challan Modal */}
+      <DeliveryChallan
+        open={challanOpen}
+        onClose={() => setChallanOpen(false)}
+        data={challanData}
+      />
     </MainLayout>
   );
 };
