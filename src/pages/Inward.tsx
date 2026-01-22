@@ -431,40 +431,47 @@ const Inward = () => {
     }
   };
 
-  // Format request option for dropdown with full context
+  // Format request option for dropdown with full context - proper line spacing
   const formatRequestOption = (req: EligibleRequest) => {
     const timeAgo = formatDistanceToNow(new Date(req.created_at), { addSuffix: true });
     const statusLabel = req.status === 'payment_completed' ? 'Inward Pending' : 'Inward Pending';
     
     return (
-      <div className="flex flex-col gap-1 py-1">
-        <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-primary">{req.request_number}</span>
-          <Badge variant="outline" className="text-xs capitalize">{req.request_type}</Badge>
+      <div className="flex flex-col w-full py-2 space-y-1.5 min-h-[100px]" style={{ lineHeight: '1.4' }}>
+        {/* Row 1: Request Number + Type */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono font-bold text-primary text-sm">{req.request_number}</span>
+          <Badge variant="outline" className="text-[10px] capitalize shrink-0">{req.request_type}</Badge>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Package className="h-3 w-3 text-muted-foreground" />
-          <span className="font-medium">{req.material_name}</span>
-          {req.model_no && <span className="text-muted-foreground">({req.model_no})</span>}
+        
+        {/* Row 2: Material Name */}
+        <div className="flex items-center gap-1.5 text-sm">
+          <Package className="h-3 w-3 text-muted-foreground shrink-0" />
+          <span className="font-medium truncate">{req.material_name}</span>
+          {req.model_no && <span className="text-muted-foreground text-xs">({req.model_no})</span>}
         </div>
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          {req.requester_name && (
-            <span className="flex items-center gap-1">
-              <User className="h-3 w-3" />
-              {req.requester_name} – {req.quantity} {req.unit || 'pcs'}
-            </span>
-          )}
-          {req.site_name && (
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3" />
-              {req.site_name}{req.site_location && `, ${req.site_location}`}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Badge variant="secondary" className="text-[10px] py-0">{statusLabel}</Badge>
+        
+        {/* Row 3: Requester + Quantity */}
+        {req.requester_name && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <User className="h-3 w-3 shrink-0" />
+            <span>{req.requester_name} – {req.quantity} {req.unit || 'pcs'}</span>
+          </div>
+        )}
+        
+        {/* Row 4: Site Location */}
+        {req.site_name && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3 shrink-0" />
+            <span className="truncate">{req.site_name}{req.site_location && `, ${req.site_location}`}</span>
+          </div>
+        )}
+        
+        {/* Row 5: Status + Time */}
+        <div className="flex items-center gap-2 text-xs pt-0.5">
+          <Badge variant="secondary" className="text-[10px] py-0 shrink-0">{statusLabel}</Badge>
           <span className="flex items-center gap-1 text-muted-foreground">
-            <Clock className="h-3 w-3" />
+            <Clock className="h-3 w-3 shrink-0" />
             {timeAgo}
           </span>
         </div>
@@ -569,9 +576,13 @@ const Inward = () => {
                   <SelectTrigger className="w-full border-green-300 dark:border-green-800">
                     <SelectValue placeholder="Select a payment-completed request..." />
                   </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
+                  <SelectContent className="max-h-[400px] w-[var(--radix-select-trigger-width)] overflow-hidden">
                     {eligibleRequests.map((req) => (
-                      <SelectItem key={req.id} value={req.id} className="py-2">
+                      <SelectItem 
+                        key={req.id} 
+                        value={req.id} 
+                        className="py-0 px-2 cursor-pointer hover:bg-accent focus:bg-accent border-b border-border last:border-b-0 [&>span]:w-full"
+                      >
                         {formatRequestOption(req)}
                       </SelectItem>
                     ))}
