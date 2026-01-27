@@ -14,19 +14,25 @@ import { supabase } from '@/integrations/supabase/client';
 import orbitLogo from '@/assets/orbit-logo.png';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.string().trim().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters')
 });
 
 const signupSchema = z.object({
-  fullName: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
+  fullName: z.string().trim().min(2, 'Name must be at least 2 characters'),
+  email: z.string().trim().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string()
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
 });
+
+type EmailAllowedResult =
+  | { ok: true; allowed: boolean }
+  | { ok: false; message: string };
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -59,26 +65,40 @@ const Auth = () => {
   }, [user, navigate]);
 
   // Check if email is in allowed list
-  const checkEmailAllowed = async (email: string): Promise<boolean> => {
+  const checkEmailAllowed = async (email: string): Promise<EmailAllowedResult> => {
+    const normalized = normalizeEmail(email);
+    if (!normalized) return { ok: false, message: 'Please enter your email address.' };
+
     try {
-      const { data, error } = await supabase.rpc('is_email_allowed', { _email: email });
+      const { data, error } = await supabase.rpc('is_email_allowed', { _email: normalized });
+
       if (error) {
-        console.error('Error checking email:', error);
-        return false;
+        // Fail closed, but don't mislead with an "unauthorized" message.
+        console.error('Authorization check failed:', error);
+        return {
+          ok: false,
+          message: 'Unable to verify authorization right now. Please refresh and try again.',
+        };
       }
-      return data === true;
+
+      return { ok: true, allowed: data === true };
     } catch (err) {
-      console.error('Error checking email:', err);
-      return false;
+      console.error('Authorization check network error:', err);
+      return {
+        ok: false,
+        message: 'Network error while verifying authorization. Please refresh and try again.',
+      };
     }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+
+    const email = normalizeEmail(loginEmail);
     
     try {
-      loginSchema.parse({ email: loginEmail, password: loginPassword });
+      loginSchema.parse({ email, password: loginPassword });
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors: Record<string, string> = {};
@@ -95,19 +115,34 @@ const Auth = () => {
     setIsLoading(true);
     
     // Check if email is allowed
-    const isAllowed = await checkEmailAllowed(loginEmail);
-    if (!isAllowed) {
+    const allowedResult = await checkEmailAllowed(email);
+    if (!allowedResult.ok) {
+      setIsLoading(false);
+      toast.error(
+        'message' in allowedResult
+          ? allowedResult.message
+          : 'Unable to verify authorization right now. Please refresh and try again.'
+      );
+      return;
+    }
+
+    if (!allowedResult.allowed) {
       setIsLoading(false);
       toast.error('This email is not authorized. Please contact admin.');
       return;
     }
 
-    const { error } = await signIn(loginEmail, loginPassword);
+    const { error } = await signIn(email, loginPassword);
     setIsLoading(false);
 
     if (error) {
       if (error.message.includes('Invalid login credentials')) {
         toast.error('Invalid email or password');
+      } else if (
+        error.message.toLowerCase().includes('failed to fetch') ||
+        error.message.toLowerCase().includes('network')
+      ) {
+        toast.error('Network error. Please refresh and try again.');
       } else {
         toast.error(error.message);
       }
@@ -121,10 +156,13 @@ const Auth = () => {
     e.preventDefault();
     setErrors({});
 
+    const email = normalizeEmail(signupEmail);
+    const fullName = signupName.trim();
+
     try {
       signupSchema.parse({
-        fullName: signupName,
-        email: signupEmail,
+        fullName,
+        email,
         password: signupPassword,
         confirmPassword: signupConfirmPassword
       });
@@ -144,19 +182,39 @@ const Auth = () => {
     setIsLoading(true);
     
     // Check if email is allowed before signup
-    const isAllowed = await checkEmailAllowed(signupEmail);
-    if (!isAllowed) {
+    const allowedResult = await checkEmailAllowed(email);
+    if (!allowedResult.ok) {
+      setIsLoading(false);
+      toast.error(
+        'message' in allowedResult
+          ? allowedResult.message
+          : 'Unable to verify authorization right now. Please refresh and try again.'
+      );
+      return;
+    }
+
+    if (!allowedResult.allowed) {
       setIsLoading(false);
       toast.error('This email is not authorized. Please contact admin.');
       return;
     }
 
-    const { error } = await signUp(signupEmail, signupPassword, signupName);
+    const { error } = await signUp(email, signupPassword, fullName);
     setIsLoading(false);
 
     if (error) {
       if (error.message.includes('User already registered')) {
         toast.error('This email is already registered. Please login instead.');
+      } else if (
+        error.message.toLowerCase().includes('database error') ||
+        error.message.toLowerCase().includes('unexpected_failure')
+      ) {
+        toast.error('Signup is temporarily unavailable due to a server issue. Please try again in 1–2 minutes.');
+      } else if (
+        error.message.toLowerCase().includes('failed to fetch') ||
+        error.message.toLowerCase().includes('network')
+      ) {
+        toast.error('Network error. Please refresh and try again.');
       } else {
         toast.error(error.message);
       }
