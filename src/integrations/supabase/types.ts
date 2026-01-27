@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      allowed_emails: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          email: string
+          id: string
+          notes: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          email: string
+          id?: string
+          notes?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          email?: string
+          id?: string
+          notes?: string | null
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string | null
@@ -1069,6 +1093,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_email_allowed: { Args: { _email: string }; Returns: boolean }
       is_first_user: { Args: never; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
       notify_managers: {

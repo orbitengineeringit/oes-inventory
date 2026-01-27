@@ -8,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Package, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
+import orbitLogo from '@/assets/orbit-logo.png';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -57,6 +58,21 @@ const Auth = () => {
     }
   }, [user, navigate]);
 
+  // Check if email is in allowed list
+  const checkEmailAllowed = async (email: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.rpc('is_email_allowed', { _email: email });
+      if (error) {
+        console.error('Error checking email:', error);
+        return false;
+      }
+      return data === true;
+    } catch (err) {
+      console.error('Error checking email:', err);
+      return false;
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
@@ -77,6 +93,15 @@ const Auth = () => {
     }
 
     setIsLoading(true);
+    
+    // Check if email is allowed
+    const isAllowed = await checkEmailAllowed(loginEmail);
+    if (!isAllowed) {
+      setIsLoading(false);
+      toast.error('आपकी email इस system में authorized नहीं है। कृपया admin से संपर्क करें।');
+      return;
+    }
+
     const { error } = await signIn(loginEmail, loginPassword);
     setIsLoading(false);
 
@@ -117,6 +142,15 @@ const Auth = () => {
     }
 
     setIsLoading(true);
+    
+    // Check if email is allowed before signup
+    const isAllowed = await checkEmailAllowed(signupEmail);
+    if (!isAllowed) {
+      setIsLoading(false);
+      toast.error('आपकी email इस system में authorized नहीं है। कृपया admin से संपर्क करें।');
+      return;
+    }
+
     const { error } = await signUp(signupEmail, signupPassword, signupName);
     setIsLoading(false);
 
@@ -174,13 +208,13 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 p-4">
       <Card className="w-full max-w-md shadow-2xl border-border/50">
         <CardHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
-            <Package className="h-8 w-8 text-primary" />
+          <div className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center">
+            <img src={orbitLogo} alt="Orbit Engineering Solutions" className="w-full h-full object-contain" />
           </div>
           <div>
-            <CardTitle className="text-2xl font-bold">Inventory Management</CardTitle>
+            <CardTitle className="text-xl font-bold">Orbit Engineering Solutions</CardTitle>
             <CardDescription className="mt-2">
-              Material & Stock Management System
+              Inventory & Material Management System
             </CardDescription>
           </div>
         </CardHeader>
@@ -356,6 +390,11 @@ const Auth = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Footer */}
+      <div className="fixed bottom-0 left-0 right-0 text-center py-3 text-sm text-muted-foreground bg-background/80 backdrop-blur-sm">
+        <p>© {new Date().getFullYear()} Orbit Engineering Solutions. All rights reserved.</p>
+      </div>
     </div>
   );
 };
