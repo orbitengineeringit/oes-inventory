@@ -98,7 +98,7 @@ const Auth = () => {
     const isAllowed = await checkEmailAllowed(loginEmail);
     if (!isAllowed) {
       setIsLoading(false);
-      toast.error('आपकी email इस system में authorized नहीं है। कृपया admin से संपर्क करें।');
+      toast.error('This email is not authorized. Please contact admin.');
       return;
     }
 
@@ -147,7 +147,7 @@ const Auth = () => {
     const isAllowed = await checkEmailAllowed(signupEmail);
     if (!isAllowed) {
       setIsLoading(false);
-      toast.error('आपकी email इस system में authorized नहीं है। कृपया admin से संपर्क करें।');
+      toast.error('This email is not authorized. Please contact admin.');
       return;
     }
 
