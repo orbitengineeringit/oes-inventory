@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import orbitLogo from '@/assets/orbit-logo.png';
 
 const menuItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -49,23 +50,26 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
 
   return (
     <div className="flex flex-col h-full bg-card border-r border-border">
-      {/* Header */}
+      {/* Header with Logo and Company Name */}
       <div className={cn(
-        "flex items-center h-16 px-4 border-b border-border",
+        "flex items-center h-16 px-3 border-b border-border",
         collapsed ? "justify-center" : "justify-between"
       )}>
         {!collapsed && (
-          <div className="flex items-center gap-2">
-            <Package className="h-6 w-6 text-primary" />
-            <span className="font-bold text-lg">Inventory</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={orbitLogo} alt="Orbit Logo" className="h-10 w-10 object-contain flex-shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold text-sm leading-tight block truncate">Orbit Engineering</span>
+              <span className="text-xs text-muted-foreground">Solutions</span>
+            </div>
           </div>
         )}
-        {collapsed && <Package className="h-6 w-6 text-primary" />}
+        {collapsed && <img src={orbitLogo} alt="Orbit Logo" className="h-8 w-8 object-contain" />}
         {onCollapse && (
           <Button
             variant="ghost"
             size="icon"
-            className="hidden md:flex"
+            className="hidden md:flex flex-shrink-0"
             onClick={onCollapse}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
