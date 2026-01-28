@@ -232,9 +232,18 @@ const Employees = () => {
     const variants: Record<string, string> = {
       office: 'bg-green-500/10 text-green-600 border-green-500/20',
       site: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-      left: 'bg-gray-500/10 text-gray-600 border-gray-500/20'
+      office_site: 'bg-purple-500/10 text-purple-600 border-purple-500/20'
     };
     return variants[s || 'office'] || '';
+  };
+
+  const getStatusLabel = (s: string | null) => {
+    const labels: Record<string, string> = {
+      office: 'Office',
+      site: 'Site',
+      office_site: 'Office + Site'
+    };
+    return labels[s || 'office'] || s;
   };
 
   const columns = [
@@ -251,7 +260,7 @@ const Employees = () => {
       header: 'Status',
       render: (item: Employee) => (
         <Badge variant="outline" className={getStatusBadge(item.status)}>
-          {item.status?.charAt(0).toUpperCase() + item.status?.slice(1) || 'Office'}
+          {getStatusLabel(item.status)}
         </Badge>
       )
     },
@@ -374,7 +383,7 @@ const Employees = () => {
                 <SelectContent>
                   <SelectItem value="office">Office</SelectItem>
                   <SelectItem value="site">Site</SelectItem>
-                  <SelectItem value="left">Left</SelectItem>
+                  <SelectItem value="office_site">Office + Site</SelectItem>
                 </SelectContent>
               </Select>
             </div>
