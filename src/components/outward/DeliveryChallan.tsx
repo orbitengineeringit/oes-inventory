@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Printer, X } from 'lucide-react';
 import { format } from 'date-fns';
-import orbitLogo from '@/assets/orbit-logo.jpeg';
+import orbitLogo from '@/assets/orbit-logo.png';
 
 interface ChallanData {
   challan_number: string;
