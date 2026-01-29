@@ -21,7 +21,7 @@ interface Props {
   size?: 'sm' | 'default';
 }
 
-const statusConfig: Record<RequestStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string }> = {
+const statusConfig: Record<string, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string }> = {
   submitted: { label: 'Submitted', variant: 'outline', className: 'bg-blue-500/10 text-blue-600 border-blue-300' },
   manager_approved: { label: 'Manager Approved', variant: 'outline', className: 'bg-green-500/10 text-green-600 border-green-300' },
   manager_rejected: { label: 'Manager Rejected', variant: 'destructive' },
@@ -36,10 +36,16 @@ const statusConfig: Record<RequestStatus, { label: string; variant: 'default' | 
   inward_completed: { label: 'Inward Completed', variant: 'outline', className: 'bg-cyan-500/10 text-cyan-600 border-cyan-300' },
   inventory_updated: { label: 'Completed', variant: 'default', className: 'bg-green-600 text-white' },
   cancelled: { label: 'Cancelled', variant: 'destructive' },
+  approved: { label: 'Approved', variant: 'outline', className: 'bg-green-500/10 text-green-600 border-green-300' },
 };
 
 export const RequestStatusBadge = ({ status, size = 'default' }: Props) => {
-  const config = statusConfig[status] || { label: status, variant: 'secondary' as const };
+  // Normalize status - handle snake_case and other variations
+  const normalizedStatus = status?.toLowerCase?.() || status;
+  const config = statusConfig[normalizedStatus] || { 
+    label: status ? status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Unknown', 
+    variant: 'secondary' as const 
+  };
   
   return (
     <Badge 

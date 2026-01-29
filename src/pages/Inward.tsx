@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { Plus, Edit, Loader2, UserPlus, Package } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 import { RequestSearchableSelect } from '@/components/ui/request-searchable-select';
+import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
 import { notifyCreator } from '@/lib/notifications';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
@@ -75,6 +76,11 @@ const Inward = () => {
   const [newVendorName, setNewVendorName] = useState('');
   const [newVendorPhone, setNewVendorPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  
+  // Filters
+  const [vendorFilter, setVendorFilter] = useState('all');
+  const [conditionFilter, setConditionFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState('all');
 
   useEffect(() => {
     fetchData();
@@ -506,8 +512,51 @@ const Inward = () => {
         }
       />
 
+      {/* Filters */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+        <Select value={vendorFilter} onValueChange={setVendorFilter}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="All Vendors" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Vendors</SelectItem>
+            {vendors.map((v) => (
+              <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={conditionFilter} onValueChange={setConditionFilter}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="All Conditions" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Conditions</SelectItem>
+            <SelectItem value="new">New</SelectItem>
+            <SelectItem value="good">Good</SelectItem>
+            <SelectItem value="used">Used</SelectItem>
+            <SelectItem value="damaged">Damaged</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={locationFilter} onValueChange={setLocationFilter}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="All Locations" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Locations</SelectItem>
+            {locations.map((l) => (
+              <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <DataTable
-        data={transactions}
+        data={transactions.filter(tx => {
+          if (vendorFilter !== 'all' && tx.vendor_id !== vendorFilter) return false;
+          if (conditionFilter !== 'all' && tx.condition !== conditionFilter) return false;
+          if (locationFilter !== 'all' && tx.to_location_id !== locationFilter) return false;
+          return true;
+        })}
         columns={columns}
         searchPlaceholder="Search by material, date, receiver, invoice, serial, vendor, condition..."
         searchKeys={['material_name', 'transaction_date', 'received_by', 'invoice_number', 'po_number', 'remarks', 'vendor_name', 'location_name', 'condition', 'serial_numbers']}
@@ -557,16 +606,17 @@ const Inward = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="material">Material *</Label>
-                <Select value={materialId} onValueChange={setMaterialId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select material" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {materials.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableMaterialSelect
+                  materials={materials.map(m => ({
+                    id: m.id,
+                    name: m.name,
+                    unit: m.unit || 'pcs',
+                    category_name: (m as any).categories?.name
+                  }))}
+                  value={materialId}
+                  onChange={setMaterialId}
+                  placeholder="Search & select material"
+                />
               </div>
 
               <div className="space-y-2">

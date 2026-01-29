@@ -18,14 +18,23 @@ type Material = Database['public']['Tables']['materials']['Row'];
 type Category = Database['public']['Tables']['categories']['Row'];
 type StoreLocation = Database['public']['Tables']['store_locations']['Row'];
 
+interface EnrichedMaterial extends Material {
+  category_name: string;
+  location_name: string;
+}
+
 const Materials = () => {
-  const [materials, setMaterials] = useState<Material[]>([]);
+  const [materials, setMaterials] = useState<EnrichedMaterial[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [locations, setLocations] = useState<StoreLocation[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
+  
+  // Filters
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState('all');
 
   // Form state - simplified
   const [name, setName] = useState('');
@@ -219,6 +228,13 @@ const Materials = () => {
     }
   ];
 
+  // Apply filters
+  const filteredMaterials = materials.filter(m => {
+    if (categoryFilter !== 'all' && m.category_id !== categoryFilter) return false;
+    if (locationFilter !== 'all' && m.store_location_id !== locationFilter) return false;
+    return true;
+  });
+
   return (
     <MainLayout>
       <PageHeader
@@ -232,8 +248,34 @@ const Materials = () => {
         }
       />
 
+      {/* Filters */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 mb-4">
+        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="All Categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            {categories.map((c) => (
+              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={locationFilter} onValueChange={setLocationFilter}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="All Locations" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Locations</SelectItem>
+            {locations.map((l) => (
+              <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <DataTable
-        data={materials}
+        data={filteredMaterials}
         columns={columns}
         searchPlaceholder="Search by name, description, category, unit, location..."
         searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
