@@ -7,13 +7,14 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2, Filter } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { formatDistanceToNow, format } from 'date-fns';
 
@@ -48,11 +49,17 @@ const MaterialRequests = () => {
   const [activeTab, setActiveTab] = useState('all');
   const [showPinDialog, setShowPinDialog] = useState(false);
   const [employees, setEmployees] = useState<Map<string, string>>(new Map());
+  const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
   
   // Search and pagination state
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  // Advanced filters
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [requestTypeFilter, setRequestTypeFilter] = useState('all');
+  const [siteFilter, setSiteFilter] = useState('all');
 
   // Get current employee designation
   const currentDesignation = currentEmployee?.designation_name || '';
@@ -64,6 +71,7 @@ const MaterialRequests = () => {
   useEffect(() => {
     fetchRequests();
     fetchEmployees();
+    fetchSites();
   }, []);
 
   const fetchRequests = async () => {
@@ -97,6 +105,20 @@ const MaterialRequests = () => {
       setEmployees(empMap);
     } catch (error) {
       console.error('Error fetching employees:', error);
+    }
+  };
+
+  const fetchSites = async () => {
+    try {
+      const { data } = await supabase
+        .from('sites')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('name');
+      
+      setSites(data || []);
+    } catch (error) {
+      console.error('Error fetching sites:', error);
     }
   };
 
@@ -146,6 +168,17 @@ const MaterialRequests = () => {
             return false;
           });
       }
+    }
+    
+    // Apply advanced filters
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(r => r.status === statusFilter);
+    }
+    if (requestTypeFilter !== 'all') {
+      filtered = filtered.filter(r => (r.request_type || 'purchase') === requestTypeFilter);
+    }
+    if (siteFilter !== 'all') {
+      filtered = filtered.filter(r => r.site_id === siteFilter);
     }
     
     // Apply search filter across ALL columns
@@ -294,19 +327,65 @@ const MaterialRequests = () => {
         </TabsList>
       </Tabs>
 
-      {/* Global Search */}
+      {/* Search and Filters */}
       <div className="space-y-4">
-        <div className="relative w-full sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by request #, material, requester, quantity, project, site, status, date..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            className="pl-9"
-          />
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1 sm:max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by request #, material, requester, project, status..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              className="pl-9"
+            />
+          </div>
+        </div>
+        
+        {/* Advanced Filters */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="submitted">Submitted</SelectItem>
+              <SelectItem value="manager_approved">Manager Approved</SelectItem>
+              <SelectItem value="quotation_pending">Quotation Pending</SelectItem>
+              <SelectItem value="quotation_added">Quotation Added</SelectItem>
+              <SelectItem value="owner_approved">Owner Approved</SelectItem>
+              <SelectItem value="payment_pending">Payment Pending</SelectItem>
+              <SelectItem value="payment_completed">Payment Completed</SelectItem>
+              <SelectItem value="inward_pending">Inward Pending</SelectItem>
+              <SelectItem value="inventory_updated">Completed</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={requestTypeFilter} onValueChange={(v) => { setRequestTypeFilter(v); setPage(1); }}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="purchase">Purchase</SelectItem>
+              <SelectItem value="other">Other</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={siteFilter} onValueChange={(v) => { setSiteFilter(v); setPage(1); }}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="All Sites" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Sites</SelectItem>
+              {sites.map((site) => (
+                <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Table with horizontal scroll on mobile */}

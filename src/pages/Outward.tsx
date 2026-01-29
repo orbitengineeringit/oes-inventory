@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { Plus, Edit, Loader2, AlertTriangle, Printer } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
+import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
@@ -517,16 +518,17 @@ const Outward = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="material">Material *</Label>
-                <Select value={materialId} onValueChange={setMaterialId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select material" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {materials.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableMaterialSelect
+                  materials={materials.map(m => ({
+                    id: m.id,
+                    name: m.name,
+                    unit: m.unit || 'pcs',
+                    category_name: (m as any).categories?.name
+                  }))}
+                  value={materialId}
+                  onChange={setMaterialId}
+                  placeholder="Search & select material"
+                />
               </div>
 
               <div className="space-y-2">
