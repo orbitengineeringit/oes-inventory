@@ -1,19 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Search, Loader2, Clock, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Edit } from 'lucide-react';
+import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
 const History = () => {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('all');
 
   useEffect(() => {
     fetchHistory();
@@ -66,19 +67,85 @@ const History = () => {
     return variants[type] || { label: type, className: '' };
   };
 
-  const filteredHistory = history.filter((item) => {
-    const matchesSearch =
-      !search ||
-      item.material_name?.toLowerCase().includes(search.toLowerCase()) ||
-      item.performed_by?.toLowerCase().includes(search.toLowerCase()) ||
-      item.employee_name?.toLowerCase().includes(search.toLowerCase()) ||
-      item.site_name?.toLowerCase().includes(search.toLowerCase()) ||
-      item.vendor_name?.toLowerCase().includes(search.toLowerCase());
+  // Get unique materials from history for filter
+  const uniqueMaterials = useMemo(() => {
+    const materialSet = new Set<string>();
+    history.forEach(h => {
+      if (h.material_name) materialSet.add(h.material_name);
+    });
+    return Array.from(materialSet).sort();
+  }, [history]);
 
-    const matchesAction = actionFilter === 'all' || item.action_type === actionFilter;
+  // Date filter helper
+  const getDateFilterRange = (filter: string) => {
+    const now = new Date();
+    switch (filter) {
+      case 'today':
+        return { start: new Date(now.setHours(0, 0, 0, 0)) };
+      case 'week':
+        const weekStart = new Date(now);
+        weekStart.setDate(weekStart.getDate() - 7);
+        return { start: weekStart };
+      case 'month':
+        const monthStart = new Date(now);
+        monthStart.setMonth(monthStart.getMonth() - 1);
+        return { start: monthStart };
+      default:
+        return null;
+    }
+  };
 
-    return matchesSearch && matchesAction;
-  });
+  const filteredHistory = useMemo(() => {
+    return history.filter((item) => {
+      const matchesSearch =
+        !search ||
+        item.material_name?.toLowerCase().includes(search.toLowerCase()) ||
+        item.performed_by?.toLowerCase().includes(search.toLowerCase()) ||
+        item.employee_name?.toLowerCase().includes(search.toLowerCase()) ||
+        item.site_name?.toLowerCase().includes(search.toLowerCase()) ||
+        item.vendor_name?.toLowerCase().includes(search.toLowerCase()) ||
+        item.invoice_number?.toLowerCase().includes(search.toLowerCase()) ||
+        item.remarks?.toLowerCase().includes(search.toLowerCase());
+
+      const matchesAction = actionFilter === 'all' || item.action_type === actionFilter;
+
+      const dateRange = getDateFilterRange(dateFilter);
+      const matchesDate = !dateRange || new Date(item.created_at) >= dateRange.start;
+
+      return matchesSearch && matchesAction && matchesDate;
+    });
+  }, [history, search, actionFilter, dateFilter]);
+
+  // Advanced filter configuration
+  const filterConfig = [
+    {
+      key: 'action',
+      label: 'All Actions',
+      value: actionFilter,
+      onChange: setActionFilter,
+      options: [
+        { value: 'all', label: 'All Actions' },
+        { value: 'inward', label: 'Inward' },
+        { value: 'issue_employee', label: 'Issue (Employee)' },
+        { value: 'issue_site', label: 'Issue (Site)' },
+        { value: 'return', label: 'Return' },
+        { value: 'edit', label: 'Edited' },
+        { value: 'transfer', label: 'Transfer' },
+      ]
+    },
+    {
+      key: 'date',
+      label: 'All Time',
+      value: dateFilter,
+      onChange: setDateFilter,
+      options: [
+        { value: 'all', label: 'All Time' },
+        { value: 'today', label: 'Today' },
+        { value: 'week', label: 'Last 7 Days' },
+        { value: 'month', label: 'Last 30 Days' },
+      ]
+    }
+  ];
 
   if (loading) {
     return (
@@ -97,31 +164,20 @@ const History = () => {
         description="Complete audit trail of all material transactions"
       />
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <div className="relative flex-1 max-w-sm">
+      {/* Advanced Filters */}
+      <AdvancedFilters filters={filterConfig} />
+
+      {/* Search */}
+      <div className="mb-6">
+        <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by material, person, employee, site..."
+            placeholder="Search by material, person, employee, site, invoice..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
-        <Select value={actionFilter} onValueChange={setActionFilter}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Filter by action" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Actions</SelectItem>
-            <SelectItem value="inward">Inward</SelectItem>
-            <SelectItem value="issue_employee">Issue (Employee)</SelectItem>
-            <SelectItem value="issue_site">Issue (Site)</SelectItem>
-            <SelectItem value="return">Return</SelectItem>
-            <SelectItem value="edit">Edited</SelectItem>
-            <SelectItem value="transfer">Transfer</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
       {/* History Timeline */}

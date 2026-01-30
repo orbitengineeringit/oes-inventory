@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { RotateCcw, Loader2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
+import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
 
@@ -28,10 +29,15 @@ const Returns = () => {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [purposes, setPurposes] = useState<any[]>([]);
+  const [materials, setMaterials] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<any | null>(null);
+
+  // Advanced filter state
+  const [assigneeTypeFilter, setAssigneeTypeFilter] = useState('all');
+  const [materialFilter, setMaterialFilter] = useState('all');
 
   // Form state
   const [returnQuantity, setReturnQuantity] = useState('');
@@ -50,7 +56,7 @@ const Returns = () => {
 
   const fetchData = async () => {
     try {
-      const [assignRes, locRes, purRes] = await Promise.all([
+      const [assignRes, locRes, purRes, matRes] = await Promise.all([
         supabase
           .from('material_assignments')
           .select('*, materials(name), employees(name), sites(name), material_transactions(purpose_id, purposes(name))')
@@ -58,7 +64,8 @@ const Returns = () => {
           .eq('status', 'assigned')
           .order('assigned_date', { ascending: false }),
         supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
-        supabase.from('purposes').select('*').eq('is_active', true).order('name')
+        supabase.from('purposes').select('*').eq('is_active', true).order('name'),
+        supabase.from('materials').select('id, name').eq('is_active', true).order('name')
       ]);
       
       // Filter out installation items - only show items that were issued for allowed purposes
@@ -89,6 +96,7 @@ const Returns = () => {
       setAssignments(enrichedAssignments);
       setLocations(locRes.data || []);
       setPurposes(purRes.data || []);
+      setMaterials(matRes.data || []);
     } catch (error) {
       toast.error('Failed to fetch data');
     } finally {
@@ -270,6 +278,42 @@ const Returns = () => {
     }
   ];
 
+  // Advanced filter configuration
+  const filterConfig = useMemo(() => [
+    {
+      key: 'assigneeType',
+      label: 'All Assignees',
+      value: assigneeTypeFilter,
+      onChange: setAssigneeTypeFilter,
+      options: [
+        { value: 'all', label: 'All Assignees' },
+        { value: 'employee', label: 'Employees Only' },
+        { value: 'site', label: 'Sites Only' },
+      ]
+    },
+    {
+      key: 'material',
+      label: 'All Materials',
+      value: materialFilter,
+      onChange: setMaterialFilter,
+      options: [
+        { value: 'all', label: 'All Materials' },
+        ...materials.map(m => ({ value: m.id, label: m.name }))
+      ]
+    }
+  ], [materials, assigneeTypeFilter, materialFilter]);
+
+  // Filter assignments based on advanced filters
+  const filteredAssignments = useMemo(() => {
+    return assignments.filter(a => {
+      const matchesAssigneeType = assigneeTypeFilter === 'all' || 
+        (assigneeTypeFilter === 'employee' && a.assigned_to_employee_id) ||
+        (assigneeTypeFilter === 'site' && a.assigned_to_site_id);
+      const matchesMaterial = materialFilter === 'all' || a.material_id === materialFilter;
+      return matchesAssigneeType && matchesMaterial;
+    });
+  }, [assignments, assigneeTypeFilter, materialFilter]);
+
   return (
     <MainLayout>
       <PageHeader
@@ -277,8 +321,10 @@ const Returns = () => {
         description="Process material returns from employees and sites (Installation items excluded)"
       />
 
+      <AdvancedFilters filters={filterConfig} />
+
       <DataTable
-        data={assignments}
+        data={filteredAssignments}
         columns={columns}
         searchPlaceholder="Search by material, employee, site, quantity, status..."
         searchKeys={['material_name', 'employee_name', 'site_name', 'quantity', 'status']}

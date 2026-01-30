@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
@@ -19,6 +19,7 @@ import { Plus, Edit, Loader2, AlertTriangle, Printer } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
 import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
+import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
@@ -33,6 +34,11 @@ const Outward = () => {
   const [locations, setLocations] = useState<any[]>([]);
   const [inventory, setInventory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Advanced filter state
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [purposeFilter, setPurposeFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
@@ -474,6 +480,51 @@ const Outward = () => {
     }
   ];
 
+  // Advanced filter configuration
+  const filterConfig = useMemo(() => [
+    {
+      key: 'type',
+      label: 'All Types',
+      value: typeFilter,
+      onChange: setTypeFilter,
+      options: [
+        { value: 'all', label: 'All Types' },
+        { value: 'issue_employee', label: 'To Employee' },
+        { value: 'issue_site', label: 'To Site' },
+      ]
+    },
+    {
+      key: 'purpose',
+      label: 'All Purposes',
+      value: purposeFilter,
+      onChange: setPurposeFilter,
+      options: [
+        { value: 'all', label: 'All Purposes' },
+        ...purposes.map(p => ({ value: p.id, label: p.name }))
+      ]
+    },
+    {
+      key: 'location',
+      label: 'All Locations',
+      value: locationFilter,
+      onChange: setLocationFilter,
+      options: [
+        { value: 'all', label: 'All Locations' },
+        ...locations.map(l => ({ value: l.id, label: l.name }))
+      ]
+    }
+  ], [purposes, locations, typeFilter, purposeFilter, locationFilter]);
+
+  // Filter transactions based on advanced filters
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter(tx => {
+      const matchesType = typeFilter === 'all' || tx.transaction_type === typeFilter;
+      const matchesPurpose = purposeFilter === 'all' || tx.purpose_id === purposeFilter;
+      const matchesLocation = locationFilter === 'all' || tx.from_location_id === locationFilter;
+      return matchesType && matchesPurpose && matchesLocation;
+    });
+  }, [transactions, typeFilter, purposeFilter, locationFilter]);
+
   return (
     <MainLayout>
       <PageHeader
@@ -487,8 +538,10 @@ const Outward = () => {
         }
       />
 
+      <AdvancedFilters filters={filterConfig} />
+
       <DataTable
-        data={transactions}
+        data={filteredTransactions}
         columns={columns}
         searchPlaceholder="Search by material, employee, site, issued by, purpose, challan, date..."
         searchKeys={['material_name', 'employee_name', 'site_name', 'issued_by', 'po_number', 'transaction_date', 'purpose_name', 'remarks', 'challan_number', 'location_name']}
