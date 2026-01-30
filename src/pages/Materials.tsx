@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -236,7 +235,7 @@ const Materials = () => {
   });
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Materials"
         description="Manage your material inventory"
@@ -399,7 +398,7 @@ const Materials = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </>
   );
 };
 

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -171,7 +170,7 @@ const Sites = () => {
   ];
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Sites"
         description="Manage your project sites"
@@ -294,7 +293,7 @@ const Sites = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </>
   );
 };
 

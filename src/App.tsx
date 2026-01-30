@@ -13,6 +13,7 @@ import {
 import { EmployeeSessionProvider } from "@/hooks/useEmployeeSession";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { UserRolesProvider } from "@/hooks/useUserRoles";
+import { AppLayout } from "./components/layout/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
 import Materials from "./pages/Materials";
@@ -53,19 +54,21 @@ const AppRoutes = () => {
       <Route path="/auth" element={<Auth />} />
 
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/employees" element={<Employees />} />
-        <Route path="/materials" element={<Materials />} />
-        <Route path="/sites" element={<Sites />} />
-        <Route path="/inventory" element={<Inventory />} />
-        <Route path="/inward" element={<Inward />} />
-        <Route path="/outward" element={<Outward />} />
-        <Route path="/returns" element={<Returns />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/material-requests" element={<MaterialRequests />} />
-        <Route path="/material-requests/new" element={<MaterialRequestForm />} />
-        <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/employees" element={<Employees />} />
+          <Route path="/materials" element={<Materials />} />
+          <Route path="/sites" element={<Sites />} />
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/inward" element={<Inward />} />
+          <Route path="/outward" element={<Outward />} />
+          <Route path="/returns" element={<Returns />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/material-requests" element={<MaterialRequests />} />
+          <Route path="/material-requests/new" element={<MaterialRequestForm />} />
+          <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFound />} />

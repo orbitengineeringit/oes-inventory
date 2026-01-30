@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -495,11 +494,9 @@ const MaterialRequestDetail = () => {
 
   if (loading) {
     return (
-      <MainLayout>
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      </MainLayout>
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
     );
   }
 
@@ -516,7 +513,7 @@ const MaterialRequestDetail = () => {
   const canViewQuotations = isManager || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title={`Request ${request.request_number}`}
         description={request.material_name}
@@ -1087,7 +1084,7 @@ const MaterialRequestDetail = () => {
       </Dialog>
 
       <EmployeePinVerification open={showPinDialog} onClose={() => setShowPinDialog(false)} onSuccess={() => setShowPinDialog(false)} />
-    </MainLayout>
+    </>
   );
 };
 
