@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
@@ -175,7 +174,7 @@ const Inventory = () => {
   ];
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Inventory List"
         description="View current stock levels across all locations"
@@ -254,7 +253,7 @@ const Inventory = () => {
         isLoading={loading}
         emptyMessage="No inventory data found"
       />
-    </MainLayout>
+    </>
   );
 };
 

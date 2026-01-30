@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -315,7 +314,7 @@ const Returns = () => {
   }, [assignments, assigneeTypeFilter, materialFilter]);
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Returns"
         description="Process material returns from employees and sites (Installation items excluded)"
@@ -440,7 +439,7 @@ const Returns = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </>
   );
 };
 

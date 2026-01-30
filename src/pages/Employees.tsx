@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -276,7 +275,7 @@ const Employees = () => {
   ];
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Employees"
         description="Manage your employees and their details"
@@ -400,7 +399,7 @@ const Employees = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </>
   );
 };
 

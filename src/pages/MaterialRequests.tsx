@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -238,7 +237,7 @@ const MaterialRequests = () => {
   const completed = requests.filter(r => r.status === 'inventory_updated').length;
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Material Requests"
         description="Create and track material procurement requests"
@@ -507,7 +506,7 @@ const MaterialRequests = () => {
           fetchRequests();
         }}
       />
-    </MainLayout>
+    </>
   );
 };
 

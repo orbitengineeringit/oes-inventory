@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
@@ -526,7 +525,7 @@ const Outward = () => {
   }, [transactions, typeFilter, purposeFilter, locationFilter]);
 
   return (
-    <MainLayout>
+    <>
       <PageHeader
         title="Outward Entry"
         description="Issue materials to employees or sites"
@@ -791,7 +790,7 @@ const Outward = () => {
         onClose={() => setChallanOpen(false)}
         data={challanData}
       />
-    </MainLayout>
+    </>
   );
 };
 
