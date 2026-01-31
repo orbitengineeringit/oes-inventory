@@ -82,7 +82,7 @@ export function SearchableMaterialSelect({
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
-          <CommandList className="max-h-60 overflow-y-auto overscroll-contain">
+          <CommandList className="max-h-60 overflow-y-auto overscroll-contain [&>div]:overflow-visible" style={{ pointerEvents: 'auto' }}>
             <CommandEmpty>No material found.</CommandEmpty>
             <CommandGroup>
               {filteredMaterials.map((material) => (
