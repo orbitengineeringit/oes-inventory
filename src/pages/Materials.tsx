@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableCategorySelect } from '@/components/ui/searchable-category-select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2 } from 'lucide-react';
@@ -310,22 +311,16 @@ const Materials = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="category">Category *</Label>
-                <Select 
-                  value={categoryId} 
-                  onValueChange={(v) => {
+                <SearchableCategorySelect
+                  categories={categories}
+                  value={categoryId}
+                  onChange={(v) => {
                     setCategoryId(v);
                     setCategoryError('');
                   }}
-                >
-                  <SelectTrigger className={categoryError ? 'border-destructive' : ''}>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Select category"
+                  error={!!categoryError}
+                />
                 {categoryError && <p className="text-xs text-destructive">{categoryError}</p>}
               </div>
 
