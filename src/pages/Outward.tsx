@@ -115,6 +115,21 @@ const Outward = () => {
 
   useEffect(() => {
     // Check available stock when material or location changes
+    // Skip stock warning when editing (stock was already deducted)
+    if (editingTransaction) {
+      if (materialId && fromLocationId) {
+        const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
+        setAvailableStock((inv?.quantity || 0) + (editingTransaction.quantity || 0));
+      } else if (materialId) {
+        const totalStock = inventory
+          .filter(i => i.material_id === materialId)
+          .reduce((sum, i) => sum + (i.quantity || 0), 0);
+        setAvailableStock(totalStock + (editingTransaction.quantity || 0));
+      }
+      setStockWarning('');
+      return;
+    }
+
     if (materialId && fromLocationId) {
       const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
       const stock = inv?.quantity || 0;
@@ -137,7 +152,7 @@ const Outward = () => {
         setStockWarning('');
       }
     }
-  }, [materialId, fromLocationId, quantity, inventory]);
+  }, [materialId, fromLocationId, quantity, inventory, editingTransaction]);
 
   const fetchData = async () => {
     try {
