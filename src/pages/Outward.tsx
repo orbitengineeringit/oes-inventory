@@ -474,6 +474,13 @@ const Outward = () => {
       render: (item: any) => item.purposes?.name || '-'
     },
     {
+      key: 'remarks',
+      header: 'Remarks',
+      render: (item: any) => item.remarks
+        ? <span className="text-xs text-muted-foreground max-w-[150px] truncate block" title={item.remarks}>{item.remarks}</span>
+        : <span className="text-muted-foreground">-</span>
+    },
+    {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
