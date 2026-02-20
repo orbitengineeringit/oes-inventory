@@ -253,7 +253,7 @@ const Sites = () => {
                 id="startDate"
                 type="date"
                 value={startDate}
-                min={today}
+                
                 onChange={(e) => setStartDate(e.target.value)}
                 onKeyDown={(e) => e.preventDefault()}
               />
