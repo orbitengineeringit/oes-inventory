@@ -193,8 +193,8 @@ const Dashboard = () => {
   };
 
   const handleCategoryClick = (categoryId: string, categoryName: string) => {
-    // Navigate to history with category filter
-    navigate(`/history?category=${categoryId}&name=${encodeURIComponent(categoryName)}`);
+    // Navigate to inventory filtered by category
+    navigate(`/inventory?category=${categoryId}`);
   };
 
   if (loading) {
