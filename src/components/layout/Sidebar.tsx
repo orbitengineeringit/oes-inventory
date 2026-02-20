@@ -18,7 +18,8 @@ import {
   FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -128,6 +129,13 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
 
 export const Sidebar = () => {
   const [collapsed, setCollapsed] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const location = useLocation();
+
+  // Auto-close mobile sheet on route change
+  useEffect(() => {
+    setSheetOpen(false);
+  }, [location.pathname]);
 
   return (
     <>
@@ -142,7 +150,7 @@ export const Sidebar = () => {
       </aside>
 
       {/* Mobile Sidebar */}
-      <Sheet>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetTrigger asChild>
           <Button
             variant="ghost"
