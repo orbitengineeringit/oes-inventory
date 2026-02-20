@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +22,9 @@ interface InventoryItem {
 }
 
 const Inventory = () => {
+  const [searchParams] = useSearchParams();
+  const categoryFromUrl = searchParams.get('category');
+  
   const [inventoryData, setInventoryData] = useState<InventoryItem[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -28,7 +32,7 @@ const Inventory = () => {
   
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>(categoryFromUrl || 'all');
   const [stockFilter, setStockFilter] = useState<string>('all');
 
   useEffect(() => {
