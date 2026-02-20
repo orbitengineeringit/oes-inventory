@@ -188,25 +188,37 @@ const Inventory = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <Card>
+        <Card 
+          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'all' && selectedCategory === 'all' ? 'ring-2 ring-primary' : ''}`}
+          onClick={() => { setStockFilter('all'); setSelectedCategory('all'); }}
+        >
           <CardContent className="p-4">
             <div className="text-sm text-muted-foreground">Total Items</div>
             <div className="text-2xl font-bold">{totalItems}</div>
           </CardContent>
         </Card>
-        <Card>
+        <Card 
+          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'in' ? 'ring-2 ring-primary' : ''}`}
+          onClick={() => setStockFilter('in')}
+        >
           <CardContent className="p-4">
             <div className="text-sm text-muted-foreground">Total Stock</div>
             <div className="text-2xl font-bold">{totalStock}</div>
           </CardContent>
         </Card>
-        <Card className="border-orange-200">
+        <Card 
+          className={`cursor-pointer transition-all hover:shadow-md border-orange-200 ${stockFilter === 'low' ? 'ring-2 ring-orange-500' : ''}`}
+          onClick={() => setStockFilter('low')}
+        >
           <CardContent className="p-4">
             <div className="text-sm text-orange-600">Low Stock</div>
             <div className="text-2xl font-bold text-orange-600">{lowStockCount}</div>
           </CardContent>
         </Card>
-        <Card className="border-destructive/50">
+        <Card 
+          className={`cursor-pointer transition-all hover:shadow-md border-destructive/50 ${stockFilter === 'out' ? 'ring-2 ring-destructive' : ''}`}
+          onClick={() => setStockFilter('out')}
+        >
           <CardContent className="p-4">
             <div className="text-sm text-destructive">Out of Stock</div>
             <div className="text-2xl font-bold text-destructive">{outOfStockCount}</div>
