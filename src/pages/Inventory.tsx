@@ -13,6 +13,7 @@ interface InventoryItem {
   id: string;
   material_id: string;
   material_name: string;
+  category_id: string | null;
   category_name: string | null;
   unit: string;
   store_location_id: string;
@@ -69,6 +70,7 @@ const Inventory = () => {
               id: inv.id,
               material_id: material.id,
               material_name: material.name,
+              category_id: material.category_id || null,
               category_name: material.categories?.name || null,
               unit: material.unit || 'pcs',
               store_location_id: inv.store_location_id,
@@ -83,6 +85,7 @@ const Inventory = () => {
             id: `no-inv-${material.id}`,
             material_id: material.id,
             material_name: material.name,
+            category_id: material.category_id || null,
             category_name: material.categories?.name || null,
             unit: material.unit || 'pcs',
             store_location_id: '',
@@ -105,8 +108,7 @@ const Inventory = () => {
   const filteredData = inventoryData.filter(item => {
     if (selectedLocation !== 'all' && item.store_location_id !== selectedLocation) return false;
     if (selectedCategory !== 'all') {
-      const material = inventoryData.find(i => i.material_id === item.material_id);
-      if (material?.category_name !== selectedCategory) return false;
+      if (item.category_id !== selectedCategory) return false;
     }
     if (stockFilter === 'low' && item.quantity > item.reorder_level) return false;
     if (stockFilter === 'out' && item.quantity > 0) return false;
@@ -232,7 +234,7 @@ const Inventory = () => {
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
             {categories.map((c) => (
-              <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
+              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
           </SelectContent>
         </Select>
