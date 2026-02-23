@@ -317,6 +317,11 @@ const Inward = () => {
       };
 
       if (editingTransaction) {
+        const oldQuantity = editingTransaction.quantity || 0;
+        const newQuantity = parseInt(quantity);
+        const quantityDiff = newQuantity - oldQuantity;
+        const oldLocationId = editingTransaction.to_location_id;
+
         const { error } = await supabase
           .from('material_transactions')
           .update(txData)
@@ -329,15 +334,76 @@ const Inward = () => {
           action_type: 'edit',
           material_id: materialId,
           material_name: material?.name,
-          quantity: parseInt(quantity),
+          quantity: newQuantity,
           performed_by: receivedBy || 'System',
           vendor_name: vendor?.name,
           serial_numbers: serialNumbersArray,
           to_location: location?.name,
           edit_reason: 'Transaction updated',
+          old_value: String(oldQuantity),
+          new_value: String(newQuantity),
+          field_changed: 'quantity',
           remarks: remarks.trim() || null,
           created_by: userId || null
         });
+
+        // Update inventory: adjust quantity difference
+        if (oldLocationId === locationId && locationId) {
+          // Same location - just adjust the difference
+          const { data: existingInv } = await supabase
+            .from('inventory')
+            .select('*')
+            .eq('material_id', materialId)
+            .eq('store_location_id', locationId)
+            .single();
+
+          if (existingInv) {
+            await supabase
+              .from('inventory')
+              .update({ quantity: (existingInv.quantity || 0) + quantityDiff })
+              .eq('id', existingInv.id);
+          }
+        } else {
+          // Location changed - remove from old, add to new
+          if (oldLocationId) {
+            const { data: oldInv } = await supabase
+              .from('inventory')
+              .select('*')
+              .eq('material_id', editingTransaction.material_id)
+              .eq('store_location_id', oldLocationId)
+              .single();
+
+            if (oldInv) {
+              await supabase
+                .from('inventory')
+                .update({ quantity: Math.max(0, (oldInv.quantity || 0) - oldQuantity) })
+                .eq('id', oldInv.id);
+            }
+          }
+
+          if (locationId) {
+            const { data: newInv } = await supabase
+              .from('inventory')
+              .select('*')
+              .eq('material_id', materialId)
+              .eq('store_location_id', locationId)
+              .single();
+
+            if (newInv) {
+              await supabase
+                .from('inventory')
+                .update({ quantity: (newInv.quantity || 0) + newQuantity })
+                .eq('id', newInv.id);
+            } else {
+              await supabase.from('inventory').insert({
+                material_id: materialId,
+                store_location_id: locationId,
+                quantity: newQuantity,
+                serial_numbers: serialNumbersArray
+              });
+            }
+          }
+        }
 
         toast.success('Inward entry updated successfully');
       } else {
