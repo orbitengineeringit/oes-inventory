@@ -310,6 +310,11 @@ const Outward = () => {
       };
 
       if (editingTransaction) {
+        const oldQuantity = editingTransaction.quantity || 0;
+        const newQuantity = parseInt(quantity);
+        const quantityDiff = newQuantity - oldQuantity;
+        const oldLocationId = editingTransaction.from_location_id;
+
         const { error } = await supabase
           .from('material_transactions')
           .update(txData)
@@ -322,7 +327,7 @@ const Outward = () => {
           action_type: 'edit',
           material_id: materialId,
           material_name: material?.name,
-          quantity: parseInt(quantity),
+          quantity: newQuantity,
           performed_by: issuedBy || 'System',
           employee_id: issueType === 'employee' ? employeeId : siteEmployeeId || null,
           employee_name: employee?.name || siteEmployee?.name,
@@ -330,9 +335,63 @@ const Outward = () => {
           site_name: site?.name,
           from_location: location?.name,
           edit_reason: 'Transaction updated',
+          old_value: String(oldQuantity),
+          new_value: String(newQuantity),
+          field_changed: 'quantity',
           serial_numbers: selectedSerialNumbers,
           created_by: userId || null
         });
+
+        // Update inventory: adjust quantity difference for outward (deduction)
+        if (oldLocationId === fromLocationId && fromLocationId) {
+          // Same location - adjust the difference (outward = deduct more if qty increased)
+          const { data: existingInv } = await supabase
+            .from('inventory')
+            .select('*')
+            .eq('material_id', materialId)
+            .eq('store_location_id', fromLocationId)
+            .single();
+
+          if (existingInv) {
+            await supabase
+              .from('inventory')
+              .update({ quantity: Math.max(0, (existingInv.quantity || 0) - quantityDiff) })
+              .eq('id', existingInv.id);
+          }
+        } else {
+          // Location changed - restore old location stock, deduct from new
+          if (oldLocationId) {
+            const { data: oldInv } = await supabase
+              .from('inventory')
+              .select('*')
+              .eq('material_id', editingTransaction.material_id)
+              .eq('store_location_id', oldLocationId)
+              .single();
+
+            if (oldInv) {
+              await supabase
+                .from('inventory')
+                .update({ quantity: (oldInv.quantity || 0) + oldQuantity })
+                .eq('id', oldInv.id);
+            }
+          }
+
+          if (fromLocationId) {
+            const { data: newInv } = await supabase
+              .from('inventory')
+              .select('*')
+              .eq('material_id', materialId)
+              .eq('store_location_id', fromLocationId)
+              .single();
+
+            if (newInv) {
+              await supabase
+                .from('inventory')
+                .update({ quantity: Math.max(0, (newInv.quantity || 0) - newQuantity) })
+                .eq('id', newInv.id);
+            }
+          }
+        }
 
         toast.success('Outward entry updated successfully');
       } else {
