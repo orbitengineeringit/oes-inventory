@@ -350,18 +350,28 @@ const Inward = () => {
         // Update inventory: adjust quantity difference
         if (oldLocationId === locationId && locationId) {
           // Same location - just adjust the difference
-          const { data: existingInv } = await supabase
+          const { data: existingInv, error: invError } = await supabase
             .from('inventory')
             .select('*')
             .eq('material_id', materialId)
             .eq('store_location_id', locationId)
-            .single();
+            .maybeSingle();
 
           if (existingInv) {
-            await supabase
+            const { error: updateError } = await supabase
               .from('inventory')
-              .update({ quantity: (existingInv.quantity || 0) + quantityDiff })
+              .update({ quantity: Math.max(0, (existingInv.quantity || 0) + quantityDiff) })
               .eq('id', existingInv.id);
+            if (updateError) console.error('Inventory update error:', updateError);
+          } else {
+            // No inventory record exists - create one with the new quantity
+            const { error: insertError } = await supabase.from('inventory').insert({
+              material_id: materialId,
+              store_location_id: locationId,
+              quantity: newQuantity,
+              serial_numbers: serialNumbersArray
+            });
+            if (insertError) console.error('Inventory insert error:', insertError);
           }
         } else {
           // Location changed - remove from old, add to new
@@ -371,7 +381,7 @@ const Inward = () => {
               .select('*')
               .eq('material_id', editingTransaction.material_id)
               .eq('store_location_id', oldLocationId)
-              .single();
+              .maybeSingle();
 
             if (oldInv) {
               await supabase
@@ -387,7 +397,7 @@ const Inward = () => {
               .select('*')
               .eq('material_id', materialId)
               .eq('store_location_id', locationId)
-              .single();
+              .maybeSingle();
 
             if (newInv) {
               await supabase
