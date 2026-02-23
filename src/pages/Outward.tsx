@@ -350,13 +350,14 @@ const Outward = () => {
             .select('*')
             .eq('material_id', materialId)
             .eq('store_location_id', fromLocationId)
-            .single();
+            .maybeSingle();
 
           if (existingInv) {
-            await supabase
+            const { error: updateError } = await supabase
               .from('inventory')
               .update({ quantity: Math.max(0, (existingInv.quantity || 0) - quantityDiff) })
               .eq('id', existingInv.id);
+            if (updateError) console.error('Inventory update error:', updateError);
           }
         } else {
           // Location changed - restore old location stock, deduct from new
@@ -366,7 +367,7 @@ const Outward = () => {
               .select('*')
               .eq('material_id', editingTransaction.material_id)
               .eq('store_location_id', oldLocationId)
-              .single();
+              .maybeSingle();
 
             if (oldInv) {
               await supabase
@@ -382,7 +383,7 @@ const Outward = () => {
               .select('*')
               .eq('material_id', materialId)
               .eq('store_location_id', fromLocationId)
-              .single();
+              .maybeSingle();
 
             if (newInv) {
               await supabase
