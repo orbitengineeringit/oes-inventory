@@ -322,6 +322,44 @@ const Dashboard = () => {
         </Card>
       )}
 
+      {/* Recently Issued Items */}
+      {stats.recentTransactions.filter(t => ['issue_employee', 'issue_site', 'outward'].includes(t.action_type)).length > 0 && (
+        <Card className="mb-6">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <ArrowUpFromLine className="h-5 w-5" />
+              Recently Issued Items
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {stats.recentTransactions
+                .filter(t => ['issue_employee', 'issue_site', 'outward'].includes(t.action_type))
+                .slice(0, 5)
+                .map((tx) => {
+                  const badge = getActionBadge(tx.action_type);
+                  return (
+                    <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
+                        <div>
+                          <p className="text-sm font-medium">{tx.material_name || 'Material'}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Qty: {tx.quantity} • {tx.employee_name || tx.site_name || '-'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(tx.created_at), { addSuffix: true })}
+                      </span>
+                    </div>
+                  );
+                })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Quick Actions & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Quick Actions */}
