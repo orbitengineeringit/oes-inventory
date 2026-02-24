@@ -5,13 +5,29 @@ import { DataTable } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { AlertTriangle, MapPin, PackagePlus, Package as PackageIcon, TrendingDown, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  MapPin,
+  PackagePlus,
+  Package as PackageIcon,
+  TrendingDown,
+  XCircle,
+  LayoutGrid,
+  List,
+  Search,
+  ArrowUpDown,
+  Filter,
+  CheckCircle2,
+  Clock
+} from 'lucide-react';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { SkeletonCards } from '@/components/ui/skeleton-table';
+import { cn } from '@/lib/utils';
 
 interface InventoryItem {
   id: string;
@@ -29,16 +45,21 @@ interface InventoryItem {
 const Inventory = () => {
   const [searchParams] = useSearchParams();
   const categoryFromUrl = searchParams.get('category');
-  
+
   const [inventoryData, setInventoryData] = useState<InventoryItem[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
+  // View & Sort Settings
+  const [viewType, setViewType] = useState<'list' | 'grid'>('grid');
+  const [sortBy, setSortBy] = useState<string>('material_name');
+  const [searchQuery, setSearchQuery] = useState('');
+
   // Add Stock dialog
   const [addStockOpen, setAddStockOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
-  
+
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>(categoryFromUrl || 'all');
@@ -50,9 +71,10 @@ const Inventory = () => {
 
   const fetchData = async () => {
     try {
+      setLoading(true);
       const [invRes, matRes, locRes, catRes] = await Promise.all([
         supabase.from('inventory').select('*'),
-        supabase.from('materials').select('*, categories(name)').eq('is_active', true),
+        supabase.from('materials').select('*, categories(name)').eq('is_active', true).order('name'),
         supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
         supabase.from('categories').select('*').eq('is_active', true).order('name')
       ]);
@@ -60,17 +82,15 @@ const Inventory = () => {
       const materials = matRes.data || [];
       const inventory = invRes.data || [];
       const locs = locRes.data || [];
-      
+
       setLocations(locs);
       setCategories(catRes.data || []);
 
-      // Build inventory list - combine material info with inventory quantities
       const inventoryList: InventoryItem[] = [];
-      
-      // Group inventory by material and location
+
       materials.forEach(material => {
         const materialInventory = inventory.filter(i => i.material_id === material.id);
-        
+
         if (materialInventory.length > 0) {
           materialInventory.forEach(inv => {
             const location = locs.find(l => l.id === inv.store_location_id);
@@ -88,7 +108,6 @@ const Inventory = () => {
             });
           });
         } else {
-          // Material with no inventory yet - show with 0 quantity
           inventoryList.push({
             id: `no-inv-${material.id}`,
             material_id: material.id,
@@ -112,17 +131,36 @@ const Inventory = () => {
     }
   };
 
-  // Apply filters
-  const filteredData = inventoryData.filter(item => {
-    if (selectedLocation !== 'all' && item.store_location_id !== selectedLocation) return false;
-    if (selectedCategory !== 'all') {
-      if (item.category_id !== selectedCategory) return false;
-    }
-    if (stockFilter === 'low' && item.quantity > item.reorder_level) return false;
-    if (stockFilter === 'out' && item.quantity > 0) return false;
-    if (stockFilter === 'in' && item.quantity <= 0) return false;
-    return true;
-  });
+  // Apply filters and sorting
+  const filteredAndSortedData = useMemo(() => {
+    let data = inventoryData.filter(item => {
+      // Search filter
+      const searchMatch = item.material_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.category_name?.toLowerCase() || '').includes(searchQuery.toLowerCase());
+      if (!searchMatch) return false;
+
+      // Dropdown filters
+      if (selectedLocation !== 'all' && item.store_location_id !== selectedLocation) return false;
+      if (selectedCategory !== 'all' && item.category_id !== selectedCategory) return false;
+
+      if (stockFilter === 'low' && (item.quantity > item.reorder_level || item.quantity <= 0)) return false;
+      if (stockFilter === 'out' && item.quantity > 0) return false;
+      if (stockFilter === 'in' && item.quantity <= 0) return false;
+
+      return true;
+    });
+
+    // Sorting
+    data.sort((a, b) => {
+      if (sortBy === 'material_name') return a.material_name.localeCompare(b.material_name);
+      if (sortBy === 'category_name') return (a.category_name || '').localeCompare(b.category_name || '');
+      if (sortBy === 'quantity_low') return a.quantity - b.quantity;
+      if (sortBy === 'quantity_high') return b.quantity - a.quantity;
+      return 0;
+    });
+
+    return data;
+  }, [inventoryData, searchQuery, selectedLocation, selectedCategory, stockFilter, sortBy]);
 
   // Calculate stats
   const totalItems = inventoryData.length;
@@ -145,40 +183,51 @@ const Inventory = () => {
       key: 'category_name',
       header: 'Category',
       render: (item: InventoryItem) => (
-        <Badge variant="outline">{item.category_name || '-'}</Badge>
+        <Badge variant="outline" className="bg-muted/50 font-normal">
+          {item.category_name || '-'}
+        </Badge>
       )
     },
     {
       key: 'location_name',
       header: 'Location',
       render: (item: InventoryItem) => (
-        <div className="flex items-center gap-1">
-          <MapPin className="h-3 w-3 text-muted-foreground" />
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="h-3.5 w-3.5" />
           {item.location_name}
         </div>
       )
     },
     {
       key: 'quantity',
-      header: 'Stock Qty',
+      header: 'Stock Status',
       render: (item: InventoryItem) => {
         const isLow = item.quantity > 0 && item.quantity <= item.reorder_level;
         const isOut = item.quantity <= 0;
         return (
-          <div className="flex items-center gap-2">
-            <span className={`font-semibold ${isOut ? 'text-destructive' : isLow ? 'text-orange-500' : ''}`}>
-              {item.quantity}
-            </span>
-            <span className="text-muted-foreground text-xs">{item.unit}</span>
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col">
+              <span className={cn(
+                "font-bold text-lg leading-tight",
+                isOut ? 'text-destructive' : isLow ? 'text-orange-500' : 'text-foreground'
+              )}>
+                {item.quantity}
+                <span className="text-muted-foreground text-xs font-normal ml-1">{item.unit}</span>
+              </span>
+            </div>
             {isLow && !isOut && (
-              <Badge variant="outline" className="bg-orange-500/10 text-orange-600 text-xs">
-                <AlertTriangle className="h-3 w-3 mr-1" />
+              <Badge className="bg-orange-100 text-orange-600 border-orange-200 hover:bg-orange-100 px-1.5 py-0 text-[10px] uppercase font-bold tracking-wider">
                 Low
               </Badge>
             )}
             {isOut && (
-              <Badge variant="destructive" className="text-xs">
-                Out of Stock
+              <Badge variant="destructive" className="px-1.5 py-0 text-[10px] uppercase font-bold tracking-wider">
+                Out
+              </Badge>
+            )}
+            {!isLow && !isOut && (
+              <Badge className="bg-emerald-100 text-emerald-600 border-emerald-200 hover:bg-emerald-100 px-1.5 py-0 text-[10px] uppercase font-bold tracking-wider">
+                In Stock
               </Badge>
             )}
           </div>
@@ -187,143 +236,293 @@ const Inventory = () => {
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
       render: (item: InventoryItem) => (
         item.store_location_id ? (
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="text-green-600 border-green-300 hover:bg-green-50 dark:hover:bg-green-950/30"
+            className="h-8 text-primary hover:text-primary hover:bg-primary/10"
             onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
           >
-            <PackagePlus className="h-4 w-4 mr-1" />
-            Add Stock
+            <PackagePlus className="h-4 w-4 mr-1.5" />
+            Add
           </Button>
-        ) : <span className="text-xs text-muted-foreground">No location</span>
+        ) : null
       )
     }
   ];
 
   return (
-    <>
-      <PageHeader
-        title="Inventory List"
-        description="View current stock levels across all locations"
-      />
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <Card 
-          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'all' && selectedCategory === 'all' ? 'ring-2 ring-primary border-primary' : ''}`}
-          onClick={() => { setStockFilter('all'); setSelectedCategory('all'); }}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Items</div>
-                <div className="text-2xl font-bold mt-1">{totalItems}</div>
-              </div>
-              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <PackageIcon className="h-5 w-5 text-primary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card 
-          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'in' ? 'ring-2 ring-primary border-primary' : ''}`}
-          onClick={() => setStockFilter('in')}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Stock</div>
-                <div className="text-2xl font-bold mt-1">{totalStock.toLocaleString()}</div>
-              </div>
-              <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-                <PackageIcon className="h-5 w-5 text-green-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card 
-          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'low' ? 'ring-2 ring-orange-500 border-orange-300' : 'border-orange-200'}`}
-          onClick={() => setStockFilter('low')}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-orange-600 uppercase tracking-wider">Low Stock</div>
-                <div className="text-2xl font-bold text-orange-600 mt-1">{lowStockCount}</div>
-              </div>
-              <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                <TrendingDown className="h-5 w-5 text-orange-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card 
-          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'out' ? 'ring-2 ring-destructive border-destructive/50' : 'border-destructive/20'}`}
-          onClick={() => setStockFilter('out')}
-        >
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-destructive uppercase tracking-wider">Out of Stock</div>
-                <div className="text-2xl font-bold text-destructive mt-1">{outOfStockCount}</div>
-              </div>
-              <div className="h-10 w-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                <XCircle className="h-5 w-5 text-destructive" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    <div className="space-y-6 pb-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <PageHeader
+          title="Inventory Dashboard"
+          description="Monitor and manage your material stock levels across all sites"
+          className="pb-0 mb-0"
+        />
+        <div className="flex items-center gap-2 bg-muted/40 p-1 rounded-xl w-fit">
+          <Button
+            variant={viewType === 'grid' ? 'secondary' : 'ghost'}
+            size="sm"
+            className={cn("h-8 rounded-lg transition-all", viewType === 'grid' && "shadow-sm bg-background")}
+            onClick={() => setViewType('grid')}
+          >
+            <LayoutGrid className="h-4 w-4 mr-1.5" />
+            Grid
+          </Button>
+          <Button
+            variant={viewType === 'list' ? 'secondary' : 'ghost'}
+            size="sm"
+            className={cn("h-8 rounded-lg transition-all", viewType === 'list' && "shadow-sm bg-background")}
+            onClick={() => setViewType('list')}
+          >
+            <List className="h-4 w-4 mr-1.5" />
+            List
+          </Button>
+        </div>
       </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
-        <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Location" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Locations</SelectItem>
-            {locations.map((l) => (
-              <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categories.map((c) => (
-              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={stockFilter} onValueChange={setStockFilter}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Stock" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Stock</SelectItem>
-            <SelectItem value="in">In Stock</SelectItem>
-            <SelectItem value="low">Low Stock</SelectItem>
-            <SelectItem value="out">Out of Stock</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Stats Cards - Enhanced Aesthetics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Items', value: totalItems, icon: PackageIcon, color: 'primary', active: stockFilter === 'all' && selectedCategory === 'all', onClick: () => { setStockFilter('all'); setSelectedCategory('all'); } },
+          { label: 'Total Stock', value: totalStock.toLocaleString(), icon: CheckCircle2, color: 'emerald', active: stockFilter === 'in', onClick: () => setStockFilter('in') },
+          { label: 'Low Stock', value: lowStockCount, icon: TrendingDown, color: 'orange', active: stockFilter === 'low', onClick: () => setStockFilter('low') },
+          { label: 'Out of Stock', value: outOfStockCount, icon: XCircle, color: 'destructive', active: stockFilter === 'out', onClick: () => setStockFilter('out') }
+        ].map((stat, i) => (
+          <Card
+            key={i}
+            className={cn(
+              "relative overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl border-2",
+              stat.active ? `border-${stat.color}-500/50 bg-${stat.color}-50/30 dark:bg-${stat.color}-950/10` : "border-transparent bg-background/60 shadow-md backdrop-blur-sm"
+            )}
+            onClick={stat.onClick}
+          >
+            <div className={cn("absolute top-0 right-0 p-3 opacity-10", `text-${stat.color}-500`)}>
+              <stat.icon className="h-16 w-16 -mr-4 -mt-4 rotate-12" />
+            </div>
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground/70">{stat.label}</p>
+                  <h3 className={cn("text-3xl font-black tracking-tighter", `text-${stat.color}-600 dark:text-${stat.color}-400`)}>
+                    {stat.value}
+                  </h3>
+                </div>
+                <div className={cn("h-11 w-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110",
+                  stat.color === 'primary' ? "bg-primary text-white" :
+                    stat.color === 'emerald' ? "bg-emerald-500 text-white" :
+                      stat.color === 'orange' ? "bg-orange-500 text-white" : "bg-destructive text-white"
+                )}>
+                  <stat.icon className="h-5 w-5" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      <DataTable
-        data={filteredData}
-        columns={columns}
-        searchPlaceholder="Search by material name, category, location, quantity..."
-        searchKeys={['material_name', 'category_name', 'location_name', 'quantity', 'unit']}
-        isLoading={loading}
-        emptyMessage="No inventory data found"
-      />
+      {/* Filters Bar - More Intuitive */}
+      <div className="flex flex-col gap-4 bg-background/60 backdrop-blur-md p-4 rounded-2xl border shadow-sm">
+        <div className="flex flex-col md:flex-row items-center gap-3">
+          <div className="relative w-full md:flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search materials or categories..."
+              className="pl-10 h-10 bg-muted/30 border-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded-xl"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 no-scrollbar">
+            <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+              <SelectTrigger className="w-[140px] h-10 rounded-xl border-dashed bg-transparent hover:bg-muted/50 border-muted-foreground/20">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-3.5 w-3.5" />
+                  <SelectValue placeholder="Location" />
+                </div>
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="all">Everywhere</SelectItem>
+                {locations.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-[140px] h-10 rounded-xl border-dashed bg-transparent hover:bg-muted/50 border-muted-foreground/20">
+                <div className="flex items-center gap-2">
+                  <Filter className="h-3.5 w-3.5" />
+                  <SelectValue placeholder="Category" />
+                </div>
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-[150px] h-10 rounded-xl border-dashed bg-transparent hover:bg-muted/50 border-muted-foreground/20">
+                <div className="flex items-center gap-2">
+                  <ArrowUpDown className="h-3.5 w-3.5" />
+                  <SelectValue placeholder="Sort" />
+                </div>
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="material_name">Sort by Name</SelectItem>
+                <SelectItem value="category_name">Sort by Category</SelectItem>
+                <SelectItem value="quantity_low">Stock: Low to High</SelectItem>
+                <SelectItem value="quantity_high">Stock: High to Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        viewType === 'grid' ? <SkeletonCards /> : <div className="border rounded-2xl p-8 bg-background/50 h-[400px] flex items-center justify-center">Loading inventory...</div>
+      ) : filteredAndSortedData.length === 0 ? (
+        <div className="flex flex-col items-center justify-center p-20 border-2 border-dashed rounded-[32px] bg-muted/10 opacity-60 text-center space-y-4">
+          <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center">
+            <PackageIcon className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold">No items found</h3>
+            <p className="text-muted-foreground max-w-xs">Try adjusting your filters or search query to find what you're looking for.</p>
+          </div>
+          <Button variant="outline" className="rounded-xl" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedLocation('all'); setStockFilter('all'); }}>
+            Reset Filters
+          </Button>
+        </div>
+      ) : viewType === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {filteredAndSortedData.map((item) => {
+            const isLow = item.quantity > 0 && item.quantity <= item.reorder_level;
+            const isOut = item.quantity <= 0;
+
+            return (
+              <Card
+                key={item.id}
+                className={cn(
+                  "group relative flex flex-col h-full transition-all duration-300 border-none shadow-lg hover:shadow-2xl hover:-translate-y-1 overflow-hidden rounded-[24px]",
+                  isOut ? "bg-gradient-to-br from-destructive/5 to-destructive/10" :
+                    isLow ? "bg-gradient-to-br from-orange-500/5 to-orange-500/10" :
+                      "bg-background/80"
+                )}
+              >
+                {/* Decorative glow */}
+                <div className={cn(
+                  "absolute inset-0 opacity-0 group-hover:opacity-10 dark:group-hover:opacity-20 transition-opacity pointer-events-none",
+                  isOut ? "bg-destructive" : isLow ? "bg-orange-500" : "bg-primary"
+                )} />
+
+                <CardContent className="p-5 flex-1 flex flex-col relative z-10">
+                  <div className="flex items-start justify-between mb-4">
+                    <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
+                    <div className="flex flex-col items-end">
+                      <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-bold uppercase tracking-tight mb-1">
+                        <MapPin className="h-3 w-3" />
+                        {item.location_name}
+                      </div>
+                      <Badge variant="outline" className="text-[10px] h-5 bg-background/50 border-none font-medium">
+                        {item.category_name || 'Uncategorized'}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 flex-1">
+                    <h3 className="text-lg font-bold leading-tight group-hover:text-primary transition-colors line-clamp-2">
+                      {item.material_name}
+                    </h3>
+                  </div>
+
+                  <div className="mt-6 flex flex-col gap-2">
+                    <div className="flex justify-between items-end">
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Available Stock</span>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className={cn(
+                            "text-3xl font-black tracking-tighter",
+                            isOut ? "text-destructive" : isLow ? "text-orange-500" : "text-foreground"
+                          )}>
+                            {item.quantity}
+                          </span>
+                          <span className="text-sm font-semibold text-muted-foreground">{item.unit}</span>
+                        </div>
+                      </div>
+
+                      <div className="mb-1">
+                        {isOut ? (
+                          <div className="bg-destructive text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter flex items-center gap-1 shadow-lg shadow-destructive/20">
+                            <XCircle className="h-3 w-3" />
+                            Out of Stock
+                          </div>
+                        ) : isLow ? (
+                          <div className="bg-orange-500 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter flex items-center gap-1 shadow-lg shadow-orange-500/20">
+                            <TrendingDown className="h-3 w-3" />
+                            Low Stock
+                          </div>
+                        ) : (
+                          <div className="bg-emerald-500 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter flex items-center gap-1 shadow-lg shadow-emerald-500/20">
+                            <CheckCircle2 className="h-3 w-3" />
+                            In Stock
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Stock Progress Bar */}
+                    <div className="h-2 w-full bg-muted/50 rounded-full overflow-hidden mt-1 flex">
+                      <div
+                        className={cn(
+                          "h-full transition-all duration-1000",
+                          isOut ? "w-0" :
+                            isLow ? "bg-orange-500 w-[30%]" :
+                              "bg-emerald-500 w-full"
+                        )}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+
+                <CardFooter className="p-4 pt-0 relative z-10">
+                  {item.store_location_id ? (
+                    <Button
+                      className="w-full rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white border-none shadow-none transition-all group-hover:shadow-md"
+                      onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
+                    >
+                      <PackagePlus className="h-4 w-4 mr-2" />
+                      Restock Material
+                    </Button>
+                  ) : (
+                    <div className="w-full text-center text-xs text-muted-foreground italic py-2">
+                      Location not assigned
+                    </div>
+                  )}
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bg-background/60 backdrop-blur-sm border rounded-[32px] overflow-hidden shadow-xl">
+          <DataTable
+            data={filteredAndSortedData}
+            columns={columns}
+            searchPlaceholder="Search materials..."
+            searchKeys={['material_name', 'category_name', 'location_name']}
+            isLoading={loading}
+            emptyMessage="No matching materials found"
+            className="border-none"
+          />
+        </div>
+      )}
 
       <AddStockDialog
         open={addStockOpen}
@@ -331,7 +530,7 @@ const Inventory = () => {
         item={selectedItem}
         onSuccess={fetchData}
       />
-    </>
+    </div>
   );
 };
 

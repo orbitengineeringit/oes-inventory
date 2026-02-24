@@ -12,6 +12,7 @@ import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, useMemo, useCallback } from 'react';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 interface Column<T> {
   key: string;
@@ -29,6 +30,7 @@ interface DataTableProps<T> {
   isLoading?: boolean;
   emptyMessage?: string;
   pageSize?: number;
+  className?: string;
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -39,6 +41,7 @@ export function DataTable<T extends Record<string, any>>({
   isLoading = false,
   emptyMessage = 'No data found',
   pageSize = 10,
+  className,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -92,7 +95,7 @@ export function DataTable<T extends Record<string, any>>({
   }, []);
 
   return (
-    <div className="space-y-4">
+    <div className={cn("space-y-4", className)}>
       {/* Search */}
       <div className="relative w-full sm:max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

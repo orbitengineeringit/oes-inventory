@@ -33,13 +33,23 @@ export const SkeletonTable = ({ rows = 5, columns = 5 }: SkeletonTableProps) => 
   </div>
 );
 
-export const SkeletonCards = ({ count = 4 }: { count?: number }) => (
-  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+export const SkeletonCards = ({ count = 8 }: { count?: number }) => (
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
     {Array.from({ length: count }).map((_, i) => (
-      <div key={i} className="rounded-xl border bg-card p-4 space-y-3">
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-7 w-16" />
-        <Skeleton className="h-3 w-24" />
+      <div key={i} className="rounded-[24px] border bg-card p-5 h-[280px] space-y-4">
+        <div className="flex justify-between">
+          <Skeleton className="h-10 w-10 rounded-lg" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <Skeleton className="h-6 w-full" />
+        <Skeleton className="h-6 w-3/4" />
+        <div className="mt-auto space-y-2">
+          <div className="flex justify-between items-end">
+            <Skeleton className="h-10 w-16" />
+            <Skeleton className="h-6 w-20 rounded-full" />
+          </div>
+          <Skeleton className="h-2 w-full rounded-full" />
+        </div>
       </div>
     ))}
   </div>

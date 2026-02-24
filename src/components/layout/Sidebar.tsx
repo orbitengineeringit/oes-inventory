@@ -81,24 +81,28 @@ const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onColla
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-2 px-2 space-y-0.5 overflow-y-auto">
+      <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto no-scrollbar">
         {menuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200",
-                "hover:bg-accent hover:text-accent-foreground",
+                "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 relative group",
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground",
-                collapsed && "justify-center px-2"
+                  ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25 font-bold"
+                  : "text-muted-foreground hover:bg-primary/5 hover:text-primary hover:translate-x-1",
+                collapsed && "justify-center px-2 hover:translate-x-0"
               )
             }
           >
-            <item.icon className={cn("h-4 w-4 flex-shrink-0")} />
-            {!collapsed && <span className="text-sm font-medium truncate">{item.label}</span>}
+            <item.icon className={cn("h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110")} />
+            {!collapsed && <span className="text-sm truncate tracking-tight">{item.label}</span>}
+
+            {/* Active Indicator */}
+            {/* {isActive && !collapsed && (
+              <div className="absolute right-2 h-1.5 w-1.5 rounded-full bg-primary-foreground/50" />
+            )} */}
           </NavLink>
         ))}
       </nav>
