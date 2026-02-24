@@ -25,13 +25,13 @@ export const StatCard = ({
 }: StatCardProps) => {
   return (
     <div className={cn(
-      "bg-card rounded-lg sm:rounded-xl border border-border p-3 sm:p-4 hover:shadow-md transition-shadow",
+      "bg-card rounded-xl border border-border p-3 sm:p-4 hover:shadow-md transition-all",
       className
     )}>
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-1 min-w-0">
-          <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">{title}</p>
-          <p className="text-lg sm:text-2xl font-bold">{value}</p>
+          <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">{title}</p>
+          <p className="text-xl sm:text-2xl font-bold">{value}</p>
           {subtitle && (
             <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{subtitle}</p>
           )}
@@ -45,7 +45,7 @@ export const StatCard = ({
           )}
         </div>
         <div className={cn(
-          "p-2 sm:p-3 rounded-lg sm:rounded-xl bg-primary/10 shrink-0",
+          "p-2.5 sm:p-3 rounded-xl bg-primary/10 shrink-0",
           iconClassName
         )}>
           <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />

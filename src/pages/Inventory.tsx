@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
@@ -8,8 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Package, AlertTriangle, MapPin, PackagePlus } from 'lucide-react';
+import { AlertTriangle, MapPin, PackagePlus, Package as PackageIcon, TrendingDown, XCircle } from 'lucide-react';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
+import { CategoryIcon } from '@/components/ui/category-icon';
+import { SkeletonCards } from '@/components/ui/skeleton-table';
 
 interface InventoryItem {
   id: string;
@@ -134,7 +136,7 @@ const Inventory = () => {
       header: 'Material',
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
-          <Package className="h-4 w-4 text-muted-foreground" />
+          <CategoryIcon categoryName={item.category_name} />
           <span className="font-medium">{item.material_name}</span>
         </div>
       )
@@ -210,41 +212,69 @@ const Inventory = () => {
       />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <Card 
-          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'all' && selectedCategory === 'all' ? 'ring-2 ring-primary' : ''}`}
+          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'all' && selectedCategory === 'all' ? 'ring-2 ring-primary border-primary' : ''}`}
           onClick={() => { setStockFilter('all'); setSelectedCategory('all'); }}
         >
           <CardContent className="p-4">
-            <div className="text-sm text-muted-foreground">Total Items</div>
-            <div className="text-2xl font-bold">{totalItems}</div>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Items</div>
+                <div className="text-2xl font-bold mt-1">{totalItems}</div>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <PackageIcon className="h-5 w-5 text-primary" />
+              </div>
+            </div>
           </CardContent>
         </Card>
         <Card 
-          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'in' ? 'ring-2 ring-primary' : ''}`}
+          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'in' ? 'ring-2 ring-primary border-primary' : ''}`}
           onClick={() => setStockFilter('in')}
         >
           <CardContent className="p-4">
-            <div className="text-sm text-muted-foreground">Total Stock</div>
-            <div className="text-2xl font-bold">{totalStock}</div>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total Stock</div>
+                <div className="text-2xl font-bold mt-1">{totalStock.toLocaleString()}</div>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center">
+                <PackageIcon className="h-5 w-5 text-green-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
         <Card 
-          className={`cursor-pointer transition-all hover:shadow-md border-orange-200 ${stockFilter === 'low' ? 'ring-2 ring-orange-500' : ''}`}
+          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'low' ? 'ring-2 ring-orange-500 border-orange-300' : 'border-orange-200'}`}
           onClick={() => setStockFilter('low')}
         >
           <CardContent className="p-4">
-            <div className="text-sm text-orange-600">Low Stock</div>
-            <div className="text-2xl font-bold text-orange-600">{lowStockCount}</div>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-orange-600 uppercase tracking-wider">Low Stock</div>
+                <div className="text-2xl font-bold text-orange-600 mt-1">{lowStockCount}</div>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                <TrendingDown className="h-5 w-5 text-orange-600" />
+              </div>
+            </div>
           </CardContent>
         </Card>
         <Card 
-          className={`cursor-pointer transition-all hover:shadow-md border-destructive/50 ${stockFilter === 'out' ? 'ring-2 ring-destructive' : ''}`}
+          className={`cursor-pointer transition-all hover:shadow-md ${stockFilter === 'out' ? 'ring-2 ring-destructive border-destructive/50' : 'border-destructive/20'}`}
           onClick={() => setStockFilter('out')}
         >
           <CardContent className="p-4">
-            <div className="text-sm text-destructive">Out of Stock</div>
-            <div className="text-2xl font-bold text-destructive">{outOfStockCount}</div>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-medium text-destructive uppercase tracking-wider">Out of Stock</div>
+                <div className="text-2xl font-bold text-destructive mt-1">{outOfStockCount}</div>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+                <XCircle className="h-5 w-5 text-destructive" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>

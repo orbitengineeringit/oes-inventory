@@ -8,9 +8,10 @@ import {
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface Column<T> {
   key: string;
@@ -42,62 +43,53 @@ export function DataTable<T extends Record<string, any>>({
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  // Enhanced multi-field search - searches ALL specified keys and nested values
-  const filteredData = data.filter((item) => {
-    if (!search.trim()) return true;
-    
+  // Debounced search via useMemo on the data
+  const filteredData = useMemo(() => {
+    if (!search.trim()) return data;
     const query = search.toLowerCase().trim();
-    
-    // If searchKeys provided, use them
-    if (searchKeys.length > 0) {
-      return searchKeys.some((key) => {
-        // Support nested keys like 'materials.name'
-        const keys = key.split('.');
-        let value: any = item;
-        for (const k of keys) {
-          value = value?.[k];
-        }
-        
-        if (value === null || value === undefined) return false;
-        
-        // Handle different value types
-        if (typeof value === 'string') {
-          return value.toLowerCase().includes(query);
-        }
-        if (typeof value === 'number') {
-          return value.toString().includes(query);
-        }
-        if (Array.isArray(value)) {
-          return value.some(v => 
-            typeof v === 'string' && v.toLowerCase().includes(query)
-          );
+
+    return data.filter((item) => {
+      if (searchKeys.length > 0) {
+        return searchKeys.some((key) => {
+          const keys = key.split('.');
+          let value: any = item;
+          for (const k of keys) {
+            value = value?.[k];
+          }
+          if (value === null || value === undefined) return false;
+          if (typeof value === 'string') return value.toLowerCase().includes(query);
+          if (typeof value === 'number') return value.toString().includes(query);
+          if (Array.isArray(value)) {
+            return value.some(v => typeof v === 'string' && v.toLowerCase().includes(query));
+          }
+          return false;
+        });
+      }
+      const searchAllValues = (obj: any): boolean => {
+        for (const value of Object.values(obj)) {
+          if (value === null || value === undefined) continue;
+          if (typeof value === 'string' && value.toLowerCase().includes(query)) return true;
+          if (typeof value === 'number' && value.toString().includes(query)) return true;
+          if (typeof value === 'object' && !Array.isArray(value)) {
+            if (searchAllValues(value)) return true;
+          }
         }
         return false;
-      });
-    }
-    
-    // Fallback: search all string/number values in the item
-    const searchAllValues = (obj: any): boolean => {
-      for (const value of Object.values(obj)) {
-        if (value === null || value === undefined) continue;
-        if (typeof value === 'string' && value.toLowerCase().includes(query)) {
-          return true;
-        }
-        if (typeof value === 'number' && value.toString().includes(query)) {
-          return true;
-        }
-        if (typeof value === 'object' && !Array.isArray(value)) {
-          if (searchAllValues(value)) return true;
-        }
-      }
-      return false;
-    };
-    
-    return searchAllValues(item);
-  });
+      };
+      return searchAllValues(item);
+    });
+  }, [data, search, searchKeys]);
 
   const totalPages = Math.ceil(filteredData.length / pageSize);
-  const paginatedData = filteredData.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedData = useMemo(
+    () => filteredData.slice((page - 1) * pageSize, page * pageSize),
+    [filteredData, page, pageSize]
+  );
+
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearch(e.target.value);
+    setPage(1);
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -107,25 +99,22 @@ export function DataTable<T extends Record<string, any>>({
         <Input
           placeholder={searchPlaceholder}
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+          onChange={handleSearchChange}
           className="pl-9"
         />
       </div>
 
-      {/* Table with horizontal scroll on mobile */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
+      {/* Table */}
+      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-sm">
         <ScrollArea className="w-full">
           <div className="min-w-[600px]">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/50">
+                <TableRow className="bg-muted/50 hover:bg-muted/50">
                   {columns.map((col) => (
-                    <TableHead 
-                      key={col.key} 
-                      className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''} whitespace-nowrap`}
+                    <TableHead
+                      key={col.key}
+                      className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''} whitespace-nowrap text-xs font-semibold uppercase tracking-wider`}
                     >
                       {col.header}
                     </TableHead>
@@ -134,11 +123,19 @@ export function DataTable<T extends Record<string, any>>({
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={columns.length} className="h-32 text-center">
-                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
-                    </TableCell>
-                  </TableRow>
+                  // Skeleton rows
+                  Array.from({ length: 6 }).map((_, rowIdx) => (
+                    <TableRow key={`skel-${rowIdx}`}>
+                      {columns.map((col) => (
+                        <TableCell
+                          key={col.key}
+                          className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''}`}
+                        >
+                          <Skeleton className="h-4 w-full max-w-[120px]" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
                 ) : paginatedData.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
@@ -147,10 +144,10 @@ export function DataTable<T extends Record<string, any>>({
                   </TableRow>
                 ) : (
                   paginatedData.map((item, index) => (
-                    <TableRow key={index} className="hover:bg-muted/30">
+                    <TableRow key={index} className="hover:bg-muted/30 transition-colors">
                       {columns.map((col) => (
-                        <TableCell 
-                          key={col.key} 
+                        <TableCell
+                          key={col.key}
                           className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''}`}
                         >
                           {col.render ? col.render(item) : item[col.key]}
@@ -169,26 +166,49 @@ export function DataTable<T extends Record<string, any>>({
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground text-center sm:text-left">
-            Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, filteredData.length)} of {filteredData.length}
+          <p className="text-xs text-muted-foreground text-center sm:text-left">
+            Showing <span className="font-semibold text-foreground">{((page - 1) * pageSize) + 1}–{Math.min(page * pageSize, filteredData.length)}</span> of <span className="font-semibold text-foreground">{filteredData.length}</span>
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
+              className="h-8 w-8 p-0"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="text-sm whitespace-nowrap">
-              Page {page} of {totalPages}
-            </span>
+            {/* Page number buttons */}
+            {Array.from({ length: Math.min(totalPages, 5) }).map((_, i) => {
+              let pageNum: number;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (page <= 3) {
+                pageNum = i + 1;
+              } else if (page >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = page - 2 + i;
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={page === pageNum ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setPage(pageNum)}
+                  className="h-8 w-8 p-0 text-xs"
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
             <Button
               variant="outline"
               size="sm"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
+              className="h-8 w-8 p-0"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
