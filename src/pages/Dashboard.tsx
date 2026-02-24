@@ -272,22 +272,22 @@ const Dashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-3">
-              {stats.categoriesWithCount.slice(0, 6).map((cat) => (
+              {stats.categoriesWithCount.slice(0, 12).map((cat) => (
                   <div
                     key={cat.id}
                     onClick={() => handleCategoryClick(cat.id, cat.name)}
-                    className="p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary cursor-pointer transition-all group"
+                    className="p-4 rounded-xl border bg-card hover:bg-accent hover:border-primary/40 hover:shadow-lg cursor-pointer transition-all duration-300 group"
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <CategoryIcon categoryName={cat.name} />
-                      <p className="font-medium text-sm truncate">{cat.name}</p>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <CategoryIcon categoryName={cat.name} size="md" />
+                      <p className="font-semibold text-sm truncate group-hover:text-primary transition-colors">{cat.name}</p>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-bold">{cat.count}</span>
-                      <span className="text-xs text-muted-foreground">items</span>
+                      <span className="text-3xl font-bold tracking-tight">{cat.count}</span>
+                      <span className="text-xs text-muted-foreground font-medium">items</span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {cat.totalStock.toLocaleString()} units total
+                    <p className="text-xs text-muted-foreground mt-1 font-medium">
+                      {cat.totalStock.toLocaleString()} units in stock
                     </p>
                   </div>
               ))}

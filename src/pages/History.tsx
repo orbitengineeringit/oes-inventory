@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Search, Clock, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Edit, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Clock, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Edit, ChevronLeft, ChevronRight, Package } from 'lucide-react';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
 import { HistoryDetailDialog } from '@/components/history/HistoryDetailDialog';
 import { SkeletonCards, SkeletonTimeline } from '@/components/ui/skeleton-table';
@@ -199,24 +200,25 @@ const History = () => {
             return (
               <Card
                 key={item.id}
-                className="hover:shadow-md transition-all cursor-pointer hover:border-primary/30 group"
+                className="hover:shadow-lg transition-all cursor-pointer hover:border-primary/40 group border-l-4"
+                style={{ borderLeftColor: badge.className.includes('green') ? '#16a34a' : badge.className.includes('orange') ? '#ea580c' : badge.className.includes('blue') ? '#2563eb' : badge.className.includes('teal') ? '#0d9488' : badge.className.includes('yellow') ? '#ca8a04' : badge.className.includes('purple') ? '#9333ea' : '#64748b' }}
                 onClick={() => { setSelectedItem(item); setDetailOpen(true); }}
               >
                 <CardContent className="p-3 sm:p-4">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-muted group-hover:bg-primary/10 transition-colors shrink-0">
+                    <div className="p-2 rounded-xl bg-muted/80 group-hover:bg-primary/10 transition-colors shrink-0">
                       {getActionIcon(item.action_type)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <Badge variant="outline" className={`text-[11px] ${badge.className}`}>
+                      <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                        <Badge variant="outline" className={`text-[11px] font-semibold ${badge.className}`}>
                           {badge.label}
                         </Badge>
-                        <span className="text-sm font-semibold truncate">
+                        <span className="text-sm font-bold truncate">
                           {item.material_name || 'Unknown Material'}
                         </span>
                         {item.quantity && (
-                          <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-muted">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                             ×{item.quantity}
                           </span>
                         )}
@@ -227,16 +229,16 @@ const History = () => {
                           <p>👤 <span className="text-foreground font-medium">{item.user_email}</span></p>
                         )}
                         {item.employee_name && <p>Employee: <span className="text-foreground">{item.employee_name}</span></p>}
-                        {item.site_name && <p>Site: <span className="text-foreground">{item.site_name}</span></p>}
+                        {item.site_name && <p>🏗️ Site: <span className="text-foreground">{item.site_name}</span></p>}
                         {item.field_changed && (
-                          <p className="text-yellow-600">
-                            Changed: {item.field_changed} • "{item.old_value}" → "{item.new_value}"
+                          <p className="text-yellow-600 font-medium">
+                            ✏️ {item.field_changed}: "{item.old_value}" → "{item.new_value}"
                           </p>
                         )}
                       </div>
                     </div>
                     <div className="text-right text-[11px] text-muted-foreground whitespace-nowrap shrink-0">
-                      <p className="font-medium">{new Date(item.created_at).toLocaleDateString()}</p>
+                      <p className="font-semibold text-foreground">{new Date(item.created_at).toLocaleDateString()}</p>
                       <p>{new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                   </div>

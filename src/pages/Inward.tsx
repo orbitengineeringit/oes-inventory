@@ -13,6 +13,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, UserPlus, Package } from 'lucide-react';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import type { Database } from '@/integrations/supabase/types';
 import { RequestSearchableSelect } from '@/components/ui/request-searchable-select';
 import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
@@ -114,7 +115,7 @@ const Inward = () => {
       const [txRes, matRes, venRes, locRes, reqRes] = await Promise.all([
         supabase
           .from('material_transactions')
-          .select('*, materials(name), vendors(name), store_locations:to_location_id(name)')
+          .select('*, materials(name, categories(name)), vendors(name), store_locations:to_location_id(name)')
           .eq('transaction_type', 'inward')
           .eq('is_cancelled', false)
           .order('created_at', { ascending: false }),
@@ -531,7 +532,12 @@ const Inward = () => {
     {
       key: 'material',
       header: 'Material',
-      render: (item: any) => item.materials?.name || '-'
+      render: (item: any) => (
+        <div className="flex items-center gap-2">
+          <CategoryIcon categoryName={item.materials?.categories?.name || item.category_name} />
+          <span className="font-medium">{item.materials?.name || '-'}</span>
+        </div>
+      )
     },
     { key: 'quantity', header: 'Qty' },
     { key: 'received_by', header: 'Received By', render: (item: any) => item.received_by || '-' },
