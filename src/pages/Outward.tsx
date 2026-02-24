@@ -397,6 +397,21 @@ const Outward = () => {
           }
         }
 
+        // Update corresponding material_assignment
+        const assignmentUpdate: any = {
+          material_id: materialId,
+          quantity: parseInt(quantity),
+          assigned_to_employee_id: issueType === 'employee' ? employeeId : siteEmployeeId || null,
+          assigned_to_site_id: issueType === 'site' ? siteId : null,
+          expected_return_date: isInstallation ? null : (expectedReturnDate || null),
+        };
+
+        await supabase
+          .from('material_assignments')
+          .update(assignmentUpdate)
+          .eq('transaction_id', editingTransaction.id)
+          .eq('is_active', true);
+
         toast.success('Outward entry updated successfully');
       } else {
         const { data: newTx, error } = await supabase
