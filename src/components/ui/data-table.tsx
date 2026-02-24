@@ -173,7 +173,7 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-2 pb-2">
           <p className="text-xs text-muted-foreground text-center sm:text-left">
             Showing <span className="font-semibold text-foreground">{((page - 1) * pageSize) + 1}–{Math.min(page * pageSize, filteredData.length)}</span> of <span className="font-semibold text-foreground">{filteredData.length}</span>
           </p>

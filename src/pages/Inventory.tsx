@@ -261,23 +261,33 @@ const Inventory = () => {
           description="Monitor and manage your material stock levels across all sites"
           className="pb-0 mb-0"
         />
-        <div className="flex items-center gap-2 bg-muted/40 p-1 rounded-xl w-fit">
+        <div className="flex items-center gap-1.5 bg-background/40 backdrop-blur-xl p-1.5 rounded-[20px] border border-white/20 shadow-xl w-fit">
           <Button
-            variant={viewType === 'grid' ? 'secondary' : 'ghost'}
+            variant="ghost"
             size="sm"
-            className={cn("h-8 rounded-lg transition-all", viewType === 'grid' && "shadow-sm bg-background")}
+            className={cn(
+              "h-9 px-5 rounded-[14px] transition-all duration-500 font-black text-[10px] uppercase tracking-widest",
+              viewType === 'grid'
+                ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-[0_5px_15px_-5px_rgba(249,115,22,0.5)] scale-105 ring-1 ring-white/20"
+                : "text-muted-foreground/60 hover:text-primary hover:bg-primary/10"
+            )}
             onClick={() => setViewType('grid')}
           >
-            <LayoutGrid className="h-4 w-4 mr-1.5" />
+            <LayoutGrid className={cn("h-3.5 w-3.5 mr-2 transition-all", viewType === 'grid' ? "rotate-0 scale-110" : "-rotate-12 opacity-50")} />
             Grid
           </Button>
           <Button
-            variant={viewType === 'list' ? 'secondary' : 'ghost'}
+            variant="ghost"
             size="sm"
-            className={cn("h-8 rounded-lg transition-all", viewType === 'list' && "shadow-sm bg-background")}
+            className={cn(
+              "h-9 px-5 rounded-[14px] transition-all duration-500 font-black text-[10px] uppercase tracking-widest",
+              viewType === 'list'
+                ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-[0_5px_15px_-5px_rgba(249,115,22,0.5)] scale-105 ring-1 ring-white/20"
+                : "text-muted-foreground/60 hover:text-primary hover:bg-primary/10"
+            )}
             onClick={() => setViewType('list')}
           >
-            <List className="h-4 w-4 mr-1.5" />
+            <List className={cn("h-3.5 w-3.5 mr-2 transition-all", viewType === 'list' ? "rotate-0 scale-110" : "rotate-12 opacity-50")} />
             List
           </Button>
         </div>
@@ -437,7 +447,7 @@ const Inventory = () => {
                   </div>
 
                   <div className="space-y-1.5 flex-1">
-                    <h3 className="text-lg font-bold leading-tight group-hover:text-primary transition-colors line-clamp-2">
+                    <h3 className="text-lg font-bold leading-tight text-foreground group-hover:text-primary transition-colors line-clamp-2">
                       {item.material_name}
                     </h3>
                   </div>
@@ -511,7 +521,7 @@ const Inventory = () => {
           })}
         </div>
       ) : (
-        <div className="bg-background/60 backdrop-blur-sm border rounded-[32px] overflow-hidden shadow-xl">
+        <div className="bg-background/80 backdrop-blur-md border rounded-[32px] overflow-hidden shadow-xl p-2 sm:p-4">
           <DataTable
             data={filteredAndSortedData}
             columns={columns}

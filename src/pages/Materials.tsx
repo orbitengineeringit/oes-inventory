@@ -32,7 +32,7 @@ const Materials = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
-  
+
   // Filters
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [locationFilter, setLocationFilter] = useState('all');
@@ -61,14 +61,14 @@ const Materials = () => {
         supabase.from('categories').select('*').eq('is_active', true).order('name'),
         supabase.from('store_locations').select('*').eq('is_active', true).order('name')
       ]);
-      
+
       // Enrich materials with searchable computed fields
       const enrichedMaterials = (matRes.data || []).map((m: any) => ({
         ...m,
         category_name: m.categories?.name || '',
         location_name: m.store_locations?.name || ''
       }));
-      
+
       setMaterials(enrichedMaterials);
       setCategories(catRes.data || []);
       setLocations(locRes.data || []);
@@ -120,7 +120,7 @@ const Materials = () => {
   const handleSave = async () => {
     // Clear previous errors
     clearErrors();
-    
+
     let hasErrors = false;
 
     // Validate name (required)
@@ -167,14 +167,14 @@ const Materials = () => {
           .from('materials')
           .update(materialData)
           .eq('id', editingMaterial.id);
-        
+
         if (error) throw error;
         toast.success('Material updated successfully');
       } else {
         const { error } = await supabase
           .from('materials')
           .insert(materialData);
-        
+
         if (error) throw error;
         toast.success('Material added successfully');
       }
@@ -299,14 +299,17 @@ const Materials = () => {
         </Select>
       </div>
 
-      <DataTable
-        data={filteredMaterials}
-        columns={columns}
-        searchPlaceholder="Search by name, description, category, unit, location..."
-        searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
-        isLoading={loading}
-        emptyMessage="No materials found. Add your first material!"
-      />
+      <div className="bg-background/80 backdrop-blur-md border rounded-[32px] overflow-hidden shadow-xl p-2 sm:p-4">
+        <DataTable
+          data={filteredMaterials}
+          columns={columns}
+          searchPlaceholder="Search by name, description, category, unit, location..."
+          searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
+          isLoading={loading}
+          emptyMessage="No materials found. Add your first material!"
+          className="border-none"
+        />
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
@@ -315,7 +318,7 @@ const Materials = () => {
               {editingMaterial ? 'Edit Material' : 'Add Material'}
             </DialogTitle>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="name">Name *</Label>
@@ -351,8 +354,8 @@ const Materials = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="unit">Unit *</Label>
-                <Select 
-                  value={unit} 
+                <Select
+                  value={unit}
                   onValueChange={(v) => {
                     setUnit(v);
                     setUnitError('');
@@ -376,8 +379,8 @@ const Materials = () => {
 
             <div className="space-y-2">
               <Label htmlFor="location">Store Location *</Label>
-              <Select 
-                value={locationId} 
+              <Select
+                value={locationId}
                 onValueChange={(v) => {
                   setLocationId(v);
                   setLocationError('');

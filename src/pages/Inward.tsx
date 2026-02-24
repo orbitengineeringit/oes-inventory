@@ -41,7 +41,7 @@ const Inward = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
-  
+
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
@@ -68,7 +68,7 @@ const Inward = () => {
   const [locationId, setLocationId] = useState('');
   const [remarks, setRemarks] = useState('');
   const [selectedRequestId, setSelectedRequestId] = useState('');
-  
+
   // Dynamic serial numbers based on quantity
   const [serialNumbers, setSerialNumbers] = useState<string[]>(['']);
 
@@ -76,7 +76,7 @@ const Inward = () => {
   const [newVendorName, setNewVendorName] = useState('');
   const [newVendorPhone, setNewVendorPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
-  
+
   // Filters
   const [vendorFilter, setVendorFilter] = useState('all');
   const [conditionFilter, setConditionFilter] = useState('all');
@@ -161,14 +161,14 @@ const Inward = () => {
         const employeeIds = reqRes.data
           .map(r => r.requested_by_employee_id)
           .filter((id): id is string => !!id);
-        
+
         let employeeMap = new Map<string, string>();
         if (employeeIds.length > 0) {
           const { data: employees } = await supabase
             .from('employees')
             .select('id, name')
             .in('id', employeeIds);
-          
+
           employees?.forEach(e => employeeMap.set(e.id, e.name));
         }
 
@@ -187,7 +187,7 @@ const Inward = () => {
           requester_name: r.requested_by_employee_id ? employeeMap.get(r.requested_by_employee_id) || null : null,
           requested_by_employee_id: r.requested_by_employee_id
         }));
-        
+
         setEligibleRequests(processed);
       }
     } catch (error) {
@@ -327,7 +327,7 @@ const Inward = () => {
           .from('material_transactions')
           .update(txData)
           .eq('id', editingTransaction.id);
-        
+
         if (error) throw error;
 
         await supabase.from('material_history').insert({
@@ -423,7 +423,7 @@ const Inward = () => {
           .insert(txData)
           .select()
           .single();
-        
+
         if (error) throw error;
 
         await supabase.from('material_history').insert({
@@ -443,7 +443,7 @@ const Inward = () => {
           serial_numbers: serialNumbersArray,
           created_by: userId || null
         });
-        
+
         // Update inventory with serial numbers
         const { data: existingInv } = await supabase
           .from('inventory')
@@ -456,7 +456,7 @@ const Inward = () => {
           const existingSerials = existingInv.serial_numbers || [];
           await supabase
             .from('inventory')
-            .update({ 
+            .update({
               quantity: (existingInv.quantity || 0) + parseInt(quantity),
               serial_numbers: [...existingSerials, ...serialNumbersArray]
             })
@@ -473,7 +473,7 @@ const Inward = () => {
         // If a request is selected from dropdown, complete the workflow
         if (selectedRequestId) {
           const selectedReq = eligibleRequests.find(r => r.id === selectedRequestId);
-          
+
           if (selectedReq) {
             await supabase
               .from('material_requests')
@@ -638,19 +638,22 @@ const Inward = () => {
         </Select>
       </div>
 
-      <DataTable
-        data={transactions.filter(tx => {
-          if (vendorFilter !== 'all' && tx.vendor_id !== vendorFilter) return false;
-          if (conditionFilter !== 'all' && tx.condition !== conditionFilter) return false;
-          if (locationFilter !== 'all' && tx.to_location_id !== locationFilter) return false;
-          return true;
-        })}
-        columns={columns}
-        searchPlaceholder="Search by material, date, receiver, invoice, serial, vendor, condition..."
-        searchKeys={['material_name', 'transaction_date', 'received_by', 'invoice_number', 'po_number', 'remarks', 'vendor_name', 'location_name', 'condition', 'serial_numbers']}
-        isLoading={loading}
-        emptyMessage="No inward entries found"
-      />
+      <div className="bg-background/80 backdrop-blur-md border rounded-[32px] overflow-hidden shadow-xl p-2 sm:p-4">
+        <DataTable
+          data={transactions.filter(tx => {
+            if (vendorFilter !== 'all' && tx.vendor_id !== vendorFilter) return false;
+            if (conditionFilter !== 'all' && tx.condition !== conditionFilter) return false;
+            if (locationFilter !== 'all' && tx.to_location_id !== locationFilter) return false;
+            return true;
+          })}
+          columns={columns}
+          searchPlaceholder="Search by material, date, receiver, invoice, serial, vendor, condition..."
+          searchKeys={['material_name', 'transaction_date', 'received_by', 'invoice_number', 'po_number', 'remarks', 'vendor_name', 'location_name', 'condition', 'serial_numbers']}
+          isLoading={loading}
+          emptyMessage="No inward entries found"
+          className="border-none"
+        />
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
@@ -662,7 +665,7 @@ const Inward = () => {
               {editingTransaction ? 'Update the inward entry details.' : 'Add a new inward entry to your inventory.'}
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
             {/* Link to Material Request - DROPDOWN ONLY (NO manual typing) */}
             {!editingTransaction && eligibleRequests.length > 0 && (
@@ -882,7 +885,7 @@ const Inward = () => {
             <DialogTitle>Add New Vendor</DialogTitle>
             <DialogDescription>Add a new vendor to the system.</DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="vendorName">Vendor Name *</Label>

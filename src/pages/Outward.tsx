@@ -26,7 +26,7 @@ const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
   const { user } = useAuth();
   const userId = user?.id;
-  
+
   const [transactions, setTransactions] = useState<any[]>([]);
   const [materials, setMaterials] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -138,7 +138,7 @@ const Outward = () => {
       const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
       const stock = inv?.quantity || 0;
       setAvailableStock(stock);
-      
+
       if (parseInt(quantity) > stock) {
         setStockWarning(`Only ${stock} units available in stock!`);
       } else {
@@ -149,7 +149,7 @@ const Outward = () => {
         .filter(i => i.material_id === materialId)
         .reduce((sum, i) => sum + (i.quantity || 0), 0);
       setAvailableStock(totalStock);
-      
+
       if (parseInt(quantity) > totalStock) {
         setStockWarning(`Only ${totalStock} units available in total stock!`);
       } else {
@@ -174,7 +174,7 @@ const Outward = () => {
         supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
         supabase.from('inventory').select('*')
       ]);
-      
+
       // Enrich transactions with searchable computed fields
       const enrichedTransactions = (txRes.data || []).map((tx: any) => ({
         ...tx,
@@ -184,7 +184,7 @@ const Outward = () => {
         purpose_name: tx.purposes?.name || '',
         location_name: tx.store_locations?.name || ''
       }));
-      
+
       setTransactions(enrichedTransactions);
       setMaterials(matRes.data || []);
       setEmployees(empRes.data || []);
@@ -280,7 +280,7 @@ const Outward = () => {
         const inv = inventory.find(i => i.material_id === materialId && i.store_location_id === fromLocationId);
         stockToCheck = inv?.quantity || 0;
       }
-      
+
       if (parseInt(quantity) > stockToCheck) {
         toast.error(`Insufficient stock! Only ${stockToCheck} units available.`);
         return;
@@ -323,7 +323,7 @@ const Outward = () => {
           .from('material_transactions')
           .update(txData)
           .eq('id', editingTransaction.id);
-        
+
         if (error) throw error;
 
         await supabase.from('material_history').insert({
@@ -420,7 +420,7 @@ const Outward = () => {
           .insert(txData)
           .select()
           .single();
-        
+
         if (error) throw error;
 
         await supabase.from('material_history').insert({
@@ -457,7 +457,7 @@ const Outward = () => {
             );
             await supabase
               .from('inventory')
-              .update({ 
+              .update({
                 quantity: Math.max(0, (existingInv.quantity || 0) - parseInt(quantity)),
                 serial_numbers: remainingSerials
               })
@@ -569,17 +569,17 @@ const Outward = () => {
       header: 'Actions',
       render: (item: any) => (
         <div className="flex gap-1">
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => openChallan(item)}
             title="Print Delivery Challan"
           >
             <Printer className="h-4 w-4" />
           </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setIssueSlipData({
                 challan_number: item.challan_number || `IS-${item.id.substring(0, 8).toUpperCase()}`,
@@ -670,14 +670,17 @@ const Outward = () => {
 
       <AdvancedFilters filters={filterConfig} />
 
-      <DataTable
-        data={filteredTransactions}
-        columns={columns}
-        searchPlaceholder="Search by material, employee, site, issued by, purpose, challan, date..."
-        searchKeys={['material_name', 'employee_name', 'site_name', 'issued_by', 'po_number', 'transaction_date', 'purpose_name', 'remarks', 'challan_number', 'location_name']}
-        isLoading={loading}
-        emptyMessage="No outward entries found"
-      />
+      <div className="bg-background/80 backdrop-blur-md border rounded-[32px] overflow-hidden shadow-xl p-2 sm:p-4">
+        <DataTable
+          data={filteredTransactions}
+          columns={columns}
+          searchPlaceholder="Search by material, employee, site, issued by, purpose, challan, date..."
+          searchKeys={['material_name', 'employee_name', 'site_name', 'issued_by', 'po_number', 'transaction_date', 'purpose_name', 'remarks', 'challan_number', 'location_name']}
+          isLoading={loading}
+          emptyMessage="No outward entries found"
+          className="border-none"
+        />
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
@@ -689,7 +692,7 @@ const Outward = () => {
               {editingTransaction ? 'Update the outward entry details.' : 'Issue materials to an employee or site.'}
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-4 py-4">
             <Tabs value={issueType} onValueChange={(v) => setIssueType(v as 'employee' | 'site')}>
               <TabsList className="grid w-full grid-cols-2">
@@ -758,7 +761,7 @@ const Outward = () => {
                         checked={selectedSerialNumbers.includes(serial)}
                         onCheckedChange={() => toggleSerialNumber(serial)}
                       />
-                      <label 
+                      <label
                         htmlFor={`serial-${index}`}
                         className="text-sm font-mono cursor-pointer"
                       >

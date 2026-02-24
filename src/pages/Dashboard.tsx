@@ -26,6 +26,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface CategoryWithCount {
   id: string;
@@ -60,7 +61,7 @@ const Dashboard = () => {
     categoriesWithCount: []
   });
   const [loading, setLoading] = useState(true);
-  
+
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
@@ -89,7 +90,7 @@ const Dashboard = () => {
         // Calculate stock quantities and identify low stock items
         const materialsWithStock = (inventoryRes.data || []) as any[];
         const categories = (categoriesRes.data || []) as any[];
-        
+
         let totalStock = 0;
         const lowStock: { id: string; name: string; quantity: number; unit: string }[] = [];
         const categoryStockMap: Record<string, { count: number; totalStock: number }> = {};
@@ -102,13 +103,13 @@ const Dashboard = () => {
         materialsWithStock.forEach((material) => {
           const qty = material.inventory?.reduce((sum: number, inv: any) => sum + (inv.quantity || 0), 0) || 0;
           totalStock += qty;
-          
+
           // Track by category
           if (material.category_id && categoryStockMap[material.category_id]) {
             categoryStockMap[material.category_id].count++;
             categoryStockMap[material.category_id].totalStock += qty;
           }
-          
+
           if (qty <= 5) {
             lowStock.push({
               id: material.id,
@@ -154,7 +155,7 @@ const Dashboard = () => {
   // Filter recent transactions
   const filteredTransactions = stats.recentTransactions.filter((tx) => {
     // Search filter
-    const matchesSearch = !searchTerm || 
+    const matchesSearch = !searchTerm ||
       tx.material_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       tx.performed_by?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       tx.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -213,296 +214,233 @@ const Dashboard = () => {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Dashboard"
-        description="Overview of your inventory and materials"
-      />
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-4 mb-6 sm:mb-8">
-        <StatCard
-          title="Materials"
-          value={stats.totalMaterials}
-          icon={Package}
-          subtitle="Active"
-        />
-        <StatCard
-          title="Stock"
-          value={stats.totalStockValue.toLocaleString()}
-          icon={TrendingUp}
-          subtitle="Units"
-        />
-        <StatCard
-          title="Sites"
-          value={stats.totalSites}
-          icon={Building2}
-          subtitle="Active"
-        />
-        <StatCard
-          title="Employees"
-          value={stats.totalEmployees}
-          icon={Users}
-          subtitle="Members"
-        />
-        <StatCard
-          title="Pending"
-          value={stats.pendingRequests}
-          icon={FileText}
-          subtitle="Requests"
-          iconClassName={stats.pendingRequests > 0 ? "bg-orange-500/10" : ""}
-        />
-        <StatCard
-          title="Low Stock"
-          value={stats.lowStockCount}
-          icon={AlertTriangle}
-          subtitle="Reorder"
-          iconClassName={stats.lowStockCount > 0 ? "bg-destructive/10" : "bg-green-500/10"}
-        />
+    <div className="space-y-8 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-foreground">
+            Good Session, <span className="text-primary italic">Admin!</span>
+          </h1>
+          <p className="text-muted-foreground font-medium mt-1">
+            Here's what's happening with Orbit Engineering today.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 bg-background/50 backdrop-blur-md p-2 rounded-2xl border shadow-sm">
+          <Calendar className="h-4 w-4 text-primary" />
+          <span className="text-sm font-bold">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+        </div>
       </div>
 
-      {/* Category Cards - Click to see history */}
-      {stats.categoriesWithCount.length > 0 && (
-        <Card className="mb-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Package className="h-5 w-5" />
-              Inventory by Category
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-3">
-              {stats.categoriesWithCount.slice(0, 12).map((cat) => (
-                  <div
-                    key={cat.id}
-                    onClick={() => handleCategoryClick(cat.id, cat.name)}
-                    className="p-4 rounded-xl border bg-card hover:bg-accent hover:border-primary/40 hover:shadow-lg cursor-pointer transition-all duration-300 group"
-                  >
-                    <div className="flex items-center gap-2.5 mb-3">
-                      <CategoryIcon categoryName={cat.name} size="md" />
-                      <p className="font-semibold text-sm truncate group-hover:text-primary transition-colors">{cat.name}</p>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-bold tracking-tight">{cat.count}</span>
-                      <span className="text-xs text-muted-foreground font-medium">items</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1 font-medium">
-                      {cat.totalStock.toLocaleString()} units in stock
-                    </p>
-                  </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Low Stock Alerts Section */}
-      {stats.lowStockItems.length > 0 && (
-        <Card className="mb-6 border-destructive/20 bg-destructive/5">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-5 w-5" />
-              Low Stock Alerts
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {stats.lowStockItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-background border border-destructive/20"
-                >
-                  <div>
-                    <p className="font-medium text-sm">{item.name}</p>
-                  </div>
-                  <Badge variant="destructive" className="text-xs">
-                    {item.quantity} {item.unit}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-            <Button
-              variant="link"
-              className="mt-4 p-0 h-auto text-primary"
-              onClick={() => navigate('/inventory')}
-            >
-              View all inventory →
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Recently Issued Items */}
-      {stats.recentTransactions.filter(t => ['issue_employee', 'issue_site', 'outward'].includes(t.action_type)).length > 0 && (
-        <Card className="mb-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <ArrowUpFromLine className="h-5 w-5" />
-              Recently Issued Items
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {stats.recentTransactions
-                .filter(t => ['issue_employee', 'issue_site', 'outward'].includes(t.action_type))
-                .slice(0, 5)
-                .map((tx) => {
-                  const badge = getActionBadge(tx.action_type);
-                  return (
-                    <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline" className={badge.className}>{badge.label}</Badge>
-                        <div>
-                          <p className="text-sm font-medium">{tx.material_name || 'Material'}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Qty: {tx.quantity} • {tx.employee_name || tx.site_name || '-'}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(tx.created_at), { addSuffix: true })}
-                      </span>
-                    </div>
-                  );
-                })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Quick Actions & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
-            <Button
-              variant="outline"
-              className="flex items-center justify-start gap-3 h-auto p-4 bg-green-500/10 hover:bg-green-500/20 border-green-500/20"
-              onClick={() => navigate('/inward')}
-            >
-              <ArrowDownToLine className="h-5 w-5 text-green-600" />
-              <span className="font-medium text-green-700">New Inward</span>
-            </Button>
-            <Button
-              variant="outline"
-              className="flex items-center justify-start gap-3 h-auto p-4 bg-orange-500/10 hover:bg-orange-500/20 border-orange-500/20"
-              onClick={() => navigate('/outward')}
-            >
-              <ArrowUpFromLine className="h-5 w-5 text-orange-600" />
-              <span className="font-medium text-orange-700">New Outward</span>
-            </Button>
-            <Button
-              variant="outline"
-              className="flex items-center justify-start gap-3 h-auto p-4 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/20"
-              onClick={() => navigate('/material-requests/new')}
-            >
-              <FileText className="h-5 w-5 text-blue-600" />
-              <span className="font-medium text-blue-700">New Request</span>
-            </Button>
-            <Button
-              variant="outline"
-              className="flex items-center justify-start gap-3 h-auto p-4 bg-purple-500/10 hover:bg-purple-500/20 border-purple-500/20"
-              onClick={() => navigate('/materials')}
-            >
-              <Package className="h-5 w-5 text-purple-600" />
-              <span className="font-medium text-purple-700">Add Material</span>
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Recent Activity with Filters */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <CardTitle className="text-lg">Recent Activity</CardTitle>
-              <div className="flex flex-wrap gap-2">
-                <div className="relative">
-                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 h-8 w-[140px]"
-                  />
-                </div>
-                <Select value={dateFilter} onValueChange={setDateFilter}>
-                  <SelectTrigger className="h-8 w-[100px]">
-                    <Calendar className="h-4 w-4 mr-1" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All time</SelectItem>
-                    <SelectItem value="today">Today</SelectItem>
-                    <SelectItem value="week">This week</SelectItem>
-                    <SelectItem value="month">This month</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select value={actionFilter} onValueChange={setActionFilter}>
-                  <SelectTrigger className="h-8 w-[110px]">
-                    <Filter className="h-4 w-4 mr-1" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All actions</SelectItem>
-                    <SelectItem value="inward">Inward</SelectItem>
-                    <SelectItem value="issue_employee">To Employee</SelectItem>
-                    <SelectItem value="issue_site">To Site</SelectItem>
-                    <SelectItem value="return">Return</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {filteredTransactions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                <Clock className="h-8 w-8 mb-2" />
-                <p>No activity found</p>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                {filteredTransactions.slice(0, 15).map((tx) => {
-                  const badge = getActionBadge(tx.action_type);
-                  return (
-                    <div
-                      key={tx.id}
-                      className="flex items-center justify-between py-2 border-b border-border last:border-0"
-                    >
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline" className={badge.className}>
-                          {badge.label}
-                        </Badge>
-                        <div>
-                          <p className="text-sm font-medium">{tx.material_name || 'Material'}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {tx.performed_by || 'System'} • Qty: {tx.quantity || '-'}
-                            {tx.employee_name && ` • ${tx.employee_name}`}
-                            {tx.site_name && ` • ${tx.site_name}`}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {formatDistanceToNow(new Date(tx.created_at), { addSuffix: true })}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+      {/* Stats Grid - Ultra Premium */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        {[
+          { title: "Materials", value: stats.totalMaterials, icon: Package, color: "primary", subtitle: "Active Items" },
+          { title: "Stock", value: stats.totalStockValue.toLocaleString(), icon: TrendingUp, color: "emerald", subtitle: "Total Units" },
+          { title: "Sites", value: stats.totalSites, icon: Building2, color: "blue", subtitle: "Connected Sites" },
+          { title: "Employees", value: stats.totalEmployees, icon: Users, color: "purple", subtitle: "Active Staff" },
+          { title: "Pending", value: stats.pendingRequests, icon: FileText, color: "orange", subtitle: "Awaiting Action", alert: stats.pendingRequests > 0 },
+          { title: "Low Stock", value: stats.lowStockCount, icon: AlertTriangle, color: "destructive", subtitle: "Needs Reorder", alert: stats.lowStockCount > 0 }
+        ].map((stat, i) => (
+          <div
+            key={i}
+            className={cn(
+              "group relative overflow-hidden p-4 rounded-[24px] border-2 transition-all duration-300 hover:scale-[1.05] hover:shadow-2xl shadow-md bg-background/60 backdrop-blur-sm",
+              stat.alert ? `border-${stat.color}-500/30 bg-${stat.color}-50/30 dark:bg-${stat.color}-900/10` : "border-transparent border-b-muted/20"
             )}
-            <Button
-              variant="link"
-              className="mt-4 p-0 h-auto text-primary"
-              onClick={() => navigate('/history')}
-            >
-              View full history →
-            </Button>
-          </CardContent>
-        </Card>
+          >
+            <div className={cn("absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity", `text-${stat.color}-600`)}>
+              <stat.icon className="h-20 w-20 rotate-12" />
+            </div>
+            <div className="flex flex-col gap-3 relative z-10">
+              <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center shadow-inner transition-transform group-hover:rotate-6",
+                `bg-${stat.color}-500/10 text-${stat.color}-600 dark:text-${stat.color}-400`
+              )}>
+                <stat.icon className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-black tracking-tighter">{stat.value}</h3>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">{stat.title}</p>
+                <p className="text-[9px] font-medium text-muted-foreground mt-0.5">{stat.subtitle}</p>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
-    </>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          {/* Recent Activity Card */}
+          <Card className="rounded-[32px] border-none shadow-xl bg-background/40 backdrop-blur-md overflow-hidden">
+            <CardHeader className="border-b bg-muted/20 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="h-6 w-1 rounded-full bg-primary" />
+                  <CardTitle className="text-lg font-bold">Live Inventory Stream</CardTitle>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="Search live..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-8 h-8 w-[160px] text-xs bg-muted/40 border-none rounded-lg focus-visible:ring-primary/30"
+                    />
+                  </div>
+                  <Select value={actionFilter} onValueChange={setActionFilter}>
+                    <SelectTrigger className="h-8 w-[110px] text-xs bg-muted/40 border-none rounded-lg">
+                      <SelectValue placeholder="Action" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      <SelectItem value="all">All Stream</SelectItem>
+                      <SelectItem value="inward">Inwards</SelectItem>
+                      <SelectItem value="issue_employee">Empl Issued</SelectItem>
+                      <SelectItem value="issue_site">Site Issued</SelectItem>
+                      <SelectItem value="return">Returns</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {filteredTransactions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground opacity-40">
+                  <Clock className="h-10 w-10 mb-3" />
+                  <p className="font-bold">Quiet on the floor today</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/30">
+                  {filteredTransactions.slice(0, 10).map((tx) => {
+                    const badge = getActionBadge(tx.action_type);
+                    return (
+                      <div
+                        key={tx.id}
+                        className="flex items-center justify-between p-4 hover:bg-primary/5 transition-colors group cursor-default"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={cn("px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter border", badge.className)}>
+                            {badge.label}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold group-hover:text-primary transition-colors">{tx.material_name || 'Generic Material'}</p>
+                            <p className="text-[11px] text-muted-foreground font-medium">
+                              <span className="text-foreground/70">{tx.performed_by || 'Unknown'}</span>
+                              <span className="mx-1.5 opacity-30">•</span>
+                              Qty: <span className="font-bold text-foreground/80">{tx.quantity || '-'}</span>
+                              {tx.employee_name && <><span className="mx-1.5 opacity-30">•</span><span>{tx.employee_name}</span></>}
+                              {tx.site_name && <><span className="mx-1.5 opacity-30">•</span><span>{tx.site_name}</span></>}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] font-bold text-muted-foreground/60 flex items-center gap-1 justify-end uppercase">
+                            <Clock className="h-3 w-3" />
+                            {formatDistanceToNow(new Date(tx.created_at), { addSuffix: true })}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="p-4 bg-muted/10 border-t">
+                <Button
+                  variant="ghost"
+                  className="w-full text-xs font-bold text-primary hover:bg-primary/5"
+                  onClick={() => navigate('/history')}
+                >
+                  Explore Complete Audit Logs →
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          {/* Quick Actions - Floating Power */}
+          <Card className="rounded-[32px] border-none shadow-xl bg-gradient-to-br from-primary/10 to-transparent backdrop-blur-md overflow-hidden">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-bold">Fast Commands</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-3 p-4">
+              {[
+                { label: 'Inward', icon: ArrowDownToLine, color: 'emerald', path: '/inward' },
+                { label: 'Outward', icon: ArrowUpFromLine, color: 'orange', path: '/outward' },
+                { label: 'New Req', icon: FileText, color: 'blue', path: '/material-requests/new' },
+                { label: 'Inventory', icon: Package, color: 'purple', path: '/inventory' }
+              ].map((btn, i) => (
+                <Button
+                  key={i}
+                  variant="ghost"
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-2 h-auto py-5 rounded-2xl border transition-all hover:scale-105 active:scale-95 group shadow-sm",
+                    `bg-${btn.color}-500/5 border-${btn.color}-500/20 hover:bg-${btn.color}-500/20 hover:border-${btn.color}-500/40`
+                  )}
+                  onClick={() => navigate(btn.path)}
+                >
+                  <btn.icon className={cn("h-6 w-6 transition-transform group-hover:-translate-y-1", `text-${btn.color}-600`)} />
+                  <span className={cn("font-bold text-[11px] uppercase tracking-wider", `text-${btn.color}-700`)}>{btn.label}</span>
+                </Button>
+              ))}
+            </CardContent>
+          </Card>
+
+          {/* Low Stock Alerts - Urgent Look */}
+          {stats.lowStockItems.length > 0 && (
+            <Card className="rounded-[32px] border-none shadow-xl bg-destructive/5 dark:bg-destructive/10 backdrop-blur-md overflow-hidden border-l-4 border-l-destructive">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg font-bold text-destructive flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 animate-pulse" />
+                  Urgent Reorder
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 space-y-3">
+                {stats.lowStockItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between p-3 rounded-2xl bg-background/50 border border-destructive/10 hover:border-destructive/30 transition-colors"
+                  >
+                    <p className="font-bold text-sm truncate pr-2">{item.name}</p>
+                    <div className="flex flex-col items-end shrink-0">
+                      <span className="text-xs font-black text-destructive">{item.quantity} {item.unit}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase opacity-60">Remaining</span>
+                    </div>
+                  </div>
+                ))}
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="w-full mt-2 rounded-xl font-bold uppercase tracking-tighter text-[10px]"
+                  onClick={() => navigate('/inventory')}
+                >
+                  Manage Stock Levels
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Category Quick Switch */}
+          <Card className="rounded-[32px] border-none shadow-xl bg-background/40 backdrop-blur-md">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-bold">Quick Categories</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <div className="flex flex-wrap gap-2">
+                {stats.categoriesWithCount.slice(0, 8).map((cat) => (
+                  <Badge
+                    key={cat.id}
+                    variant="secondary"
+                    className="px-3 py-1.5 rounded-full cursor-pointer hover:bg-primary hover:text-white transition-all font-bold text-[10px] uppercase tracking-widest border-none shadow-sm"
+                    onClick={() => handleCategoryClick(cat.id, cat.name)}
+                  >
+                    {cat.name} ({cat.count})
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
   );
 };
 
