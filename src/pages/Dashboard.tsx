@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { SkeletonCards, SkeletonTimeline } from '@/components/ui/skeleton-table';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -199,9 +201,14 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <>
+        <PageHeader title="Dashboard" description="Overview of your inventory and materials" />
+        <div className="space-y-6">
+          <SkeletonCards count={6} />
+          <SkeletonCards count={4} />
+          <SkeletonTimeline count={4} />
+        </div>
+      </>
     );
   }
 
@@ -266,20 +273,23 @@ const Dashboard = () => {
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 sm:gap-3">
               {stats.categoriesWithCount.slice(0, 6).map((cat) => (
-                <div
-                  key={cat.id}
-                  onClick={() => handleCategoryClick(cat.id, cat.name)}
-                  className="p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary cursor-pointer transition-all"
-                >
-                  <p className="font-medium text-sm truncate">{cat.name}</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-2xl font-bold">{cat.count}</span>
-                    <span className="text-xs text-muted-foreground">items</span>
+                  <div
+                    key={cat.id}
+                    onClick={() => handleCategoryClick(cat.id, cat.name)}
+                    className="p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary cursor-pointer transition-all group"
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <CategoryIcon categoryName={cat.name} />
+                      <p className="font-medium text-sm truncate">{cat.name}</p>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-bold">{cat.count}</span>
+                      <span className="text-xs text-muted-foreground">items</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {cat.totalStock.toLocaleString()} units total
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {cat.totalStock.toLocaleString()} units total
-                  </p>
-                </div>
               ))}
             </div>
           </CardContent>
