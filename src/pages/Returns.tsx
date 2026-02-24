@@ -18,8 +18,7 @@ import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
 type MaterialCondition = Database['public']['Enums']['material_condition'];
 
-// Purposes that ALLOW returns (not installation)
-const ALLOWED_RETURN_PURPOSES = ['demo', 'testing', 'site testing'];
+// All purposes now allow returns (including installation for unused items)
 
 const Returns = () => {
   const { currentEmployee } = useEmployeeSession();
@@ -67,31 +66,22 @@ const Returns = () => {
         supabase.from('materials').select('id, name').eq('is_active', true).order('name')
       ]);
       
-      // Filter out installation items - only show items that were issued for allowed purposes
+      // All assignments are now returnable (including installation - for unused items)
       const allAssignments = assignRes.data || [];
-      const filteredAssignments = allAssignments.filter(assignment => {
-        // Get the purpose from the related transaction
-        const transaction = assignment.material_transactions;
-        if (!transaction) return true; // If no transaction, allow return
-        
-        const purposeName = transaction.purposes?.name?.toLowerCase() || '';
-        
-        // If purpose is installation, do NOT show in returns
-        if (purposeName.includes('installation')) {
-          return false;
-        }
-        
-        return true;
-      });
       
-      // Enrich assignments with searchable computed fields
-      const enrichedAssignments = filteredAssignments.map((a: any) => ({
-        ...a,
-        material_name: a.materials?.name || '',
-        employee_name: a.employees?.name || '',
-        site_name: a.sites?.name || '',
-        challan_number: a.material_transactions?.challan_number || ''
-      }));
+      // Enrich assignments with searchable computed fields and purpose info
+      const enrichedAssignments = allAssignments.map((a: any) => {
+        const purposeName = a.material_transactions?.purposes?.name || '';
+        return {
+          ...a,
+          material_name: a.materials?.name || '',
+          employee_name: a.employees?.name || '',
+          site_name: a.sites?.name || '',
+          challan_number: a.material_transactions?.challan_number || '',
+          purpose_name: purposeName,
+          is_installation: purposeName.toLowerCase().includes('installation'),
+        };
+      });
       
       setAssignments(enrichedAssignments);
       setLocations(locRes.data || []);
@@ -234,7 +224,14 @@ const Returns = () => {
     {
       key: 'material',
       header: 'Material',
-      render: (item: any) => item.materials?.name || '-'
+      render: (item: any) => (
+        <div>
+          <span>{item.materials?.name || '-'}</span>
+          {item.is_installation && (
+            <Badge variant="outline" className="ml-1 text-[10px] bg-amber-500/10 text-amber-600 border-amber-300">Installation</Badge>
+          )}
+        </div>
+      )
     },
     { key: 'quantity', header: 'Qty' },
     {
@@ -325,7 +322,7 @@ const Returns = () => {
     <>
       <PageHeader
         title="Returns"
-        description="Process material returns from employees and sites (Installation items excluded)"
+        description="Process material returns from employees and sites (Including unused installation items)"
       />
 
       <AdvancedFilters filters={filterConfig} />
@@ -336,7 +333,7 @@ const Returns = () => {
         searchPlaceholder="Search by material, employee, site, quantity, status..."
         searchKeys={['material_name', 'employee_name', 'site_name', 'quantity', 'status', 'challan_number']}
         isLoading={loading}
-        emptyMessage="No pending returns (Installation items are excluded from returns)"
+        emptyMessage="No pending returns"
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -355,12 +352,24 @@ const Returns = () => {
                 <p className="text-sm text-muted-foreground">
                   Qty: {selectedAssignment.quantity}
                 </p>
+                {selectedAssignment.purpose_name && (
+                  <p className="text-sm text-muted-foreground">
+                    Purpose: <span className="font-medium text-foreground">{selectedAssignment.purpose_name}</span>
+                  </p>
+                )}
                 {selectedAssignment.material_transactions?.challan_number && (
                   <p className="text-sm text-muted-foreground">
                     Original Challan: <span className="font-mono font-medium text-foreground">{selectedAssignment.material_transactions.challan_number}</span>
                   </p>
                 )}
               </div>
+
+              {selectedAssignment.is_installation && (
+                <div className="p-3 rounded-lg border border-amber-300 bg-amber-500/10 text-sm">
+                  <p className="font-medium text-amber-700">⚠️ Installation Item</p>
+                  <p className="text-muted-foreground mt-1">Only return unused/leftover items. Used items should not be returned.</p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
