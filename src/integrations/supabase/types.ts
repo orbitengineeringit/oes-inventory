@@ -1115,6 +1115,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      reset_employee_pin: { Args: { _employee_id: string }; Returns: boolean }
       set_employee_pin: {
         Args: { _employee_id: string; _new_pin: string; _old_pin: string }
         Returns: boolean

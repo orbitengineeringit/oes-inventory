@@ -56,9 +56,9 @@ const Returns = () => {
   const fetchData = async () => {
     try {
       const [assignRes, locRes, purRes, matRes] = await Promise.all([
-        supabase
+      supabase
           .from('material_assignments')
-          .select('*, materials(name), employees(name), sites(name), material_transactions(purpose_id, purposes(name))')
+          .select('*, materials(name), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
           .eq('is_active', true)
           .eq('status', 'assigned')
           .order('assigned_date', { ascending: false }),
@@ -89,7 +89,8 @@ const Returns = () => {
         ...a,
         material_name: a.materials?.name || '',
         employee_name: a.employees?.name || '',
-        site_name: a.sites?.name || ''
+        site_name: a.sites?.name || '',
+        challan_number: a.material_transactions?.challan_number || ''
       }));
       
       setAssignments(enrichedAssignments);
@@ -257,6 +258,13 @@ const Returns = () => {
         : '-'
     },
     {
+      key: 'challan_number',
+      header: 'Issue Slip / Challan',
+      render: (item: any) => item.challan_number 
+        ? <Badge variant="outline" className="font-mono text-xs">{item.challan_number}</Badge>
+        : <span className="text-xs text-muted-foreground">-</span>
+    },
+    {
       key: 'status',
       header: 'Status',
       render: (item: any) => (
@@ -326,7 +334,7 @@ const Returns = () => {
         data={filteredAssignments}
         columns={columns}
         searchPlaceholder="Search by material, employee, site, quantity, status..."
-        searchKeys={['material_name', 'employee_name', 'site_name', 'quantity', 'status']}
+        searchKeys={['material_name', 'employee_name', 'site_name', 'quantity', 'status', 'challan_number']}
         isLoading={loading}
         emptyMessage="No pending returns (Installation items are excluded from returns)"
       />
@@ -339,7 +347,7 @@ const Returns = () => {
           
           {selectedAssignment && (
             <div className="space-y-4 py-4">
-              <div className="p-3 bg-muted rounded-lg">
+              <div className="p-3 bg-muted rounded-lg space-y-1">
                 <p className="font-medium">{selectedAssignment.materials?.name}</p>
                 <p className="text-sm text-muted-foreground">
                   Assigned to: {selectedAssignment.employees?.name || selectedAssignment.sites?.name}
@@ -347,6 +355,11 @@ const Returns = () => {
                 <p className="text-sm text-muted-foreground">
                   Qty: {selectedAssignment.quantity}
                 </p>
+                {selectedAssignment.material_transactions?.challan_number && (
+                  <p className="text-sm text-muted-foreground">
+                    Original Challan: <span className="font-mono font-medium text-foreground">{selectedAssignment.material_transactions.challan_number}</span>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

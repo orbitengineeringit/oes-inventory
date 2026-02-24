@@ -3,13 +3,14 @@ import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
+import { useUserRoles } from '@/hooks/useUserRoles';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2 } from 'lucide-react';
+import { Plus, Edit, Loader2, KeyRound } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type Employee = Database['public']['Tables']['employees']['Row'];
@@ -17,12 +18,16 @@ type Designation = Database['public']['Tables']['designations']['Row'];
 type EmployeeStatus = Database['public']['Enums']['employee_status'];
 
 const Employees = () => {
+  const { isOwner } = useUserRoles();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [resetPinDialogOpen, setResetPinDialogOpen] = useState(false);
+  const [resetPinEmployee, setResetPinEmployee] = useState<Employee | null>(null);
+  const [resettingPin, setResettingPin] = useState(false);
 
   // Form state
   const [name, setName] = useState('');
@@ -267,9 +272,21 @@ const Employees = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: Employee) => (
-        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
-          <Edit className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
+            <Edit className="h-4 w-4" />
+          </Button>
+          {isOwner() && item.pin_hash && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-orange-600 hover:text-orange-700"
+              onClick={() => { setResetPinEmployee(item); setResetPinDialogOpen(true); }}
+            >
+              <KeyRound className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
       )
     }
   ];
@@ -395,6 +412,47 @@ const Employees = () => {
             <Button onClick={handleSave} disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {editingEmployee ? 'Update' : 'Add'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset PIN Dialog */}
+      <Dialog open={resetPinDialogOpen} onOpenChange={setResetPinDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-orange-600" />
+              Reset PIN
+            </DialogTitle>
+            <DialogDescription>
+              This will clear the PIN for <strong>{resetPinEmployee?.name}</strong>. They will need to set a new PIN on their next action.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetPinDialogOpen(false)}>Cancel</Button>
+            <Button 
+              variant="destructive"
+              disabled={resettingPin}
+              onClick={async () => {
+                if (!resetPinEmployee) return;
+                setResettingPin(true);
+                try {
+                  const { data, error } = await supabase.rpc('reset_employee_pin', { _employee_id: resetPinEmployee.id });
+                  if (error) throw error;
+                  if (!data) throw new Error('Employee not found');
+                  toast.success(`PIN reset for ${resetPinEmployee.name}. They can set a new PIN on next action.`);
+                  setResetPinDialogOpen(false);
+                  fetchData();
+                } catch (err: any) {
+                  toast.error(err.message || 'Failed to reset PIN');
+                } finally {
+                  setResettingPin(false);
+                }
+              }}
+            >
+              {resettingPin && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Reset PIN
             </Button>
           </DialogFooter>
         </DialogContent>
