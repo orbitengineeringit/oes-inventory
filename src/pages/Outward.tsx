@@ -15,6 +15,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, AlertTriangle, Printer, FileText } from 'lucide-react';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
 import { IssueSlip } from '@/components/outward/IssueSlip';
@@ -162,7 +163,7 @@ const Outward = () => {
       const [txRes, matRes, empRes, siteRes, purRes, locRes, invRes] = await Promise.all([
         supabase
           .from('material_transactions')
-          .select('*, materials(name, unit), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
+          .select('*, materials(name, unit, categories(name)), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
           .in('transaction_type', ['issue_employee', 'issue_site', 'outward'])
           .eq('is_cancelled', false)
           .order('created_at', { ascending: false }),
@@ -529,7 +530,12 @@ const Outward = () => {
     {
       key: 'material',
       header: 'Material',
-      render: (item: any) => item.materials?.name || '-'
+      render: (item: any) => (
+        <div className="flex items-center gap-2">
+          <CategoryIcon categoryName={item.materials?.categories?.name || item.category_name} />
+          <span className="font-medium">{item.materials?.name || '-'}</span>
+        </div>
+      )
     },
     { key: 'quantity', header: 'Qty' },
     {

@@ -13,6 +13,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { RotateCcw, Loader2, CheckCircle2 } from 'lucide-react';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Database } from '@/integrations/supabase/types';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
@@ -60,7 +61,7 @@ const Returns = () => {
       const [assignRes, locRes, purRes, matRes] = await Promise.all([
       supabase
           .from('material_assignments')
-          .select('*, materials(name), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
+          .select('*, materials(name, categories(name)), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
           .eq('is_active', true)
           .eq('status', 'assigned')
           .order('assigned_date', { ascending: false }),
@@ -275,11 +276,14 @@ const Returns = () => {
       key: 'material',
       header: 'Material',
       render: (item: any) => (
-        <div>
-          <span>{item.materials?.name || '-'}</span>
-          {item.is_installation && (
-            <Badge variant="outline" className="ml-1 text-[10px] bg-amber-500/10 text-amber-600 border-amber-300">Installation</Badge>
-          )}
+        <div className="flex items-center gap-2">
+          <CategoryIcon categoryName={item.materials?.categories?.name || item.category_name} />
+          <div>
+            <span className="font-medium">{item.materials?.name || '-'}</span>
+            {item.is_installation && (
+              <Badge variant="outline" className="ml-1.5 text-[10px] bg-amber-500/10 text-amber-600 border-amber-300">Installation</Badge>
+            )}
+          </div>
         </div>
       )
     },

@@ -9,9 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchableCategorySelect } from '@/components/ui/searchable-category-select';
+import { CategoryIcon } from '@/components/ui/category-icon';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2 } from 'lucide-react';
+import { Plus, Edit, Loader2, MapPin } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type Material = Database['public']['Tables']['materials']['Row'];
@@ -198,30 +199,54 @@ const Materials = () => {
   };
 
   const columns = [
-    { key: 'name', header: 'Name' },
+    {
+      key: 'name',
+      header: 'Material',
+      render: (item: Material) => (
+        <div className="flex items-center gap-2.5">
+          <CategoryIcon categoryName={getCategoryName(item.category_id)} />
+          <span className="font-medium">{item.name}</span>
+        </div>
+      )
+    },
     {
       key: 'category_id',
       header: 'Category',
       render: (item: Material) => (
-        <Badge variant="outline">{getCategoryName(item.category_id)}</Badge>
+        <Badge variant="outline" className="font-medium">{getCategoryName(item.category_id)}</Badge>
       )
     },
-    { key: 'unit', header: 'Unit', render: (item: Material) => item.unit || 'pcs' },
+    {
+      key: 'unit',
+      header: 'Unit',
+      render: (item: Material) => (
+        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted">{item.unit || 'pcs'}</span>
+      )
+    },
     {
       key: 'store_location_id',
       header: 'Location',
-      render: (item: Material) => getLocationName(item.store_location_id)
+      render: (item: Material) => (
+        <div className="flex items-center gap-1.5 text-sm">
+          <MapPin className="h-3 w-3 text-muted-foreground" />
+          {getLocationName(item.store_location_id)}
+        </div>
+      )
     },
     {
       key: 'description',
       header: 'Description',
-      render: (item: Material) => item.description || '-'
+      render: (item: Material) => (
+        <span className="text-xs text-muted-foreground max-w-[200px] truncate block">
+          {item.description || '-'}
+        </span>
+      )
     },
     {
       key: 'actions',
       header: 'Actions',
       render: (item: Material) => (
-        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
+        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)} className="hover:bg-primary/10">
           <Edit className="h-4 w-4" />
         </Button>
       )

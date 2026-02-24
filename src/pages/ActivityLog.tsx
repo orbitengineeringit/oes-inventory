@@ -217,18 +217,20 @@ const ActivityLog = () => {
           paginatedData.map(item => {
             const badge = ACTION_BADGES[item.action_type] || { label: item.action_type, className: '' };
             return (
-              <Card key={item.id} className="hover:shadow-sm transition-all group">
+              <Card key={item.id} className="hover:shadow-lg transition-all group border-l-4"
+                style={{ borderLeftColor: badge.className.includes('green') ? '#16a34a' : badge.className.includes('orange') ? '#ea580c' : badge.className.includes('blue') ? '#2563eb' : badge.className.includes('teal') ? '#0d9488' : badge.className.includes('yellow') ? '#ca8a04' : '#64748b' }}
+              >
                 <CardContent className="p-3">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-muted group-hover:bg-primary/10 transition-colors shrink-0">
+                    <div className="p-2 rounded-xl bg-muted/80 group-hover:bg-primary/10 transition-colors shrink-0">
                       {getActionIcon(item.action_type)}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <Badge variant="outline" className={`text-[11px] ${badge.className}`}>{badge.label}</Badge>
-                        <span className="text-sm font-semibold">{item.material_name || 'Unknown'}</span>
+                        <Badge variant="outline" className={`text-[11px] font-semibold ${badge.className}`}>{badge.label}</Badge>
+                        <span className="text-sm font-bold">{item.material_name || 'Unknown'}</span>
                         {item.quantity && (
-                          <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-muted">×{item.quantity}</span>
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">×{item.quantity}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -238,7 +240,7 @@ const ActivityLog = () => {
                         <span>{new Date(item.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
                       </div>
                       {item.remarks && (
-                        <p className="text-[11px] text-muted-foreground mt-1 truncate">{item.remarks}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1 truncate italic">{item.remarks}</p>
                       )}
                     </div>
                   </div>

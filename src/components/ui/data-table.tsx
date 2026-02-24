@@ -105,16 +105,16 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* Table */}
-      <div className="rounded-lg border border-border bg-card overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md transition-shadow">
         <ScrollArea className="w-full">
           <div className="min-w-[600px]">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableRow className="bg-muted/60 hover:bg-muted/60 border-b-2 border-border">
                   {columns.map((col) => (
                     <TableHead
                       key={col.key}
-                      className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''} whitespace-nowrap text-xs font-semibold uppercase tracking-wider`}
+                      className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''} whitespace-nowrap text-xs font-bold uppercase tracking-wider text-muted-foreground`}
                     >
                       {col.header}
                     </TableHead>
@@ -123,15 +123,14 @@ export function DataTable<T extends Record<string, any>>({
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  // Skeleton rows
                   Array.from({ length: 6 }).map((_, rowIdx) => (
-                    <TableRow key={`skel-${rowIdx}`}>
+                    <TableRow key={`skel-${rowIdx}`} className="animate-pulse">
                       {columns.map((col) => (
                         <TableCell
                           key={col.key}
                           className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''}`}
                         >
-                          <Skeleton className="h-4 w-full max-w-[120px]" />
+                          <Skeleton className="h-4 w-full max-w-[120px] rounded-md" />
                         </TableCell>
                       ))}
                     </TableRow>
@@ -139,16 +138,22 @@ export function DataTable<T extends Record<string, any>>({
                 ) : paginatedData.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
-                      {emptyMessage}
+                      <div className="flex flex-col items-center gap-2 py-8">
+                        <Search className="h-8 w-8 text-muted-foreground/50" />
+                        <p className="font-medium">{emptyMessage}</p>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
                   paginatedData.map((item, index) => (
-                    <TableRow key={index} className="hover:bg-muted/30 transition-colors">
+                    <TableRow
+                      key={index}
+                      className="hover:bg-primary/5 transition-colors border-b border-border/50 last:border-b-0"
+                    >
                       {columns.map((col) => (
                         <TableCell
                           key={col.key}
-                          className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''}`}
+                          className={`${col.className || ''} ${col.hideOnMobile ? 'hidden md:table-cell' : ''} py-3`}
                         >
                           {col.render ? col.render(item) : item[col.key]}
                         </TableCell>
