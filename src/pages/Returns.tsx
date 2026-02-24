@@ -12,7 +12,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { RotateCcw, Loader2 } from 'lucide-react';
+import { RotateCcw, Loader2, CheckCircle2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Database } from '@/integrations/supabase/types';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
@@ -32,7 +33,9 @@ const Returns = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<any | null>(null);
-
+  const [markUsedOpen, setMarkUsedOpen] = useState(false);
+  const [markUsedAssignment, setMarkUsedAssignment] = useState<any | null>(null);
+  const [markingUsed, setMarkingUsed] = useState(false);
   // Advanced filter state
   const [assigneeTypeFilter, setAssigneeTypeFilter] = useState('all');
   const [materialFilter, setMaterialFilter] = useState('all');
@@ -215,6 +218,53 @@ const Returns = () => {
     }
   };
 
+  const handleMarkAsUsed = async () => {
+    if (!markUsedAssignment) return;
+    setMarkingUsed(true);
+    try {
+      const material = markUsedAssignment.materials;
+      const employee = markUsedAssignment.employees;
+      const site = markUsedAssignment.sites;
+
+      // Mark assignment as fully used (not returnable anymore)
+      await supabase
+        .from('material_assignments')
+        .update({
+          status: 'used',
+          is_active: false,
+          actual_return_date: new Date().toISOString().split('T')[0],
+        })
+        .eq('id', markUsedAssignment.id);
+
+      // Log in history
+      await supabase.from('material_history').insert({
+        action_type: 'status_change',
+        material_id: markUsedAssignment.material_id,
+        material_name: material?.name,
+        quantity: markUsedAssignment.quantity,
+        performed_by: user?.email || 'System',
+        employee_id: employee?.id,
+        employee_name: employee?.name,
+        site_id: site?.id,
+        site_name: site?.name,
+        field_changed: 'status',
+        old_value: 'assigned',
+        new_value: 'used (fully consumed)',
+        remarks: `All ${markUsedAssignment.quantity} units marked as fully used/consumed. No return expected.`,
+        created_by: userId || null,
+      });
+
+      toast.success('Item marked as fully used — removed from returns');
+      setMarkUsedOpen(false);
+      setMarkUsedAssignment(null);
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to mark as used');
+    } finally {
+      setMarkingUsed(false);
+    }
+  };
+
   const columns = [
     {
       key: 'assigned_date',
@@ -274,10 +324,24 @@ const Returns = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <Button variant="outline" size="sm" onClick={() => openReturnDialog(item)}>
-          <RotateCcw className="h-4 w-4 mr-1" />
-          Return
-        </Button>
+        <div className="flex gap-1">
+          <Button variant="outline" size="sm" onClick={() => openReturnDialog(item)}>
+            <RotateCcw className="h-4 w-4 mr-1" />
+            Return
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-emerald-600 border-emerald-300 hover:bg-emerald-50"
+            onClick={() => {
+              setMarkUsedAssignment(item);
+              setMarkUsedOpen(true);
+            }}
+          >
+            <CheckCircle2 className="h-4 w-4 mr-1" />
+            Used
+          </Button>
+        </div>
       )
     }
   ];
@@ -461,6 +525,31 @@ const Returns = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={markUsedOpen} onOpenChange={setMarkUsedOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark as Fully Used?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>This will mark all <strong>{markUsedAssignment?.quantity}</strong> units of <strong>{markUsedAssignment?.materials?.name}</strong> as fully used/consumed.</p>
+                <p>The item will be removed from the returns list and <strong>will NOT be added back to inventory</strong>.</p>
+                {markUsedAssignment?.material_transactions?.challan_number && (
+                  <p>Challan: <span className="font-mono font-medium">{markUsedAssignment.material_transactions.challan_number}</span></p>
+                )}
+                <p className="text-destructive font-medium">This action cannot be undone.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={markingUsed}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleMarkAsUsed} disabled={markingUsed}>
+              {markingUsed && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Yes, Mark as Used
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };
