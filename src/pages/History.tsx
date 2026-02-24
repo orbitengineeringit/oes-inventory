@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Search, Loader2, Clock, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Edit } from 'lucide-react';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
+import { HistoryDetailDialog } from '@/components/history/HistoryDetailDialog';
 
 const History = () => {
   const [history, setHistory] = useState<any[]>([]);
@@ -14,6 +15,8 @@ const History = () => {
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
+  const [selectedItem, setSelectedItem] = useState<any | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   useEffect(() => {
     fetchHistory();
@@ -28,7 +31,21 @@ const History = () => {
         .limit(500);
       
       if (error) throw error;
-      setHistory(data || []);
+
+      // Enrich with user emails
+      const userIds = [...new Set((data || []).map(h => h.created_by).filter(Boolean))];
+      let profileMap = new Map<string, string>();
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase.from('profiles').select('id, email').in('id', userIds);
+        profiles?.forEach(p => profileMap.set(p.id, p.email || ''));
+      }
+
+      const enriched = (data || []).map(h => ({
+        ...h,
+        user_email: h.created_by ? profileMap.get(h.created_by) || h.performed_by : h.performed_by
+      }));
+
+      setHistory(enriched);
     } catch (error) {
       toast.error('Failed to fetch history');
     } finally {
@@ -38,18 +55,13 @@ const History = () => {
 
   const getActionIcon = (type: string) => {
     switch (type) {
-      case 'inward':
-        return <ArrowDownToLine className="h-4 w-4 text-green-600" />;
+      case 'inward': return <ArrowDownToLine className="h-4 w-4 text-green-600" />;
       case 'outward':
       case 'issue_employee':
-      case 'issue_site':
-        return <ArrowUpFromLine className="h-4 w-4 text-orange-600" />;
-      case 'return':
-        return <RotateCcw className="h-4 w-4 text-blue-600" />;
-      case 'edit':
-        return <Edit className="h-4 w-4 text-yellow-600" />;
-      default:
-        return <Clock className="h-4 w-4 text-muted-foreground" />;
+      case 'issue_site': return <ArrowUpFromLine className="h-4 w-4 text-orange-600" />;
+      case 'return': return <RotateCcw className="h-4 w-4 text-blue-600" />;
+      case 'edit': return <Edit className="h-4 w-4 text-yellow-600" />;
+      default: return <Clock className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -66,31 +78,13 @@ const History = () => {
     return variants[type] || { label: type, className: '' };
   };
 
-  // Get unique materials from history for filter
-  const uniqueMaterials = useMemo(() => {
-    const materialSet = new Set<string>();
-    history.forEach(h => {
-      if (h.material_name) materialSet.add(h.material_name);
-    });
-    return Array.from(materialSet).sort();
-  }, [history]);
-
-  // Date filter helper
   const getDateFilterRange = (filter: string) => {
     const now = new Date();
     switch (filter) {
-      case 'today':
-        return { start: new Date(now.setHours(0, 0, 0, 0)) };
-      case 'week':
-        const weekStart = new Date(now);
-        weekStart.setDate(weekStart.getDate() - 7);
-        return { start: weekStart };
-      case 'month':
-        const monthStart = new Date(now);
-        monthStart.setMonth(monthStart.getMonth() - 1);
-        return { start: monthStart };
-      default:
-        return null;
+      case 'today': return { start: new Date(now.setHours(0, 0, 0, 0)) };
+      case 'week': { const d = new Date(now); d.setDate(d.getDate() - 7); return { start: d }; }
+      case 'month': { const d = new Date(now); d.setMonth(d.getMonth() - 1); return { start: d }; }
+      default: return null;
     }
   };
 
@@ -100,6 +94,7 @@ const History = () => {
         !search ||
         item.material_name?.toLowerCase().includes(search.toLowerCase()) ||
         item.performed_by?.toLowerCase().includes(search.toLowerCase()) ||
+        item.user_email?.toLowerCase().includes(search.toLowerCase()) ||
         item.employee_name?.toLowerCase().includes(search.toLowerCase()) ||
         item.site_name?.toLowerCase().includes(search.toLowerCase()) ||
         item.vendor_name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -107,7 +102,6 @@ const History = () => {
         item.remarks?.toLowerCase().includes(search.toLowerCase());
 
       const matchesAction = actionFilter === 'all' || item.action_type === actionFilter;
-
       const dateRange = getDateFilterRange(dateFilter);
       const matchesDate = !dateRange || new Date(item.created_at) >= dateRange.start;
 
@@ -115,7 +109,6 @@ const History = () => {
     });
   }, [history, search, actionFilter, dateFilter]);
 
-  // Advanced filter configuration
   const filterConfig = [
     {
       key: 'action',
@@ -161,15 +154,13 @@ const History = () => {
         description="Complete audit trail of all material transactions"
       />
 
-      {/* Advanced Filters */}
       <AdvancedFilters filters={filterConfig} />
 
-      {/* Search */}
       <div className="mb-6">
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by material, person, employee, site, invoice..."
+            placeholder="Search by material, person, user email, site, invoice..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -177,7 +168,6 @@ const History = () => {
         </div>
       </div>
 
-      {/* History Timeline */}
       <div className="space-y-3">
         {filteredHistory.length === 0 ? (
           <Card>
@@ -190,7 +180,11 @@ const History = () => {
           filteredHistory.map((item) => {
             const badge = getActionBadge(item.action_type);
             return (
-              <Card key={item.id} className="hover:shadow-sm transition-shadow">
+              <Card 
+                key={item.id} 
+                className="hover:shadow-md transition-shadow cursor-pointer hover:border-primary/30"
+                onClick={() => { setSelectedItem(item); setDetailOpen(true); }}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-start gap-4">
                     <div className="p-2 rounded-lg bg-muted">
@@ -211,9 +205,9 @@ const History = () => {
                         )}
                       </div>
 
-                      <div className="text-sm text-muted-foreground space-y-1">
-                        {item.performed_by && (
-                          <p>By: <span className="text-foreground">{item.performed_by}</span></p>
+                      <div className="text-sm text-muted-foreground space-y-0.5">
+                        {item.user_email && (
+                          <p className="text-xs">👤 <span className="text-foreground font-medium">{item.user_email}</span></p>
                         )}
                         {item.employee_name && (
                           <p>Employee: <span className="text-foreground">{item.employee_name}</span></p>
@@ -221,32 +215,13 @@ const History = () => {
                         {item.site_name && (
                           <p>Site: <span className="text-foreground">{item.site_name}</span></p>
                         )}
-                        {item.vendor_name && (
-                          <p>Vendor: <span className="text-foreground">{item.vendor_name}</span></p>
-                        )}
-                        {item.from_location && (
-                          <p>From: <span className="text-foreground">{item.from_location}</span></p>
-                        )}
-                        {item.to_location && (
-                          <p>To: <span className="text-foreground">{item.to_location}</span></p>
-                        )}
-                        {item.condition && (
-                          <p>Condition: <span className="text-foreground capitalize">{item.condition}</span></p>
-                        )}
-                        {item.invoice_number && (
-                          <p>Invoice: <span className="text-foreground">{item.invoice_number}</span></p>
-                        )}
                         {item.field_changed && (
                           <p className="text-yellow-600">
-                            Changed: {item.field_changed} • 
-                            "{item.old_value}" → "{item.new_value}"
+                            Changed: {item.field_changed} • "{item.old_value}" → "{item.new_value}"
                           </p>
                         )}
-                        {item.edit_reason && (
-                          <p>Reason: <span className="text-foreground">{item.edit_reason}</span></p>
-                        )}
                         {item.remarks && (
-                          <p>Remarks: <span className="text-foreground">{item.remarks}</span></p>
+                          <p className="truncate">Remarks: <span className="text-foreground">{item.remarks}</span></p>
                         )}
                       </div>
                     </div>
@@ -261,6 +236,12 @@ const History = () => {
           })
         )}
       </div>
+
+      <HistoryDetailDialog
+        open={detailOpen}
+        onClose={() => { setDetailOpen(false); setSelectedItem(null); }}
+        item={selectedItem}
+      />
     </>
   );
 };

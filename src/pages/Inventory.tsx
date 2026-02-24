@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataTable } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Package, AlertTriangle, MapPin } from 'lucide-react';
+import { Package, AlertTriangle, MapPin, PackagePlus } from 'lucide-react';
+import { AddStockDialog } from '@/components/inventory/AddStockDialog';
 
 interface InventoryItem {
   id: string;
@@ -30,6 +32,10 @@ const Inventory = () => {
   const [locations, setLocations] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Add Stock dialog
+  const [addStockOpen, setAddStockOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
@@ -177,6 +183,23 @@ const Inventory = () => {
         );
       }
     },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (item: InventoryItem) => (
+        item.store_location_id ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-green-600 border-green-300 hover:bg-green-50 dark:hover:bg-green-950/30"
+            onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
+          >
+            <PackagePlus className="h-4 w-4 mr-1" />
+            Add Stock
+          </Button>
+        ) : <span className="text-xs text-muted-foreground">No location</span>
+      )
+    }
   ];
 
   return (
@@ -270,6 +293,13 @@ const Inventory = () => {
         searchKeys={['material_name', 'category_name', 'location_name', 'quantity', 'unit']}
         isLoading={loading}
         emptyMessage="No inventory data found"
+      />
+
+      <AddStockDialog
+        open={addStockOpen}
+        onClose={() => { setAddStockOpen(false); setSelectedItem(null); }}
+        item={selectedItem}
+        onSuccess={fetchData}
       />
     </>
   );
