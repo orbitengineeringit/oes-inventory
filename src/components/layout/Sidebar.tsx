@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Menu,
   ClipboardList,
-  FileText
+  FileText,
+  Activity
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
@@ -36,6 +37,7 @@ const menuItems = [
   { path: '/outward', label: 'Outward Entry', icon: ArrowUpFromLine },
   { path: '/returns', label: 'Returns', icon: RotateCcw },
   { path: '/history', label: 'History', icon: History },
+  { path: '/activity-log', label: 'Activity Log', icon: Activity },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 

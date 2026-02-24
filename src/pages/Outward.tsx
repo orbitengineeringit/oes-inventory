@@ -14,9 +14,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, AlertTriangle, Printer } from 'lucide-react';
+import { Plus, Edit, Loader2, AlertTriangle, Printer, FileText } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
+import { IssueSlip } from '@/components/outward/IssueSlip';
 import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
@@ -42,9 +43,11 @@ const Outward = () => {
   const [saving, setSaving] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
 
-  // Challan state
+  // Challan & Issue Slip state
   const [challanOpen, setChallanOpen] = useState(false);
   const [challanData, setChallanData] = useState<any>(null);
+  const [issueSlipOpen, setIssueSlipOpen] = useState(false);
+  const [issueSlipData, setIssueSlipData] = useState<any>(null);
 
   // Form state
   const [issueType, setIssueType] = useState<'employee' | 'site'>('employee');
@@ -553,6 +556,31 @@ const Outward = () => {
           >
             <Printer className="h-4 w-4" />
           </Button>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => {
+              setIssueSlipData({
+                challan_number: item.challan_number || `IS-${item.id.substring(0, 8).toUpperCase()}`,
+                transaction_date: item.transaction_date,
+                material_name: item.materials?.name || 'Unknown Material',
+                quantity: item.quantity,
+                unit: item.materials?.unit || 'pcs',
+                serial_numbers: item.serial_numbers || [],
+                issued_to_name: item.employees?.name || item.sites?.name || 'Unknown',
+                issued_to_type: item.transaction_type === 'issue_site' ? 'site' : 'employee',
+                issued_by: item.issued_by || '-',
+                from_location: item.store_locations?.name,
+                purpose: item.purposes?.name,
+                po_number: item.po_number,
+                remarks: item.remarks,
+              });
+              setIssueSlipOpen(true);
+            }}
+            title="Print Issue Slip"
+          >
+            <FileText className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
             <Edit className="h-4 w-4" />
           </Button>
@@ -871,6 +899,13 @@ const Outward = () => {
         open={challanOpen}
         onClose={() => setChallanOpen(false)}
         data={challanData}
+      />
+
+      {/* Issue Slip Modal */}
+      <IssueSlip
+        open={issueSlipOpen}
+        onClose={() => setIssueSlipOpen(false)}
+        data={issueSlipData}
       />
     </>
   );
