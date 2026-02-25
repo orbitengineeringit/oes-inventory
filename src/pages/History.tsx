@@ -351,7 +351,7 @@ const History = () => {
                               <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center border-t md:border-t-0 md:border-l border-muted/20 pt-3 md:pt-0 md:pl-6 shrink-0 gap-2">
                                 <div className="flex items-center gap-1.5 text-foreground font-black text-sm tabular-nums">
                                   <Clock className="h-3 w-3 text-muted-foreground" />
-                                  {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(item.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
                                 </div>
                                 <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest bg-muted/30 px-2 py-0.5 rounded-full">
                                   Ref: #{item.id.split('-')[0]}

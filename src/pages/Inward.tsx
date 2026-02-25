@@ -527,7 +527,7 @@ const Inward = () => {
     {
       key: 'transaction_date',
       header: 'Date',
-      render: (item: any) => new Date(item.transaction_date).toLocaleDateString()
+      render: (item: any) => new Date(item.transaction_date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
     },
     {
       key: 'material',

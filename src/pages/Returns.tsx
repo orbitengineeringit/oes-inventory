@@ -270,7 +270,7 @@ const Returns = () => {
     {
       key: 'assigned_date',
       header: 'Assigned Date',
-      render: (item: any) => new Date(item.assigned_date).toLocaleDateString()
+      render: (item: any) => new Date(item.assigned_date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
     },
     {
       key: 'material',
@@ -305,7 +305,7 @@ const Returns = () => {
       key: 'expected_return',
       header: 'Expected Return',
       render: (item: any) => item.expected_return_date 
-        ? new Date(item.expected_return_date).toLocaleDateString() 
+        ? new Date(item.expected_return_date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) 
         : '-'
     },
     {

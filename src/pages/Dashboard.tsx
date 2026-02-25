@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
 
 interface CategoryWithCount {
   id: string;
@@ -48,8 +49,17 @@ interface DashboardStats {
   categoriesWithCount: CategoryWithCount[];
 }
 
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good Morning';
+  if (hour < 17) return 'Good Afternoon';
+  return 'Good Evening';
+};
+
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [userName, setUserName] = useState('');
   const [stats, setStats] = useState<DashboardStats>({
     totalMaterials: 0,
     totalEmployees: 0,
@@ -68,6 +78,22 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
   const [actionFilter, setActionFilter] = useState('all');
+
+  // Fetch user name from profiles
+  useEffect(() => {
+    const fetchUserName = async () => {
+      if (!user) return;
+      // First try metadata from signup
+      const metaName = user.user_metadata?.full_name;
+      if (metaName) { setUserName(metaName); return; }
+      // Fallback to profiles table
+      const { data } = await supabase.from('profiles').select('full_name, email').eq('id', user.id).maybeSingle();
+      if (data?.full_name) setUserName(data.full_name);
+      else if (data?.email) setUserName(data.email.split('@')[0]);
+      else if (user.email) setUserName(user.email.split('@')[0]);
+    };
+    fetchUserName();
+  }, [user]);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -224,7 +250,7 @@ const Dashboard = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-foreground">
-            Good Session, <span className="text-primary italic">Admin!</span>
+            {getGreeting()}, <span className="text-primary italic">{userName || 'there'}!</span>
           </h1>
           <p className="text-muted-foreground font-medium mt-1">
             Here's what's happening with Orbit Engineering today.
@@ -232,7 +258,7 @@ const Dashboard = () => {
         </div>
         <div className="flex items-center gap-2 bg-background/50 backdrop-blur-md p-2 rounded-2xl border shadow-sm">
           <Calendar className="h-4 w-4 text-primary" />
-          <span className="text-sm font-bold">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+          <span className="text-sm font-bold">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} • {new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
         </div>
       </div>
 
