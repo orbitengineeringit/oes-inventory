@@ -92,8 +92,8 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
               {badge.label}
             </Badge>
             <div className="text-right">
-              <div className="text-sm font-medium">{new Date(item.created_at).toLocaleDateString()}</div>
-              <div className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleTimeString()}</div>
+              <div className="text-sm font-medium">{new Date(item.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+              <div className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</div>
             </div>
           </div>
 

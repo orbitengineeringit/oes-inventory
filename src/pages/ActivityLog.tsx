@@ -237,7 +237,7 @@ const ActivityLog = () => {
                         <User className="h-3 w-3" />
                         <span className="font-medium text-foreground">{item.user_email}</span>
                         <span>•</span>
-                        <span>{new Date(item.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
+                        <span>{new Date(item.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short' })} {new Date(item.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</span>
                       </div>
                       {item.remarks && (
                         <p className="text-[11px] text-muted-foreground mt-1 truncate italic">{item.remarks}</p>
