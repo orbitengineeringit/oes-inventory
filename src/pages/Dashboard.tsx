@@ -40,6 +40,7 @@ interface DashboardStats {
   totalEmployees: number;
   totalSites: number;
   lowStockCount: number;
+  outOfStockCount: number;
   pendingRequests: number;
   recentTransactions: any[];
   lowStockItems: { id: string; name: string; quantity: number; unit: string }[];
@@ -54,6 +55,7 @@ const Dashboard = () => {
     totalEmployees: 0,
     totalSites: 0,
     lowStockCount: 0,
+    outOfStockCount: 0,
     pendingRequests: 0,
     recentTransactions: [],
     lowStockItems: [],
@@ -92,6 +94,7 @@ const Dashboard = () => {
         const categories = (categoriesRes.data || []) as any[];
 
         let totalStock = 0;
+        let outOfStockCount = 0;
         const lowStock: { id: string; name: string; quantity: number; unit: string }[] = [];
         const categoryStockMap: Record<string, { count: number; totalStock: number }> = {};
 
@@ -110,7 +113,9 @@ const Dashboard = () => {
             categoryStockMap[material.category_id].totalStock += qty;
           }
 
-          if (qty <= 5) {
+          if (qty === 0) {
+            outOfStockCount++;
+          } else if (qty <= 5) {
             lowStock.push({
               id: material.id,
               name: material.name,
@@ -136,6 +141,7 @@ const Dashboard = () => {
           totalEmployees: employeesRes.count || 0,
           totalSites: sitesRes.count || 0,
           lowStockCount: lowStock.length,
+          outOfStockCount,
           pendingRequests: requestsRes.count || 0,
           recentTransactions: historyRes.data || [],
           lowStockItems: lowStock.slice(0, 5),
@@ -231,37 +237,124 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Grid - Ultra Premium */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4 sm:gap-6">
         {[
-          { title: "Materials", value: stats.totalMaterials, icon: Package, color: "primary", subtitle: "Active Items" },
-          { title: "Stock", value: stats.totalStockValue.toLocaleString(), icon: TrendingUp, color: "emerald", subtitle: "Total Units" },
-          { title: "Sites", value: stats.totalSites, icon: Building2, color: "blue", subtitle: "Connected Sites" },
-          { title: "Employees", value: stats.totalEmployees, icon: Users, color: "purple", subtitle: "Active Staff" },
-          { title: "Pending", value: stats.pendingRequests, icon: FileText, color: "orange", subtitle: "Awaiting Action", alert: stats.pendingRequests > 0 },
-          { title: "Low Stock", value: stats.lowStockCount, icon: AlertTriangle, color: "destructive", subtitle: "Needs Reorder", alert: stats.lowStockCount > 0 }
+          {
+            title: "Total Items",
+            value: stats.totalMaterials,
+            icon: Package,
+            color: "blue",
+            subtitle: "Unique Materials",
+            gradient: "from-blue-500/20 to-indigo-500/10",
+            iconColor: "text-blue-600 dark:text-blue-400",
+            borderColor: "border-blue-500/20",
+            path: "/inventory"
+          },
+          {
+            title: "Total Stock",
+            value: stats.totalStockValue.toLocaleString(),
+            icon: TrendingUp,
+            color: "emerald",
+            subtitle: "Total Units Available",
+            gradient: "from-emerald-500/20 to-teal-500/10",
+            iconColor: "text-emerald-600 dark:text-emerald-400",
+            borderColor: "border-emerald-500/20",
+            path: "/inventory?filter=in"
+          },
+          {
+            title: "Low Stock",
+            value: stats.lowStockCount,
+            icon: AlertTriangle,
+            color: "orange",
+            subtitle: "Items Running Low",
+            gradient: "from-orange-500/20 to-amber-500/10",
+            iconColor: "text-orange-600 dark:text-orange-400",
+            borderColor: "border-orange-500/30",
+            alert: stats.lowStockCount > 0,
+            path: "/inventory?filter=low"
+          },
+          {
+            title: "Out of Stock",
+            value: stats.outOfStockCount,
+            icon: AlertTriangle,
+            color: "destructive",
+            subtitle: "Needs Immediate Action",
+            gradient: "from-red-500/20 to-rose-500/10",
+            iconColor: "text-red-600 dark:text-red-400",
+            borderColor: "border-red-500/40",
+            alert: stats.outOfStockCount > 0,
+            path: "/inventory?filter=out"
+          },
+          {
+            title: "Sites",
+            value: stats.totalSites,
+            icon: Building2,
+            color: "purple",
+            subtitle: "Active Locations",
+            gradient: "from-purple-500/20 to-violet-500/10",
+            iconColor: "text-purple-600 dark:text-purple-400",
+            borderColor: "border-purple-500/20",
+            path: "/sites"
+          },
+          {
+            title: "Requests",
+            value: stats.pendingRequests,
+            icon: FileText,
+            color: "indigo",
+            subtitle: "Pending Approval",
+            gradient: "from-indigo-500/20 to-blue-500/10",
+            iconColor: "text-indigo-600 dark:text-indigo-400",
+            borderColor: "border-indigo-500/20",
+            alert: stats.pendingRequests > 0,
+            path: "/material-requests"
+          }
         ].map((stat, i) => (
           <div
             key={i}
+            onClick={() => navigate(stat.path)}
             className={cn(
-              "group relative overflow-hidden p-4 rounded-[24px] border-2 transition-all duration-300 hover:scale-[1.05] hover:shadow-2xl shadow-md bg-background/60 backdrop-blur-sm",
-              stat.alert ? `border-${stat.color}-500/30 bg-${stat.color}-50/30 dark:bg-${stat.color}-900/10` : "border-transparent border-b-muted/20"
+              "group relative overflow-hidden p-6 rounded-[32px] border-2 transition-all duration-500 hover:scale-[1.03] hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] bg-background/40 backdrop-blur-xl cursor-pointer",
+              stat.borderColor,
+              stat.alert && "shadow-[0_0_20px_rgba(239,68,68,0.1)] animate-pulse-subtle"
             )}
           >
-            <div className={cn("absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-opacity", `text-${stat.color}-600`)}>
-              <stat.icon className="h-20 w-20 rotate-12" />
+            {/* Background Decorative Gradient */}
+            <div className={cn("absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 transition-opacity duration-500", stat.gradient)} />
+
+            {/* Abstract Background Icon */}
+            <div className={cn("absolute -right-6 -bottom-6 opacity-[0.03] group-hover:opacity-[0.08] transition-all duration-700 group-hover:scale-110", stat.iconColor)}>
+              <stat.icon className="h-32 w-32 rotate-12" />
             </div>
-            <div className="flex flex-col gap-3 relative z-10">
-              <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center shadow-inner transition-transform group-hover:rotate-6",
-                `bg-${stat.color}-500/10 text-${stat.color}-600 dark:text-${stat.color}-400`
+
+            <div className="flex flex-col gap-4 relative z-10">
+              <div className={cn(
+                "h-12 w-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:rotate-6 bg-white/10 dark:bg-black/20 backdrop-blur-md border border-white/20 dark:border-white/5",
+                stat.iconColor
               )}>
-                <stat.icon className="h-5 w-5" />
+                <stat.icon className="h-6 w-6" />
               </div>
+
               <div>
-                <h3 className="text-2xl font-black tracking-tighter">{stat.value}</h3>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">{stat.title}</p>
-                <p className="text-[9px] font-medium text-muted-foreground mt-0.5">{stat.subtitle}</p>
+                <div className="flex items-baseline gap-1">
+                  <h3 className="text-3xl font-black tracking-tighter leading-none group-hover:translate-x-1 transition-transform">{stat.value}</h3>
+                </div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground/80 mt-2">{stat.title}</p>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <div className={cn("h-1 w-1 rounded-full", stat.alert ? "bg-red-500" : "bg-muted-foreground/30")} />
+                  <p className="text-[10px] font-semibold text-muted-foreground/60">{stat.subtitle}</p>
+                </div>
               </div>
             </div>
+
+            {/* Hover Glow Effect */}
+            <div className={cn(
+              "absolute top-0 right-0 w-32 h-32 blur-[60px] rounded-full -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-40 transition-opacity duration-700",
+              stat.color === 'emerald' ? 'bg-emerald-500' :
+                stat.color === 'orange' ? 'bg-orange-500' :
+                  stat.color === 'destructive' ? 'bg-red-500' :
+                    stat.color === 'blue' ? 'bg-blue-500' :
+                      stat.color === 'purple' ? 'bg-purple-500' : 'bg-indigo-500'
+            )} />
           </div>
         ))}
       </div>

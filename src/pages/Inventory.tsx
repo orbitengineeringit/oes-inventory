@@ -43,8 +43,9 @@ interface InventoryItem {
 }
 
 const Inventory = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const categoryFromUrl = searchParams.get('category');
+  const filterFromUrl = searchParams.get('filter');
 
   const [inventoryData, setInventoryData] = useState<InventoryItem[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
@@ -63,7 +64,7 @@ const Inventory = () => {
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>(categoryFromUrl || 'all');
-  const [stockFilter, setStockFilter] = useState<string>('all');
+  const [stockFilter, setStockFilter] = useState<string>(filterFromUrl || 'all');
 
   useEffect(() => {
     fetchData();
@@ -165,8 +166,8 @@ const Inventory = () => {
   // Calculate stats
   const totalItems = inventoryData.length;
   const totalStock = inventoryData.reduce((sum, i) => sum + i.quantity, 0);
-  const lowStockCount = inventoryData.filter(i => i.quantity > 0 && i.quantity <= i.reorder_level).length;
-  const outOfStockCount = inventoryData.filter(i => i.quantity <= 0).length;
+  const lowStockItems = inventoryData.filter(i => i.quantity > 0 && i.quantity <= i.reorder_level);
+  const outOfStockItems = inventoryData.filter(i => i.quantity <= 0);
 
   const columns = [
     {
@@ -294,42 +295,91 @@ const Inventory = () => {
       </div>
 
       {/* Stats Cards - Enhanced Aesthetics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {[
-          { label: 'Total Items', value: totalItems, icon: PackageIcon, color: 'primary', active: stockFilter === 'all' && selectedCategory === 'all', onClick: () => { setStockFilter('all'); setSelectedCategory('all'); } },
-          { label: 'Total Stock', value: totalStock.toLocaleString(), icon: CheckCircle2, color: 'emerald', active: stockFilter === 'in', onClick: () => setStockFilter('in') },
-          { label: 'Low Stock', value: lowStockCount, icon: TrendingDown, color: 'orange', active: stockFilter === 'low', onClick: () => setStockFilter('low') },
-          { label: 'Out of Stock', value: outOfStockCount, icon: XCircle, color: 'destructive', active: stockFilter === 'out', onClick: () => setStockFilter('out') }
+          {
+            label: 'Total Items',
+            value: totalItems,
+            icon: PackageIcon,
+            color: 'primary',
+            bg: 'from-blue-500/10 to-indigo-500/5',
+            active: stockFilter === 'all' && selectedCategory === 'all',
+            onClick: () => { setStockFilter('all'); setSelectedCategory('all'); }
+          },
+          {
+            label: 'Total Stock',
+            value: totalStock.toLocaleString(),
+            icon: CheckCircle2,
+            color: 'emerald',
+            bg: 'from-emerald-500/10 to-teal-500/5',
+            active: stockFilter === 'in',
+            onClick: () => setStockFilter('in')
+          },
+          {
+            label: 'Low Stock',
+            value: lowStockItems.length,
+            icon: TrendingDown,
+            color: 'orange',
+            bg: 'from-orange-500/10 to-amber-500/5',
+            active: stockFilter === 'low',
+            onClick: () => setStockFilter('low')
+          },
+          {
+            label: 'Out of Stock',
+            value: outOfStockItems.length,
+            icon: XCircle,
+            color: 'destructive',
+            bg: 'from-red-500/10 to-rose-500/5',
+            active: stockFilter === 'out',
+            onClick: () => setStockFilter('out')
+          }
         ].map((stat, i) => (
-          <Card
+          <div
             key={i}
             className={cn(
-              "relative overflow-hidden cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-xl border-2",
-              stat.active ? `border-${stat.color}-500/50 bg-${stat.color}-50/30 dark:bg-${stat.color}-950/10` : "border-transparent bg-background/60 shadow-md backdrop-blur-sm"
+              "relative overflow-hidden cursor-pointer p-6 rounded-[32px] transition-all duration-500 hover:scale-[1.03] group",
+              stat.active
+                ? `bg-gradient-to-br ${stat.bg} border-2 border-${stat.color === 'primary' ? 'primary' : stat.color + '-500'}/40 shadow-xl`
+                : "border-2 border-transparent bg-background/40 backdrop-blur-xl shadow-md hover:shadow-lg"
             )}
             onClick={stat.onClick}
           >
-            <div className={cn("absolute top-0 right-0 p-3 opacity-10", `text-${stat.color}-500`)}>
-              <stat.icon className="h-16 w-16 -mr-4 -mt-4 rotate-12" />
+            <div className={cn(
+              "absolute -right-4 -top-4 opacity-5 group-hover:opacity-10 transition-all duration-700 group-hover:rotate-12 group-hover:scale-125",
+              stat.color === 'primary' ? 'text-primary' : `text-${stat.color}-500`
+            )}>
+              <stat.icon className="h-24 w-24" />
             </div>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground/70">{stat.label}</p>
-                  <h3 className={cn("text-3xl font-black tracking-tighter", `text-${stat.color}-600 dark:text-${stat.color}-400`)}>
-                    {stat.value}
-                  </h3>
-                </div>
-                <div className={cn("h-11 w-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110",
-                  stat.color === 'primary' ? "bg-primary text-white" :
-                    stat.color === 'emerald' ? "bg-emerald-500 text-white" :
-                      stat.color === 'orange' ? "bg-orange-500 text-white" : "bg-destructive text-white"
-                )}>
-                  <stat.icon className="h-5 w-5" />
-                </div>
+
+            <div className="flex flex-col gap-4 relative z-10">
+              <div className={cn(
+                "h-12 w-12 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:-translate-y-1",
+                stat.color === 'primary' ? "bg-primary text-white" :
+                  stat.color === 'emerald' ? "bg-emerald-500 text-white" :
+                    stat.color === 'orange' ? "bg-orange-500 text-white" : "bg-destructive text-white"
+              )}>
+                <stat.icon className="h-6 w-6" />
               </div>
-            </CardContent>
-          </Card>
+
+              <div>
+                <h3 className={cn(
+                  "text-3xl font-black tracking-tighter leading-none mb-1 group-hover:translate-x-1 transition-transform",
+                  stat.active ? `text-${stat.color === 'primary' ? 'primary' : stat.color + '-600'}` : "text-foreground"
+                )}>
+                  {stat.value}
+                </h3>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">{stat.label}</p>
+              </div>
+            </div>
+
+            {/* Selected Indicator */}
+            {stat.active && (
+              <div className={cn(
+                "absolute top-4 right-4 h-2 w-2 rounded-full",
+                stat.color === 'primary' ? 'bg-primary' : `bg-${stat.color}-500`
+              )} />
+            )}
+          </div>
         ))}
       </div>
 
