@@ -162,7 +162,8 @@ const Materials = () => {
         category_id: categoryId || null,
         unit: unit.trim() || 'pcs',
         description: description.trim() || null,
-        store_location_id: locationId || null
+        store_location_id: locationId || null,
+        material_type: materialType
       };
 
       if (editingMaterial) {
