@@ -206,10 +206,18 @@ const Materials = () => {
     {
       key: 'name',
       header: 'Material',
-      render: (item: Material) => (
+      render: (item: any) => (
         <div className="flex items-center gap-2.5">
           <CategoryIcon categoryName={getCategoryName(item.category_id)} />
-          <span className="font-medium">{item.name}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium">{item.name}</span>
+            {item.material_type === 'accessory' && (
+              <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300">Accessory</Badge>
+            )}
+            {item.material_type === 'tool' && (
+              <Badge variant="outline" className="text-[9px] bg-amber-500/10 text-amber-600 border-amber-300">Tool</Badge>
+            )}
+          </div>
         </div>
       )
     },
