@@ -16,7 +16,9 @@ import {
   Menu,
   ClipboardList,
   FileText,
-  Activity
+  Activity,
+  BarChart3,
+  Cpu
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
@@ -28,6 +30,7 @@ import orbitLogo from '@/assets/orbit-logo.png';
 
 const menuItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/analytics', label: 'Analytics', icon: BarChart3 },
   { path: '/material-requests', label: 'Material Requests', icon: FileText },
   { path: '/employees', label: 'Employees', icon: Users },
   { path: '/materials', label: 'Materials', icon: Package },
@@ -36,6 +39,7 @@ const menuItems = [
   { path: '/inward', label: 'Inward Entry', icon: ArrowDownToLine },
   { path: '/outward', label: 'Outward Entry', icon: ArrowUpFromLine },
   { path: '/returns', label: 'Returns', icon: RotateCcw },
+  { path: '/panel-assembly', label: 'Panel Assembly', icon: Cpu },
   { path: '/history', label: 'History', icon: History },
   { path: '/activity-log', label: 'Activity Log', icon: Activity },
   { path: '/settings', label: 'Settings', icon: Settings },
