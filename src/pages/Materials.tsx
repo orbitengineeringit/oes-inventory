@@ -43,6 +43,7 @@ const Materials = () => {
   const [unit, setUnit] = useState('pcs');
   const [description, setDescription] = useState('');
   const [locationId, setLocationId] = useState('');
+  const [materialType, setMaterialType] = useState<'material' | 'accessory' | 'tool'>('material');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
@@ -93,6 +94,7 @@ const Materials = () => {
     setUnit('pcs');
     setDescription('');
     setLocationId('');
+    setMaterialType('material');
     clearErrors();
     setDialogOpen(true);
   };
@@ -104,6 +106,7 @@ const Materials = () => {
     setUnit(material.unit || 'pcs');
     setDescription(material.description || '');
     setLocationId(material.store_location_id || '');
+    setMaterialType((material as any).material_type || 'material');
     clearErrors();
     setDialogOpen(true);
   };
@@ -159,7 +162,8 @@ const Materials = () => {
         category_id: categoryId || null,
         unit: unit.trim() || 'pcs',
         description: description.trim() || null,
-        store_location_id: locationId || null
+        store_location_id: locationId || null,
+        material_type: materialType
       };
 
       if (editingMaterial) {
@@ -202,10 +206,18 @@ const Materials = () => {
     {
       key: 'name',
       header: 'Material',
-      render: (item: Material) => (
+      render: (item: any) => (
         <div className="flex items-center gap-2.5">
           <CategoryIcon categoryName={getCategoryName(item.category_id)} />
-          <span className="font-medium">{item.name}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium">{item.name}</span>
+            {item.material_type === 'accessory' && (
+              <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300">Accessory</Badge>
+            )}
+            {item.material_type === 'tool' && (
+              <Badge variant="outline" className="text-[9px] bg-amber-500/10 text-amber-600 border-amber-300">Tool</Badge>
+            )}
+          </div>
         </div>
       )
     },
@@ -334,6 +346,21 @@ const Materials = () => {
                 className={nameError ? 'border-destructive' : ''}
               />
               {nameError && <p className="text-xs text-destructive">{nameError}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Material Type *</Label>
+              <Select value={materialType} onValueChange={(v: any) => setMaterialType(v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="material">Material (consumable)</SelectItem>
+                  <SelectItem value="accessory">Accessory (returnable)</SelectItem>
+                  <SelectItem value="tool">Tool (returnable)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] text-muted-foreground">Accessories & Tools must be returned after use</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

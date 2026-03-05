@@ -698,6 +698,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean | null
+          material_type: Database["public"]["Enums"]["material_type"]
           max_stock: number | null
           min_stock: number | null
           name: string
@@ -713,6 +714,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean | null
+          material_type?: Database["public"]["Enums"]["material_type"]
           max_stock?: number | null
           min_stock?: number | null
           name: string
@@ -728,6 +730,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean | null
+          material_type?: Database["public"]["Enums"]["material_type"]
           max_stock?: number | null
           min_stock?: number | null
           name?: string
@@ -797,6 +800,116 @@ export type Database = {
             columns: ["request_id"]
             isOneToOne: false
             referencedRelation: "material_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      panel_bom: {
+        Row: {
+          consumed_at: string | null
+          created_at: string | null
+          id: string
+          is_consumed: boolean | null
+          material_id: string
+          panel_project_id: string
+          quantity_consumed: number
+          quantity_required: number
+          remarks: string | null
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string | null
+          id?: string
+          is_consumed?: boolean | null
+          material_id: string
+          panel_project_id: string
+          quantity_consumed?: number
+          quantity_required?: number
+          remarks?: string | null
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string | null
+          id?: string
+          is_consumed?: boolean | null
+          material_id?: string
+          panel_project_id?: string
+          quantity_consumed?: number
+          quantity_required?: number
+          remarks?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "panel_bom_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "panel_bom_panel_project_id_fkey"
+            columns: ["panel_project_id"]
+            isOneToOne: false
+            referencedRelation: "panel_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      panel_projects: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          dispatch_challan: string | null
+          dispatched_at: string | null
+          id: string
+          name: string
+          panel_type: string | null
+          site_id: string | null
+          started_at: string | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          dispatch_challan?: string | null
+          dispatched_at?: string | null
+          id?: string
+          name: string
+          panel_type?: string | null
+          site_id?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          dispatch_challan?: string | null
+          dispatched_at?: string | null
+          id?: string
+          name?: string
+          panel_type?: string | null
+          site_id?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "panel_projects_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
             referencedColumns: ["id"]
           },
         ]
@@ -1137,6 +1250,7 @@ export type Database = {
         | "store"
       employee_status: "office" | "site" | "left" | "office_site"
       material_condition: "new" | "good" | "used" | "damaged" | "scrap"
+      material_type: "material" | "accessory" | "tool"
       request_status:
         | "draft"
         | "submitted"
@@ -1303,6 +1417,7 @@ export const Constants = {
       ],
       employee_status: ["office", "site", "left", "office_site"],
       material_condition: ["new", "good", "used", "damaged", "scrap"],
+      material_type: ["material", "accessory", "tool"],
       request_status: [
         "draft",
         "submitted",

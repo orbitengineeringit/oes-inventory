@@ -61,7 +61,7 @@ const Returns = () => {
       const [assignRes, locRes, purRes, matRes] = await Promise.all([
       supabase
           .from('material_assignments')
-          .select('*, materials(name, categories(name)), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
+          .select('*, materials(name, material_type, categories(name)), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
           .eq('is_active', true)
           .eq('status', 'assigned')
           .order('assigned_date', { ascending: false }),
@@ -76,6 +76,7 @@ const Returns = () => {
       // Enrich assignments with searchable computed fields and purpose info
       const enrichedAssignments = allAssignments.map((a: any) => {
         const purposeName = a.material_transactions?.purposes?.name || '';
+        const materialType = a.materials?.material_type || 'material';
         return {
           ...a,
           material_name: a.materials?.name || '',
@@ -84,6 +85,8 @@ const Returns = () => {
           challan_number: a.material_transactions?.challan_number || '',
           purpose_name: purposeName,
           is_installation: purposeName.toLowerCase().includes('installation'),
+          material_type: materialType,
+          is_returnable: materialType === 'accessory' || materialType === 'tool',
         };
       });
       
@@ -278,10 +281,16 @@ const Returns = () => {
       render: (item: any) => (
         <div className="flex items-center gap-2">
           <CategoryIcon categoryName={item.materials?.categories?.name || item.category_name} />
-          <div>
+          <div className="flex items-center gap-1.5 flex-wrap">
             <span className="font-medium">{item.materials?.name || '-'}</span>
+            {item.material_type === 'accessory' && (
+              <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300">Accessory</Badge>
+            )}
+            {item.material_type === 'tool' && (
+              <Badge variant="outline" className="text-[9px] bg-amber-500/10 text-amber-600 border-amber-300">Tool</Badge>
+            )}
             {item.is_installation && (
-              <Badge variant="outline" className="ml-1.5 text-[10px] bg-amber-500/10 text-amber-600 border-amber-300">Installation</Badge>
+              <Badge variant="outline" className="ml-0.5 text-[10px] bg-amber-500/10 text-amber-600 border-amber-300">Installation</Badge>
             )}
           </div>
         </div>

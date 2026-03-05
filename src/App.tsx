@@ -28,6 +28,8 @@ import MaterialRequests from "./pages/MaterialRequests";
 import MaterialRequestForm from "./pages/MaterialRequestForm";
 import MaterialRequestDetail from "./pages/MaterialRequestDetail";
 import ActivityLog from "./pages/ActivityLog";
+import Analytics from "./pages/Analytics";
+import PanelAssembly from "./pages/PanelAssembly";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 
@@ -57,6 +59,10 @@ const AppRoutes = () => {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/material-requests" element={<MaterialRequests />} />
+          <Route path="/material-requests/new" element={<MaterialRequestForm />} />
+          <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />
           <Route path="/employees" element={<Employees />} />
           <Route path="/materials" element={<Materials />} />
           <Route path="/sites" element={<Sites />} />
@@ -64,12 +70,10 @@ const AppRoutes = () => {
           <Route path="/inward" element={<Inward />} />
           <Route path="/outward" element={<Outward />} />
           <Route path="/returns" element={<Returns />} />
+          <Route path="/panel-assembly" element={<PanelAssembly />} />
           <Route path="/history" element={<History />} />
           <Route path="/activity-log" element={<ActivityLog />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="/material-requests" element={<MaterialRequests />} />
-          <Route path="/material-requests/new" element={<MaterialRequestForm />} />
-          <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />
         </Route>
       </Route>
 
