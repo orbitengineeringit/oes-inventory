@@ -76,6 +76,7 @@ const Returns = () => {
       // Enrich assignments with searchable computed fields and purpose info
       const enrichedAssignments = allAssignments.map((a: any) => {
         const purposeName = a.material_transactions?.purposes?.name || '';
+        const materialType = a.materials?.material_type || 'material';
         return {
           ...a,
           material_name: a.materials?.name || '',
@@ -84,6 +85,8 @@ const Returns = () => {
           challan_number: a.material_transactions?.challan_number || '',
           purpose_name: purposeName,
           is_installation: purposeName.toLowerCase().includes('installation'),
+          material_type: materialType,
+          is_returnable: materialType === 'accessory' || materialType === 'tool',
         };
       });
       
