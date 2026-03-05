@@ -61,7 +61,7 @@ const Returns = () => {
       const [assignRes, locRes, purRes, matRes] = await Promise.all([
       supabase
           .from('material_assignments')
-          .select('*, materials(name, categories(name)), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
+          .select('*, materials(name, material_type, categories(name)), employees(name), sites(name), material_transactions(purpose_id, challan_number, purposes(name))')
           .eq('is_active', true)
           .eq('status', 'assigned')
           .order('assigned_date', { ascending: false }),
