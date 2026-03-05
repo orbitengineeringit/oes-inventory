@@ -28,6 +28,8 @@ import MaterialRequests from "./pages/MaterialRequests";
 import MaterialRequestForm from "./pages/MaterialRequestForm";
 import MaterialRequestDetail from "./pages/MaterialRequestDetail";
 import ActivityLog from "./pages/ActivityLog";
+import Analytics from "./pages/Analytics";
+import PanelAssembly from "./pages/PanelAssembly";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 
