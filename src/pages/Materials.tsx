@@ -348,6 +348,21 @@ const Materials = () => {
               {nameError && <p className="text-xs text-destructive">{nameError}</p>}
             </div>
 
+            <div className="space-y-2">
+              <Label>Material Type *</Label>
+              <Select value={materialType} onValueChange={(v: any) => setMaterialType(v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="material">Material (consumable)</SelectItem>
+                  <SelectItem value="accessory">Accessory (returnable)</SelectItem>
+                  <SelectItem value="tool">Tool (returnable)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] text-muted-foreground">Accessories & Tools must be returned after use</p>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="category">Category *</Label>
