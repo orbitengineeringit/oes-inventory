@@ -484,8 +484,8 @@ const Dashboard = () => {
               {[
                 { label: 'Inward', icon: ArrowDownToLine, color: 'emerald', path: '/inward' },
                 { label: 'Outward', icon: ArrowUpFromLine, color: 'orange', path: '/outward' },
-                { label: 'New Req', icon: FileText, color: 'blue', path: '/material-requests/new' },
-                { label: 'Inventory', icon: Package, color: 'purple', path: '/inventory' }
+                { label: 'Analytics', icon: TrendingUp, color: 'blue', path: '/analytics' },
+                { label: 'Panels', icon: Package, color: 'purple', path: '/panel-assembly' }
               ].map((btn, i) => (
                 <Button
                   key={i}
