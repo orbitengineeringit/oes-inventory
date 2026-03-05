@@ -43,6 +43,7 @@ const Materials = () => {
   const [unit, setUnit] = useState('pcs');
   const [description, setDescription] = useState('');
   const [locationId, setLocationId] = useState('');
+  const [materialType, setMaterialType] = useState<'material' | 'accessory' | 'tool'>('material');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
