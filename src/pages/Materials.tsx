@@ -94,6 +94,7 @@ const Materials = () => {
     setUnit('pcs');
     setDescription('');
     setLocationId('');
+    setMaterialType('material');
     clearErrors();
     setDialogOpen(true);
   };
@@ -105,6 +106,7 @@ const Materials = () => {
     setUnit(material.unit || 'pcs');
     setDescription(material.description || '');
     setLocationId(material.store_location_id || '');
+    setMaterialType((material as any).material_type || 'material');
     clearErrors();
     setDialogOpen(true);
   };
