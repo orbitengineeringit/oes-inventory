@@ -1104,6 +1104,31 @@ const MaterialRequestDetail = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Admin Approve Dialog */}
+      <Dialog open={adminApproveDialog} onOpenChange={setAdminApproveDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Admin (CEO) Approve</DialogTitle>
+            <DialogDescription>Approve this request (under ₹{approvalThreshold.toLocaleString()} threshold) to proceed directly to payment.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="p-3 bg-cyan-50 dark:bg-cyan-950/30 rounded border border-cyan-200 dark:border-cyan-900 text-sm">
+              This request is under the ₹{approvalThreshold.toLocaleString()} threshold. Your approval will skip Owner approval and send it directly to Accounts for payment.
+            </div>
+            <div>
+              <Label>Remarks (Optional)</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add your approval remarks..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setAdminApproveDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button onClick={() => handleAdminApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Owner Reject Dialog */}
       <Dialog open={ownerRejectDialog} onOpenChange={setOwnerRejectDialog}>
         <DialogContent>
