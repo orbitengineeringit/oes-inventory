@@ -149,6 +149,8 @@ const MaterialRequests = () => {
             if (isOwner && r.status === 'quotation_added') return true;
             // Owner: Show re_quotation_requested
             if (isOwner && r.status === 're_quotation_requested') return true;
+            // Admin (CEO): Show quotation_added for under-threshold approval
+            if (isCEOAdmin && r.status === 'quotation_added') return true;
             // Accounts: Show payment_pending
             if (isAccounts && r.status === 'payment_pending') return true;
             return false;
