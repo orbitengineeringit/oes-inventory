@@ -218,8 +218,8 @@ const History = () => {
               className="pl-9 h-10 bg-muted/20 border-none rounded-xl focus-visible:ring-primary/30"
             />
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <AdvancedFilters filters={filterConfig} className="mb-0 grid-cols-2 gap-2" />
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <AdvancedFilters filters={filterConfig} className="mb-0 flex-nowrap gap-3" />
           </div>
         </div>
       </div>
