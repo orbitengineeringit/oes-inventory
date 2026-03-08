@@ -97,6 +97,7 @@ const Materials = () => {
     setDescription('');
     setLocationId('');
     setMaterialType('material');
+    setImageUrl(null);
     clearErrors();
     setDialogOpen(true);
   };
