@@ -15,9 +15,10 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package, Clock, AlertCircle } from 'lucide-react';
+import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package, Clock, AlertCircle, Shield } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { RequestWorkflowProgress } from '@/components/requests/RequestWorkflowProgress';
+import { MaterialPriceHistory } from '@/components/requests/MaterialPriceHistory';
 import { format } from 'date-fns';
 import { notifyRole, notifyCreator, notifyEmployees } from '@/lib/notifications';
 
