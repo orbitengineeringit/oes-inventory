@@ -621,6 +621,38 @@ const Inventory = () => {
         item={selectedItem}
         onSuccess={fetchData}
       />
+
+      {/* Image Upload Dialog */}
+      <Dialog open={imageDialogOpen} onOpenChange={(open) => { setImageDialogOpen(open); if (!open) setImageEditItem(null); }}>
+        <DialogContent className="sm:max-w-xs">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {imageEditItem?.material_name} - Photo
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-4">
+            <ImageUpload
+              value={imageEditItem?.image_url || null}
+              onChange={async (url) => {
+                if (!imageEditItem) return;
+                const { error } = await supabase
+                  .from('materials')
+                  .update({ image_url: url } as any)
+                  .eq('id', imageEditItem.material_id);
+                if (error) {
+                  toast.error('Failed to update image');
+                  return;
+                }
+                toast.success('Image updated');
+                setImageDialogOpen(false);
+                setImageEditItem(null);
+                fetchData();
+              }}
+            />
+            <p className="text-[10px] text-muted-foreground text-center">Image auto-compressed to WebP for fast loading</p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
