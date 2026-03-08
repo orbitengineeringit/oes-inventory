@@ -697,6 +697,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          image_url: string | null
           is_active: boolean | null
           material_type: Database["public"]["Enums"]["material_type"]
           max_stock: number | null
@@ -713,6 +714,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           material_type?: Database["public"]["Enums"]["material_type"]
           max_stock?: number | null
@@ -729,6 +731,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           material_type?: Database["public"]["Enums"]["material_type"]
           max_stock?: number | null
