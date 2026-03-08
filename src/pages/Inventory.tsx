@@ -108,12 +108,13 @@ const Inventory = () => {
               material_id: material.id,
               material_name: material.name,
               category_id: material.category_id || null,
-              category_name: material.categories?.name || null,
+              category_name: (material as any).categories?.name || null,
               unit: material.unit || 'pcs',
               store_location_id: inv.store_location_id,
               location_name: location?.name || 'Unknown',
               quantity: inv.quantity || 0,
-              reorder_level: material.reorder_level || 10
+              reorder_level: material.reorder_level || 10,
+              image_url: (material as any).image_url || null
             });
           });
         } else {
@@ -122,12 +123,13 @@ const Inventory = () => {
             material_id: material.id,
             material_name: material.name,
             category_id: material.category_id || null,
-            category_name: material.categories?.name || null,
+            category_name: (material as any).categories?.name || null,
             unit: material.unit || 'pcs',
             store_location_id: '',
             location_name: 'Not assigned',
             quantity: 0,
-            reorder_level: material.reorder_level || 10
+            reorder_level: material.reorder_level || 10,
+            image_url: (material as any).image_url || null
           });
         }
       });
