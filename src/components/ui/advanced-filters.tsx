@@ -23,7 +23,7 @@ export function AdvancedFilters({ filters, className = '' }: AdvancedFiltersProp
     <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-${Math.min(filters.length, 4)} gap-3 mb-4 ${className}`}>
       {filters.map((filter) => (
         <Select key={filter.key} value={filter.value} onValueChange={filter.onChange}>
-          <SelectTrigger className="w-full min-w-[130px]">
+          <SelectTrigger className="w-full min-w-[130px] rounded-xl">
             <SelectValue placeholder={filter.label} />
           </SelectTrigger>
           <SelectContent>
