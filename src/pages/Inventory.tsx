@@ -43,6 +43,7 @@ interface InventoryItem {
   location_name: string;
   quantity: number;
   reorder_level: number;
+  image_url: string | null;
 }
 
 const Inventory = () => {
