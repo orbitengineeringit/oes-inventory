@@ -186,13 +186,14 @@ const Inventory = () => {
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
           {item.image_url ? (
-            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border cursor-pointer" loading="lazy" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }} />
+            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
           ) : (
-            <div className="cursor-pointer" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
-              <CategoryIcon categoryName={item.category_name} />
-            </div>
+            <CategoryIcon categoryName={item.category_name} />
           )}
           <span className="font-medium">{item.material_name}</span>
+          <Button variant="ghost" size="icon" className="h-6 w-6 ml-1 text-muted-foreground hover:text-primary" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+            <ImagePlus className="h-3.5 w-3.5" />
+          </Button>
         </div>
       )
     },
