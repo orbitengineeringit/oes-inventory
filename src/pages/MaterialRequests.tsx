@@ -297,7 +297,7 @@ const MaterialRequests = () => {
             </div>
           </CardContent>
         </Card>
-        {(isManager || isOwner || isAccounts) && (
+        {(isManager || isOwner || isAccounts || isCEOAdmin) && (
           <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('pending')}>
             <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
               <Clock className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 shrink-0" />
