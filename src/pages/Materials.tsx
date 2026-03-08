@@ -342,6 +342,11 @@ const Materials = () => {
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
+              <Label>Photo</Label>
+              <ImageUpload value={imageUrl} onChange={setImageUrl} />
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="name">Name *</Label>
               <Input
                 id="name"
