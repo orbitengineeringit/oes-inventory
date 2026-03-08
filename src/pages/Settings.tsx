@@ -227,6 +227,9 @@ const Settings = () => {
           <TabsTrigger value="purposes" className="flex-1 min-w-[60px] text-xs sm:text-sm">Purposes</TabsTrigger>
           <TabsTrigger value="vendors" className="flex-1 min-w-[60px] text-xs sm:text-sm">Vendors</TabsTrigger>
           <TabsTrigger value="signatures" className="flex-1 min-w-[60px] text-xs sm:text-sm">Signatures</TabsTrigger>
+          {(isOwner()) && (
+            <TabsTrigger value="workflow" className="flex-1 min-w-[60px] text-xs sm:text-sm">Workflow</TabsTrigger>
+          )}
         </TabsList>
 
         {/* Designations Tab */}
