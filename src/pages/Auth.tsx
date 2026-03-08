@@ -303,7 +303,7 @@ const Auth = () => {
                     <Input
                       id="login-password"
                       type={showLoginPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Enter your password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       disabled={isLoading}
@@ -367,7 +367,7 @@ const Auth = () => {
                     <Input
                       id="signup-password"
                       type={showSignupPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Create a password"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
                       disabled={isLoading}
@@ -389,7 +389,7 @@ const Auth = () => {
                     <Input
                       id="signup-confirm"
                       type={showSignupConfirmPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Confirm your password"
                       value={signupConfirmPassword}
                       onChange={(e) => setSignupConfirmPassword(e.target.value)}
                       disabled={isLoading}
