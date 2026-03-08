@@ -864,7 +864,43 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {/* ACCOUNTS PAYMENT ACTION */}
+          {/* ADMIN (CEO) ACTIONS - Under threshold */}
+          {canAdminApprove && (
+            <Card className="border-cyan-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-cyan-600" />
+                  Admin (CEO) Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="p-2 bg-cyan-50 dark:bg-cyan-950/30 rounded text-xs text-cyan-800 dark:text-cyan-200">
+                  Quotation amount is under ₹{approvalThreshold.toLocaleString()} threshold. You can approve without Owner.
+                </div>
+                {quotations.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Select a quotation to approve:</Label>
+                    {quotations.map((q) => (
+                      <Button 
+                        key={q.id}
+                        variant="outline" 
+                        className="w-full justify-start text-left h-auto py-3"
+                        onClick={() => {
+                          setAdminApproveDialog(true);
+                          (window as any).__selectedQuotationId = q.id;
+                        }}
+                      >
+                        <div>
+                          <p className="font-medium">{q.vendor_name}</p>
+                          <p className="text-lg font-bold">₹{q.amount.toLocaleString()}</p>
+                        </div>
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
           {canAccountsPayment && (
             <Card className="border-blue-500">
               <CardHeader className="pb-3">
