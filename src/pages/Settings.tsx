@@ -8,9 +8,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Loader2, X, Users, AlertTriangle, PenTool } from 'lucide-react';
+import { Plus, Loader2, X, Users, AlertTriangle, PenTool, Shield } from 'lucide-react';
 import { SettingsItemList } from '@/components/settings/SettingsItemList';
 import { SignatureManager } from '@/components/settings/SignatureManager';
+import { ThresholdSetting } from '@/components/settings/ThresholdSetting';
 import { useUserRoles } from '@/hooks/useUserRoles';
 
 type TableName = 'designations' | 'categories' | 'store_locations' | 'purposes' | 'vendors';
