@@ -15,9 +15,10 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package, Clock, AlertCircle } from 'lucide-react';
+import { Loader2, ArrowLeft, Check, X, Plus, User, CreditCard, Package, Clock, AlertCircle, Shield } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { RequestWorkflowProgress } from '@/components/requests/RequestWorkflowProgress';
+import { MaterialPriceHistory } from '@/components/requests/MaterialPriceHistory';
 import { format } from 'date-fns';
 import { notifyRole, notifyCreator, notifyEmployees } from '@/lib/notifications';
 
@@ -26,6 +27,7 @@ const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager'
 const OWNER_DESIGNATION = 'Owner';
 const ACCOUNTS_DESIGNATION = 'Accounts';
 const STORE_DESIGNATION = 'Store';
+const ADMIN_DESIGNATION = 'Admin';
 
 const MaterialRequestDetail = () => {
   const navigate = useNavigate();
@@ -47,10 +49,12 @@ const MaterialRequestDetail = () => {
   const [quotationDialog, setQuotationDialog] = useState(false);
   const [ownerApproveDialog, setOwnerApproveDialog] = useState(false);
   const [ownerRejectDialog, setOwnerRejectDialog] = useState(false);
+  const [adminApproveDialog, setAdminApproveDialog] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState(false);
   const [inwardDialog, setInwardDialog] = useState(false);
   const [markCompleteDialog, setMarkCompleteDialog] = useState(false);
   const [remarks, setRemarks] = useState('');
+  const [approvalThreshold, setApprovalThreshold] = useState(1000);
   
   const [quotationForm, setQuotationForm] = useState({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
   const [paymentForm, setPaymentForm] = useState({ mode: '', reference: '', remarks: '' });
@@ -62,11 +66,13 @@ const MaterialRequestDetail = () => {
   const isOwner = currentDesignation === OWNER_DESIGNATION;
   const isAccounts = currentDesignation === ACCOUNTS_DESIGNATION;
   const isStore = currentDesignation === STORE_DESIGNATION;
+  const isCEOAdmin = currentDesignation === ADMIN_DESIGNATION;
 
   useEffect(() => {
     if (id) {
       fetchData();
       fetchEmployees();
+      fetchThreshold();
     }
   }, [id]);
 
@@ -100,6 +106,19 @@ const MaterialRequestDetail = () => {
     const empMap = new Map<string, string>();
     (data || []).forEach(e => empMap.set(e.id, e.name));
     setEmployees(empMap);
+  };
+
+  const fetchThreshold = async () => {
+    try {
+      const { data } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_approval_threshold')
+        .single();
+      if (data) setApprovalThreshold(parseInt(data.value) || 1000);
+    } catch (error) {
+      console.error('Error fetching threshold:', error);
+    }
   };
 
   // Check if current employee is an assigned manager
@@ -235,12 +254,86 @@ const MaterialRequestDetail = () => {
         type: 'info',
       });
 
+      // Also notify Admin (CEO) for under-threshold approvals
+      await notifyRole('admin', {
+        title: 'Quotation Added - Review',
+        message: `Quotation of ₹${quotationForm.amount} from ${quotationForm.vendor_name} added for request ${request.request_number} (${request.material_name}).`,
+        requestId: id!,
+        type: 'info',
+      });
+
       toast.success('Quotation added');
       setQuotationDialog(false);
       setQuotationForm({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
       fetchData();
     } catch (error: any) {
       toast.error(error.message || 'Failed to add quotation');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // ADMIN (CEO) APPROVE - Under threshold, skip owner
+  const handleAdminApprove = async (quotationId?: string) => {
+    if (!isVerified || !currentEmployee) {
+      setShowPinDialog(true);
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      // If quotation selected, mark it
+      if (quotationId) {
+        await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
+        await supabase.from('request_quotations').update({ 
+          is_selected: true, 
+          selected_by: userId, 
+          selected_at: new Date().toISOString() 
+        }).eq('id', quotationId);
+      }
+
+      await supabase.from('material_requests').update({
+        status: 'payment_pending',
+        selected_quotation_id: quotationId || null,
+        owner_approved_by: userId,
+        owner_approved_at: new Date().toISOString(),
+        owner_remarks: `Approved by Admin (CEO) - Under threshold ₹${approvalThreshold}. ${remarks || ''}`,
+      }).eq('id', id);
+      
+      await logHistory(request.status, 'payment_pending', `Approved by Admin (CEO) - Under threshold ₹${approvalThreshold}. ${remarks || ''}`);
+
+      // Notify Accounts for payment processing
+      await notifyRole('accounts', {
+        title: 'Payment Required',
+        message: `Request ${request.request_number} for ${request.material_name} has been approved by Admin (CEO). Payment is pending.`,
+        requestId: id!,
+        type: 'info',
+      });
+
+      // Notify Owner for visibility
+      await notifyRole('owner', {
+        title: 'Request Approved by Admin (CEO)',
+        message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (Admin/CEO) as it's under the ₹${approvalThreshold} threshold.`,
+        requestId: id!,
+        type: 'info',
+      });
+
+      // Notify the creator
+      if (request.requested_by_employee_id) {
+        await notifyCreator(request.requested_by_employee_id, {
+          title: 'Request Approved by Admin',
+          message: `Your request ${request.request_number} has been approved. Payment is in process.`,
+          requestId: id!,
+          type: 'success',
+        });
+      }
+
+      toast.success('Request approved! Payment pending.');
+      setAdminApproveDialog(false);
+      setRemarks('');
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to approve');
     } finally {
       setActionLoading(false);
     }
@@ -509,8 +602,21 @@ const MaterialRequestDetail = () => {
   const canAccountsPayment = isAccounts && request.status === 'payment_pending';
   const canStoreInward = isStore && request.status === 'inward_pending';
 
+  // Helper to get the selected/max quotation amount
+  const getSelectedQuotationAmount = (): number | null => {
+    const selected = quotations.find(q => q.is_selected);
+    if (selected) return selected.amount;
+    if (quotations.length > 0) return Math.min(...quotations.map(q => q.amount));
+    return null;
+  };
+
+  // Admin (CEO) can approve if quotation amount is under threshold
+  const quotationAmount = getSelectedQuotationAmount();
+  const isUnderThreshold = quotationAmount !== null && quotationAmount < approvalThreshold;
+  const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
+
   // Visibility rules - Owner should NOT see request until quotation_added
-  const canViewQuotations = isManager || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
+  const canViewQuotations = isManager || isCEOAdmin || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
 
   return (
     <>
@@ -679,6 +785,12 @@ const MaterialRequestDetail = () => {
               </CardContent>
             </Card>
           )}
+
+          {/* Price History */}
+          <MaterialPriceHistory 
+            materialName={request.material_name} 
+            currentAmount={getSelectedQuotationAmount() || undefined}
+          />
         </div>
 
         {/* Sidebar - Actions & History */}
@@ -766,7 +878,43 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {/* ACCOUNTS PAYMENT ACTION */}
+          {/* ADMIN (CEO) ACTIONS - Under threshold */}
+          {canAdminApprove && (
+            <Card className="border-cyan-500">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-cyan-600" />
+                  Admin (CEO) Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="p-2 bg-cyan-50 dark:bg-cyan-950/30 rounded text-xs text-cyan-800 dark:text-cyan-200">
+                  Quotation amount is under ₹{approvalThreshold.toLocaleString()} threshold. You can approve without Owner.
+                </div>
+                {quotations.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Select a quotation to approve:</Label>
+                    {quotations.map((q) => (
+                      <Button 
+                        key={q.id}
+                        variant="outline" 
+                        className="w-full justify-start text-left h-auto py-3"
+                        onClick={() => {
+                          setAdminApproveDialog(true);
+                          (window as any).__selectedQuotationId = q.id;
+                        }}
+                      >
+                        <div>
+                          <p className="font-medium">{q.vendor_name}</p>
+                          <p className="text-lg font-bold">₹{q.amount.toLocaleString()}</p>
+                        </div>
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
           {canAccountsPayment && (
             <Card className="border-blue-500">
               <CardHeader className="pb-3">
@@ -958,6 +1106,31 @@ const MaterialRequestDetail = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => { setOwnerApproveDialog(false); setRemarks(''); }}>Cancel</Button>
             <Button onClick={() => handleOwnerApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>
+              {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin Approve Dialog */}
+      <Dialog open={adminApproveDialog} onOpenChange={setAdminApproveDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Admin (CEO) Approve</DialogTitle>
+            <DialogDescription>Approve this request (under ₹{approvalThreshold.toLocaleString()} threshold) to proceed directly to payment.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="p-3 bg-cyan-50 dark:bg-cyan-950/30 rounded border border-cyan-200 dark:border-cyan-900 text-sm">
+              This request is under the ₹{approvalThreshold.toLocaleString()} threshold. Your approval will skip Owner approval and send it directly to Accounts for payment.
+            </div>
+            <div>
+              <Label>Remarks (Optional)</Label>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add your approval remarks..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setAdminApproveDialog(false); setRemarks(''); }}>Cancel</Button>
+            <Button onClick={() => handleAdminApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>
               {actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve
             </Button>
           </DialogFooter>

@@ -22,7 +22,7 @@ export const notifyManagers = async ({ title, message, requestId, type = 'info' 
 };
 
 // Notify a specific role
-export const notifyRole = async (role: 'employee' | 'project_manager' | 'operations_manager' | 'sales_manager' | 'owner' | 'accounts' | 'store', params: NotifyParams) => {
+export const notifyRole = async (role: 'employee' | 'project_manager' | 'operations_manager' | 'sales_manager' | 'owner' | 'accounts' | 'store' | 'admin', params: NotifyParams) => {
   try {
     await supabase.rpc('notify_role', {
       _role: role,

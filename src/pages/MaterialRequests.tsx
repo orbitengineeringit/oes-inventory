@@ -39,6 +39,7 @@ interface MaterialRequest {
 const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager', 'Sales Manager'];
 const OWNER_DESIGNATION = 'Owner';
 const ACCOUNTS_DESIGNATION = 'Accounts';
+const ADMIN_DESIGNATION = 'Admin';
 
 const MaterialRequests = () => {
   const navigate = useNavigate();
@@ -65,7 +66,8 @@ const MaterialRequests = () => {
   const isManager = MANAGER_DESIGNATIONS.includes(currentDesignation);
   const isOwner = currentDesignation === OWNER_DESIGNATION;
   const isAccounts = currentDesignation === ACCOUNTS_DESIGNATION;
-  const isService = !isManager && !isOwner && !isAccounts;
+  const isCEOAdmin = currentDesignation === ADMIN_DESIGNATION;
+  const isService = !isManager && !isOwner && !isAccounts && !isCEOAdmin;
 
   useEffect(() => {
     fetchRequests();
@@ -147,6 +149,8 @@ const MaterialRequests = () => {
             if (isOwner && r.status === 'quotation_added') return true;
             // Owner: Show re_quotation_requested
             if (isOwner && r.status === 're_quotation_requested') return true;
+            // Admin (CEO): Show quotation_added for under-threshold approval
+            if (isCEOAdmin && r.status === 'quotation_added') return true;
             // Accounts: Show payment_pending
             if (isAccounts && r.status === 'payment_pending') return true;
             return false;
@@ -162,6 +166,8 @@ const MaterialRequests = () => {
             if (isManager && isAssignedManager(r)) return true;
             // Owner can see requests with quotation_added and beyond
             if (isOwner && ['quotation_added', 'owner_approved', 'owner_rejected', 're_quotation_requested', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
+            // Admin (CEO) can see all requests except drafts
+            if (isCEOAdmin) return true;
             // Accounts can see payment_pending and beyond
             if (isAccounts && ['payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
             return false;
@@ -227,6 +233,9 @@ const MaterialRequests = () => {
     if (isOwner) {
       return requests.filter(r => r.status === 'quotation_added').length;
     }
+    if (isCEOAdmin) {
+      return requests.filter(r => r.status === 'quotation_added').length;
+    }
     if (isAccounts) {
       return requests.filter(r => r.status === 'payment_pending').length;
     }
@@ -288,7 +297,7 @@ const MaterialRequests = () => {
             </div>
           </CardContent>
         </Card>
-        {(isManager || isOwner || isAccounts) && (
+        {(isManager || isOwner || isAccounts || isCEOAdmin) && (
           <Card className="cursor-pointer hover:bg-muted/50" onClick={() => setActiveTab('pending')}>
             <CardContent className="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">
               <Clock className="h-6 w-6 sm:h-8 sm:w-8 text-orange-500 shrink-0" />
@@ -315,7 +324,7 @@ const MaterialRequests = () => {
         <TabsList className="w-full flex flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="all" className="flex-1 min-w-[60px] text-xs sm:text-sm">All</TabsTrigger>
           <TabsTrigger value="my" className="flex-1 min-w-[60px] text-xs sm:text-sm">My Requests</TabsTrigger>
-          {(isManager || isOwner || isAccounts) && pendingApproval > 0 && (
+          {(isManager || isOwner || isAccounts || isCEOAdmin) && pendingApproval > 0 && (
             <TabsTrigger value="pending" className="flex-1 min-w-[80px] text-xs sm:text-sm relative">
               Pending
               <span className="ml-1 bg-orange-500 text-white text-xs px-1 py-0.5 rounded-full">

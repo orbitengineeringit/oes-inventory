@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
-export type AppRole = 'employee' | 'project_manager' | 'operations_manager' | 'sales_manager' | 'owner' | 'accounts' | 'store';
+export type AppRole = 'employee' | 'project_manager' | 'operations_manager' | 'sales_manager' | 'owner' | 'accounts' | 'store' | 'admin';
 
 interface UserRolesContextType {
   roles: AppRole[];
@@ -13,6 +13,7 @@ interface UserRolesContextType {
   isAccounts: () => boolean;
   isStore: () => boolean;
   isAdmin: () => boolean;
+  isCEO: () => boolean;
   canApproveRequests: () => boolean;
   canManageRoles: () => boolean;
   refetchRoles: () => Promise<void>;
@@ -68,7 +69,10 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
   // Owner is the admin of the system
   const isAdmin = () => hasRole('owner');
   
-  const canApproveRequests = () => isManager() || isOwner() || isAccounts() || isStore();
+  // CEO/Admin role - can approve under-threshold requests
+  const isCEO = () => hasRole('admin');
+  
+  const canApproveRequests = () => isManager() || isOwner() || isAccounts() || isStore() || isCEO();
   
   // Only owner can manage roles
   const canManageRoles = () => isOwner();
@@ -83,6 +87,7 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
       isAccounts, 
       isStore,
       isAdmin,
+      isCEO,
       canApproveRequests,
       canManageRoles,
       refetchRoles: fetchRoles 

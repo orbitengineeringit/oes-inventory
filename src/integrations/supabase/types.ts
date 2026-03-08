@@ -38,6 +38,36 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          key: string
+          updated_at: string | null
+          updated_by: string | null
+          value: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          key: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          key?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          value?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string | null
@@ -1360,6 +1390,7 @@ export type Database = {
         | "owner"
         | "accounts"
         | "store"
+        | "admin"
       employee_status: "office" | "site" | "left" | "office_site"
       material_condition: "new" | "good" | "used" | "damaged" | "scrap"
       material_type: "material" | "accessory" | "tool"
@@ -1526,6 +1557,7 @@ export const Constants = {
         "owner",
         "accounts",
         "store",
+        "admin",
       ],
       employee_status: ["office", "site", "left", "office_site"],
       material_condition: ["new", "good", "used", "damaged", "scrap"],
