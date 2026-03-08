@@ -188,6 +188,9 @@ const PanelAssembly = () => {
         open={createOpen}
         onOpenChange={setCreateOpen}
         sites={sites}
+        employees={employees}
+        materials={materials}
+        inventory={inventory}
         userId={user?.id}
         onCreated={fetchData}
       />
