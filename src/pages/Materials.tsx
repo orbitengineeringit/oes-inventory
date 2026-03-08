@@ -239,7 +239,7 @@ const Materials = () => {
     {
       key: 'category_id',
       header: 'Category',
-      hideOnMobile: true,
+      hideOnMobile: true as const,
       render: (item: Material) => (
         <Badge variant="outline" className="font-medium">{getCategoryName(item.category_id)}</Badge>
       )
