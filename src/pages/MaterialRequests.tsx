@@ -166,6 +166,8 @@ const MaterialRequests = () => {
             if (isManager && isAssignedManager(r)) return true;
             // Owner can see requests with quotation_added and beyond
             if (isOwner && ['quotation_added', 'owner_approved', 'owner_rejected', 're_quotation_requested', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
+            // Admin (CEO) can see all requests except drafts
+            if (isCEOAdmin) return true;
             // Accounts can see payment_pending and beyond
             if (isAccounts && ['payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(r.status)) return true;
             return false;
