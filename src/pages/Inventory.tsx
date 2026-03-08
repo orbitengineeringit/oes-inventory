@@ -500,7 +500,22 @@ const Inventory = () => {
 
                 <CardContent className="p-5 flex-1 flex flex-col relative z-10">
                   <div className="flex items-start justify-between mb-4">
-                    <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.material_name}
+                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm cursor-pointer hover:scale-110 transition-transform"
+                        loading="lazy"
+                        onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
+                      />
+                    ) : (
+                      <div className="relative cursor-pointer group/img" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+                        <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
+                        <div className="absolute inset-0 bg-primary/20 rounded-xl opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity">
+                          <ImagePlus className="h-4 w-4 text-primary" />
+                        </div>
+                      </div>
+                    )}
                     <div className="flex flex-col items-end">
                       <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-bold uppercase tracking-tight mb-1">
                         <MapPin className="h-3 w-3" />
