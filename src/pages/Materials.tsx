@@ -320,7 +320,7 @@ const Materials = () => {
         </Select>
       </div>
 
-      <div className="bg-background/80 backdrop-blur-md border rounded-[32px] overflow-hidden shadow-xl p-2 sm:p-4">
+      <div className="bg-background/80 backdrop-blur-md border rounded-2xl sm:rounded-[32px] overflow-hidden shadow-xl p-1.5 sm:p-4">
         <DataTable
           data={filteredMaterials}
           columns={columns}
@@ -328,7 +328,7 @@ const Materials = () => {
           searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
           isLoading={loading}
           emptyMessage="No materials found. Add your first material!"
-          className="border-none"
+          className="border-none [&_table]:min-w-[600px] [&_.overflow-x-auto]:overflow-x-auto"
         />
       </div>
 
