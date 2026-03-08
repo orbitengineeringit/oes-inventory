@@ -251,21 +251,31 @@ const Analytics = () => {
               <CardTitle className="text-lg">Stock by Category</CardTitle>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-2 sm:px-6">
             {categoryData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">No inventory data</p>
             ) : (
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={categoryData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value" label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}>
-                      {categoryData.map((_, idx) => (
-                        <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="flex flex-col items-center">
+                <div className="h-[220px] sm:h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={categoryData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
+                        {categoryData.map((_, idx) => (
+                          <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', fontSize: '12px' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 mt-2 px-1">
+                  {categoryData.map((entry, idx) => (
+                    <div key={entry.name} className="flex items-center gap-1.5 text-[10px] sm:text-xs text-muted-foreground">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
+                      <span className="truncate max-w-[100px] sm:max-w-[140px]">{entry.name} ({entry.value})</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </CardContent>
@@ -279,78 +289,91 @@ const Analytics = () => {
               <CardTitle className="text-lg">Material Type Breakdown</CardTitle>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-2 sm:px-6">
             {materialTypeData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">No data</p>
             ) : (
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={materialTypeData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value" label={({ name, value }) => `${name}: ${value}`}>
-                      {materialTypeData.map((_, idx) => (
-                        <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="flex flex-col items-center">
+                <div className="h-[220px] sm:h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={materialTypeData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
+                        {materialTypeData.map((_, idx) => (
+                          <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', fontSize: '12px' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 mt-2">
+                  {materialTypeData.map((entry, idx) => (
+                    <div key={entry.name} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
+                      <span>{entry.name}: {entry.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </CardContent>
         </Card>
 
         {/* Top Materials Bar Chart */}
-        <Card className="border-none shadow-lg bg-background/60 backdrop-blur-md">
+        <Card className="border-none shadow-lg bg-background/60 backdrop-blur-md overflow-hidden">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
               <CardTitle className="text-lg">Top Materials by Movement</CardTitle>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-1 sm:px-6">
             {topMaterials.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">No transactions in this period</p>
             ) : (
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={topMaterials} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis type="number" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                    <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                    <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
-                    <Legend />
-                    <Bar dataKey="inward" name="Inward" fill="#10b981" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="outward" name="Outward" fill="#f97316" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="h-[300px] sm:h-[320px] w-full overflow-x-auto overflow-y-hidden">
+                <div className="min-w-[400px] h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={topMaterials} layout="vertical" margin={{ left: 10, right: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis type="number" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" />
+                      <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', fontSize: '12px' }} />
+                      <Legend wrapperStyle={{ fontSize: '11px' }} />
+                      <Bar dataKey="inward" name="Inward" fill="#10b981" radius={[0, 4, 4, 0]} />
+                      <Bar dataKey="outward" name="Outward" fill="#f97316" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             )}
           </CardContent>
         </Card>
 
         {/* Site-wise Distribution */}
-        <Card className="border-none shadow-lg bg-background/60 backdrop-blur-md">
+        <Card className="border-none shadow-lg bg-background/60 backdrop-blur-md overflow-hidden">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
               <CardTitle className="text-lg">Materials Sent to Sites</CardTitle>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-1 sm:px-6">
             {siteData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">No site dispatches in this period</p>
             ) : (
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={siteData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" angle={-30} textAnchor="end" height={60} />
-                    <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                    <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))' }} />
-                    <Bar dataKey="value" name="Qty Sent" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="h-[300px] sm:h-[320px] w-full overflow-x-auto overflow-y-hidden">
+                <div className="min-w-[400px] h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={siteData} margin={{ left: 10, right: 10, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="name" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" angle={-35} textAnchor="end" height={60} interval={0} />
+                      <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                      <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--background))', fontSize: '12px' }} />
+                      <Bar dataKey="value" name="Qty Sent" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             )}
           </CardContent>
