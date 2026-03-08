@@ -233,6 +233,9 @@ const MaterialRequests = () => {
     if (isOwner) {
       return requests.filter(r => r.status === 'quotation_added').length;
     }
+    if (isCEOAdmin) {
+      return requests.filter(r => r.status === 'quotation_added').length;
+    }
     if (isAccounts) {
       return requests.filter(r => r.status === 'payment_pending').length;
     }
