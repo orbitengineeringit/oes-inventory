@@ -163,7 +163,7 @@ const Outward = () => {
       const [txRes, matRes, empRes, siteRes, purRes, locRes, invRes] = await Promise.all([
         supabase
           .from('material_transactions')
-          .select('*, materials(name, unit, categories(name)), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
+          .select('*, materials(name, unit, material_type, categories(name)), employees(name), sites(name, location, contact_phone), purposes(name), store_locations:from_location_id(name)')
           .in('transaction_type', ['issue_employee', 'issue_site', 'outward'])
           .eq('is_cancelled', false)
           .order('created_at', { ascending: false }),
