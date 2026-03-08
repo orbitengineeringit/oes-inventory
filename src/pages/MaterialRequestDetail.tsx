@@ -66,6 +66,7 @@ const MaterialRequestDetail = () => {
   const isOwner = currentDesignation === OWNER_DESIGNATION;
   const isAccounts = currentDesignation === ACCOUNTS_DESIGNATION;
   const isStore = currentDesignation === STORE_DESIGNATION;
+  const isCEOAdmin = currentDesignation === ADMIN_DESIGNATION;
 
   useEffect(() => {
     if (id) {
