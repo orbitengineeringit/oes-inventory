@@ -31,13 +31,13 @@ interface SearchableMaterialSelectProps {
   disabled?: boolean;
 }
 
-export function SearchableMaterialSelect({
+export const SearchableMaterialSelect = React.forwardRef<HTMLButtonElement, SearchableMaterialSelectProps>(({
   materials,
   value,
   onChange,
   placeholder = 'Select material',
   disabled = false,
-}: SearchableMaterialSelectProps) {
+}, ref) => {
   const [open, setOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
 
