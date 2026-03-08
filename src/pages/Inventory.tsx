@@ -185,7 +185,13 @@ const Inventory = () => {
       header: 'Material',
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
-          <CategoryIcon categoryName={item.category_name} />
+          {item.image_url ? (
+            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border cursor-pointer" loading="lazy" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }} />
+          ) : (
+            <div className="cursor-pointer" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+              <CategoryIcon categoryName={item.category_name} />
+            </div>
+          )}
           <span className="font-medium">{item.material_name}</span>
         </div>
       )
