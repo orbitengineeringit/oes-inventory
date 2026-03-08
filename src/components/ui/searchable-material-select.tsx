@@ -118,4 +118,5 @@ export const SearchableMaterialSelect = React.forwardRef<HTMLButtonElement, Sear
       </PopoverContent>
     </Popover>
   );
-}
+});
+SearchableMaterialSelect.displayName = 'SearchableMaterialSelect';
