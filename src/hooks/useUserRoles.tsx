@@ -69,7 +69,10 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
   // Owner is the admin of the system
   const isAdmin = () => hasRole('owner');
   
-  const canApproveRequests = () => isManager() || isOwner() || isAccounts() || isStore();
+  // CEO/Admin role - can approve under-threshold requests
+  const isCEO = () => hasRole('admin');
+  
+  const canApproveRequests = () => isManager() || isOwner() || isAccounts() || isStore() || isCEO();
   
   // Only owner can manage roles
   const canManageRoles = () => isOwner();
