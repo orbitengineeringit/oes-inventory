@@ -578,15 +578,17 @@ const Inventory = () => {
                 </CardContent>
 
                 <CardFooter className="p-4 pt-0 relative z-10 flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-xl border-dashed text-muted-foreground hover:text-primary hover:border-primary"
-                    onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
-                  >
-                    <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
-                    {item.image_url ? 'Change' : 'Photo'}
-                  </Button>
+                  {!item.image_url && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-xl border-dashed text-muted-foreground hover:text-primary hover:border-primary"
+                      onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
+                    >
+                      <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
+                      Photo
+                    </Button>
+                  )}
                   {item.store_location_id ? (
                     <Button
                       className="flex-1 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white border-none shadow-none transition-all group-hover:shadow-md"
