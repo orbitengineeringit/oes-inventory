@@ -213,7 +213,11 @@ const Materials = () => {
       header: 'Material',
       render: (item: any) => (
         <div className="flex items-center gap-2.5">
-          <CategoryIcon categoryName={getCategoryName(item.category_id)} />
+          {item.image_url ? (
+            <img src={item.image_url} alt={item.name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
+          ) : (
+            <CategoryIcon categoryName={getCategoryName(item.category_id)} />
+          )}
           <div className="flex items-center gap-1.5">
             <span className="font-medium">{item.name}</span>
             {item.material_type === 'accessory' && (
