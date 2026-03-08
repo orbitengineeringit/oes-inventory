@@ -27,6 +27,7 @@ const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager'
 const OWNER_DESIGNATION = 'Owner';
 const ACCOUNTS_DESIGNATION = 'Accounts';
 const STORE_DESIGNATION = 'Store';
+const ADMIN_DESIGNATION = 'Admin';
 
 const MaterialRequestDetail = () => {
   const navigate = useNavigate();
