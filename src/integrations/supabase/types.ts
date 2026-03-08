@@ -861,58 +861,134 @@ export type Database = {
       panel_projects: {
         Row: {
           assigned_to: string | null
+          client_name: string | null
           completed_at: string | null
           created_at: string | null
           created_by: string | null
           description: string | null
           dispatch_challan: string | null
+          dispatch_remarks: string | null
           dispatched_at: string | null
+          dispatched_by_employee_id: string | null
+          dispatched_vehicle_no: string | null
+          estimated_completion_date: string | null
           id: string
           name: string
+          notes: string | null
           panel_type: string | null
+          priority: string | null
+          project_reference: string | null
+          purpose: string | null
           site_id: string | null
           started_at: string | null
           status: string
+          total_cost: number | null
           updated_at: string | null
         }
         Insert: {
           assigned_to?: string | null
+          client_name?: string | null
           completed_at?: string | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
           dispatch_challan?: string | null
+          dispatch_remarks?: string | null
           dispatched_at?: string | null
+          dispatched_by_employee_id?: string | null
+          dispatched_vehicle_no?: string | null
+          estimated_completion_date?: string | null
           id?: string
           name: string
+          notes?: string | null
           panel_type?: string | null
+          priority?: string | null
+          project_reference?: string | null
+          purpose?: string | null
           site_id?: string | null
           started_at?: string | null
           status?: string
+          total_cost?: number | null
           updated_at?: string | null
         }
         Update: {
           assigned_to?: string | null
+          client_name?: string | null
           completed_at?: string | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
           dispatch_challan?: string | null
+          dispatch_remarks?: string | null
           dispatched_at?: string | null
+          dispatched_by_employee_id?: string | null
+          dispatched_vehicle_no?: string | null
+          estimated_completion_date?: string | null
           id?: string
           name?: string
+          notes?: string | null
           panel_type?: string | null
+          priority?: string | null
+          project_reference?: string | null
+          purpose?: string | null
           site_id?: string | null
           started_at?: string | null
           status?: string
+          total_cost?: number | null
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "panel_projects_dispatched_by_employee_id_fkey"
+            columns: ["dispatched_by_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "panel_projects_site_id_fkey"
             columns: ["site_id"]
             isOneToOne: false
             referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      panel_team_members: {
+        Row: {
+          assigned_at: string | null
+          employee_id: string
+          id: string
+          panel_project_id: string
+          role: string
+        }
+        Insert: {
+          assigned_at?: string | null
+          employee_id: string
+          id?: string
+          panel_project_id: string
+          role?: string
+        }
+        Update: {
+          assigned_at?: string | null
+          employee_id?: string
+          id?: string
+          panel_project_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "panel_team_members_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "panel_team_members_panel_project_id_fkey"
+            columns: ["panel_project_id"]
+            isOneToOne: false
+            referencedRelation: "panel_projects"
             referencedColumns: ["id"]
           },
         ]
