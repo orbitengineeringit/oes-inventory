@@ -110,6 +110,7 @@ const Materials = () => {
     setDescription(material.description || '');
     setLocationId(material.store_location_id || '');
     setMaterialType((material as any).material_type || 'material');
+    setImageUrl((material as any).image_url || null);
     clearErrors();
     setDialogOpen(true);
   };
