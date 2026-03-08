@@ -337,7 +337,7 @@ const Materials = () => {
           searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
           isLoading={loading}
           emptyMessage="No materials found. Add your first material!"
-          className="border-none"
+          className="border-none [&_div.min-w-\\[600px\\]]:min-w-0"
         />
       </div>
 
