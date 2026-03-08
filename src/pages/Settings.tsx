@@ -398,6 +398,26 @@ const Settings = () => {
           </Card>
         </TabsContent>
 
+        {/* Workflow Settings Tab */}
+        {(isOwner()) && (
+          <TabsContent value="workflow">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Shield className="h-5 w-5" />
+                  Approval Workflow Settings
+                </CardTitle>
+                <CardDescription>
+                  Configure approval thresholds and workflow rules for material requests.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ThresholdSetting />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
       </Tabs>
 
       {/* Delete Confirmation Dialog */}
