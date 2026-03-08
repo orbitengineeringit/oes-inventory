@@ -186,13 +186,14 @@ const Inventory = () => {
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
           {item.image_url ? (
-            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border cursor-pointer" loading="lazy" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }} />
+            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
           ) : (
-            <div className="cursor-pointer" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
-              <CategoryIcon categoryName={item.category_name} />
-            </div>
+            <CategoryIcon categoryName={item.category_name} />
           )}
           <span className="font-medium">{item.material_name}</span>
+          <Button variant="ghost" size="icon" className="h-6 w-6 ml-1 text-muted-foreground hover:text-primary" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+            <ImagePlus className="h-3.5 w-3.5" />
+          </Button>
         </div>
       )
     },
@@ -504,17 +505,11 @@ const Inventory = () => {
                       <img
                         src={item.image_url}
                         alt={item.material_name}
-                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm cursor-pointer hover:scale-110 transition-transform"
+                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm"
                         loading="lazy"
-                        onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
                       />
                     ) : (
-                      <div className="relative cursor-pointer group/img" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
-                        <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
-                        <div className="absolute inset-0 bg-primary/20 rounded-xl opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity">
-                          <ImagePlus className="h-4 w-4 text-primary" />
-                        </div>
-                      </div>
+                      <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
                     )}
                     <div className="flex flex-col items-end">
                       <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-bold uppercase tracking-tight mb-1">
@@ -582,17 +577,26 @@ const Inventory = () => {
                   </div>
                 </CardContent>
 
-                <CardFooter className="p-4 pt-0 relative z-10">
+                <CardFooter className="p-4 pt-0 relative z-10 flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl border-dashed text-muted-foreground hover:text-primary hover:border-primary"
+                    onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
+                  >
+                    <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
+                    {item.image_url ? 'Change' : 'Photo'}
+                  </Button>
                   {item.store_location_id ? (
                     <Button
-                      className="w-full rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white border-none shadow-none transition-all group-hover:shadow-md"
+                      className="flex-1 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white border-none shadow-none transition-all group-hover:shadow-md"
                       onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
                     >
                       <PackagePlus className="h-4 w-4 mr-2" />
-                      Restock Material
+                      Restock
                     </Button>
                   ) : (
-                    <div className="w-full text-center text-xs text-muted-foreground italic py-2">
+                    <div className="flex-1 text-center text-xs text-muted-foreground italic py-2">
                       Location not assigned
                     </div>
                   )}
