@@ -163,7 +163,7 @@ const Outward = () => {
       const [txRes, matRes, empRes, siteRes, purRes, locRes, invRes] = await Promise.all([
         supabase
           .from('material_transactions')
-          .select('*, materials(name, unit, categories(name)), employees(name), sites(name), purposes(name), store_locations:from_location_id(name)')
+          .select('*, materials(name, unit, material_type, categories(name)), employees(name), sites(name, location, contact_phone), purposes(name), store_locations:from_location_id(name)')
           .in('transaction_type', ['issue_employee', 'issue_site', 'outward'])
           .eq('is_cancelled', false)
           .order('created_at', { ascending: false }),
@@ -508,6 +508,13 @@ const Outward = () => {
       purpose: item.purposes?.name,
       po_number: item.po_number,
       remarks: item.remarks,
+      condition: item.condition,
+      rate: item.rate,
+      expected_return_date: item.expected_return_date,
+      material_type: item.materials?.material_type,
+      category_name: item.materials?.categories?.name,
+      site_location: item.sites?.location,
+      site_contact: item.sites?.contact_phone,
     });
     setChallanOpen(true);
   };
@@ -600,6 +607,10 @@ const Outward = () => {
                   purpose: item.purposes?.name,
                   po_number: item.po_number,
                   remarks: item.remarks,
+                  condition: item.condition,
+                  expected_return_date: item.expected_return_date,
+                  material_type: item.materials?.material_type,
+                  category_name: item.materials?.categories?.name,
                 });
                 setIssueSlipOpen(true);
               }}
