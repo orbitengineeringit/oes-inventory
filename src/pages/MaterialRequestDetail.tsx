@@ -254,6 +254,14 @@ const MaterialRequestDetail = () => {
         type: 'info',
       });
 
+      // Also notify Admin (CEO) for under-threshold approvals
+      await notifyRole('admin', {
+        title: 'Quotation Added - Review',
+        message: `Quotation of ₹${quotationForm.amount} from ${quotationForm.vendor_name} added for request ${request.request_number} (${request.material_name}).`,
+        requestId: id!,
+        type: 'info',
+      });
+
       toast.success('Quotation added');
       setQuotationDialog(false);
       setQuotationForm({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
