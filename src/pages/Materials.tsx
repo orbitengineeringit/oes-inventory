@@ -167,7 +167,8 @@ const Materials = () => {
         unit: unit.trim() || 'pcs',
         description: description.trim() || null,
         store_location_id: locationId || null,
-        material_type: materialType
+        material_type: materialType,
+        image_url: imageUrl
       };
 
       if (editingMaterial) {
