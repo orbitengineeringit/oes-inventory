@@ -45,6 +45,7 @@ const Materials = () => {
   const [description, setDescription] = useState('');
   const [locationId, setLocationId] = useState('');
   const [materialType, setMaterialType] = useState<'material' | 'accessory' | 'tool'>('material');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   // Validation errors
   const [nameError, setNameError] = useState('');
