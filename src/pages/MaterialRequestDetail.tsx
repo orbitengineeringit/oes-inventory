@@ -594,6 +594,19 @@ const MaterialRequestDetail = () => {
   const canAccountsPayment = isAccounts && request.status === 'payment_pending';
   const canStoreInward = isStore && request.status === 'inward_pending';
 
+  // Helper to get the selected/max quotation amount
+  const getSelectedQuotationAmount = (): number | null => {
+    const selected = quotations.find(q => q.is_selected);
+    if (selected) return selected.amount;
+    if (quotations.length > 0) return Math.min(...quotations.map(q => q.amount));
+    return null;
+  };
+
+  // Admin (CEO) can approve if quotation amount is under threshold
+  const quotationAmount = getSelectedQuotationAmount();
+  const isUnderThreshold = quotationAmount !== null && quotationAmount < approvalThreshold;
+  const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
+
   // Visibility rules - Owner should NOT see request until quotation_added
   const canViewQuotations = isManager || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
 
