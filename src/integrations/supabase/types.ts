@@ -1145,6 +1145,39 @@ export type Database = {
           },
         ]
       }
+      signatures: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          designation: string | null
+          id: string
+          image_url: string
+          is_active: boolean | null
+          name: string
+          role: string
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          designation?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean | null
+          name: string
+          role?: string
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          designation?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean | null
+          name?: string
+          role?: string
+        }
+        Relationships: []
+      }
       sites: {
         Row: {
           client_name: string | null
