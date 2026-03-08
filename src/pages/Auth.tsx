@@ -389,7 +389,7 @@ const Auth = () => {
                     <Input
                       id="signup-confirm"
                       type={showSignupConfirmPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Confirm your password"
                       value={signupConfirmPassword}
                       onChange={(e) => setSignupConfirmPassword(e.target.value)}
                       disabled={isLoading}
