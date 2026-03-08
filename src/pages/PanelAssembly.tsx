@@ -37,24 +37,33 @@ const PanelAssembly = () => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [bomItems, setBomItems] = useState<any[]>([]);
+  const [teamCounts, setTeamCounts] = useState<Record<string, number>>({});
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
 
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     try {
-      const [projRes, siteRes, matRes, invRes, empRes] = await Promise.all([
+      const [projRes, siteRes, matRes, invRes, empRes, teamRes] = await Promise.all([
         supabase.from('panel_projects').select('*, sites(name)').order('created_at', { ascending: false }),
         supabase.from('sites').select('*').eq('is_active', true).order('name'),
         supabase.from('materials').select('*, categories(name)').eq('is_active', true).order('name'),
         supabase.from('inventory').select('*'),
         supabase.from('employees').select('*').eq('is_active', true).order('name'),
+        supabase.from('panel_team_members').select('panel_project_id'),
       ]);
       setProjects(projRes.data || []);
       setSites(siteRes.data || []);
       setMaterials(matRes.data || []);
       setInventory(invRes.data || []);
       setEmployees(empRes.data || []);
+      
+      // Build team counts map
+      const counts: Record<string, number> = {};
+      (teamRes.data || []).forEach((t: any) => {
+        counts[t.panel_project_id] = (counts[t.panel_project_id] || 0) + 1;
+      });
+      setTeamCounts(counts);
     } catch {
       toast.error('Failed to fetch data');
     } finally {
@@ -106,6 +115,21 @@ const PanelAssembly = () => {
     {
       key: 'site', header: 'Site',
       render: (item: any) => <Badge variant="outline">{item.sites?.name || '-'}</Badge>,
+    },
+    {
+      key: 'client_name', header: 'Client',
+      render: (item: any) => <span className="text-sm">{item.client_name || '-'}</span>,
+    },
+    {
+      key: 'team', header: 'Team',
+      render: (item: any) => {
+        const count = teamCounts[item.id] || 0;
+        return count > 0 ? (
+          <Badge variant="secondary" className="text-[10px]">
+            <Users className="h-3 w-3 mr-1" />{count}
+          </Badge>
+        ) : <span className="text-xs text-muted-foreground">-</span>;
+      },
     },
     {
       key: 'priority', header: 'Priority',
