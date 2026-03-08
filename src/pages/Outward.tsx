@@ -607,6 +607,10 @@ const Outward = () => {
                   purpose: item.purposes?.name,
                   po_number: item.po_number,
                   remarks: item.remarks,
+                  condition: item.condition,
+                  expected_return_date: item.expected_return_date,
+                  material_type: item.materials?.material_type,
+                  category_name: item.materials?.categories?.name,
                 });
                 setIssueSlipOpen(true);
               }}
