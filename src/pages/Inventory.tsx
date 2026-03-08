@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
@@ -22,11 +23,13 @@ import {
   ArrowUpDown,
   Filter,
   CheckCircle2,
-  Clock
+  Clock,
+  ImagePlus
 } from 'lucide-react';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { SkeletonCards } from '@/components/ui/skeleton-table';
+import { ImageUpload } from '@/components/ui/image-upload';
 import { cn } from '@/lib/utils';
 
 interface InventoryItem {
