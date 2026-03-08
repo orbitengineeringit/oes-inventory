@@ -37,6 +37,7 @@ const PanelAssembly = () => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [bomItems, setBomItems] = useState<any[]>([]);
+  const [teamCounts, setTeamCounts] = useState<Record<string, number>>({});
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
 
   useEffect(() => { fetchData(); }, []);
