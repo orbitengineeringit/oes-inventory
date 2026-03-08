@@ -13,6 +13,7 @@ import { CategoryIcon } from '@/components/ui/category-icon';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, MapPin } from 'lucide-react';
+import { ImageUpload } from '@/components/ui/image-upload';
 import type { Database } from '@/integrations/supabase/types';
 
 type Material = Database['public']['Tables']['materials']['Row'];
@@ -44,6 +45,7 @@ const Materials = () => {
   const [description, setDescription] = useState('');
   const [locationId, setLocationId] = useState('');
   const [materialType, setMaterialType] = useState<'material' | 'accessory' | 'tool'>('material');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   // Validation errors
   const [nameError, setNameError] = useState('');
@@ -95,6 +97,7 @@ const Materials = () => {
     setDescription('');
     setLocationId('');
     setMaterialType('material');
+    setImageUrl(null);
     clearErrors();
     setDialogOpen(true);
   };
@@ -107,6 +110,7 @@ const Materials = () => {
     setDescription(material.description || '');
     setLocationId(material.store_location_id || '');
     setMaterialType((material as any).material_type || 'material');
+    setImageUrl((material as any).image_url || null);
     clearErrors();
     setDialogOpen(true);
   };
@@ -163,7 +167,8 @@ const Materials = () => {
         unit: unit.trim() || 'pcs',
         description: description.trim() || null,
         store_location_id: locationId || null,
-        material_type: materialType
+        material_type: materialType,
+        image_url: imageUrl
       };
 
       if (editingMaterial) {
@@ -208,7 +213,11 @@ const Materials = () => {
       header: 'Material',
       render: (item: any) => (
         <div className="flex items-center gap-2.5">
-          <CategoryIcon categoryName={getCategoryName(item.category_id)} />
+          {item.image_url ? (
+            <img src={item.image_url} alt={item.name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
+          ) : (
+            <CategoryIcon categoryName={getCategoryName(item.category_id)} />
+          )}
           <div className="flex items-center gap-1.5">
             <span className="font-medium">{item.name}</span>
             {item.material_type === 'accessory' && (
@@ -332,6 +341,11 @@ const Materials = () => {
           </DialogHeader>
 
           <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Photo</Label>
+              <ImageUpload value={imageUrl} onChange={setImageUrl} />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="name">Name *</Label>
               <Input
