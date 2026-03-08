@@ -303,7 +303,7 @@ const Auth = () => {
                     <Input
                       id="login-password"
                       type={showLoginPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Enter your password"
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       disabled={isLoading}
