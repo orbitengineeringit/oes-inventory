@@ -20,10 +20,10 @@ interface AdvancedFiltersProps {
 
 export function AdvancedFilters({ filters, className = '' }: AdvancedFiltersProps) {
   return (
-    <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-${Math.min(filters.length, 4)} gap-3 mb-4 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-3 mb-4 ${className}`}>
       {filters.map((filter) => (
         <Select key={filter.key} value={filter.value} onValueChange={filter.onChange}>
-          <SelectTrigger className="w-full min-w-[130px] rounded-xl bg-background border border-border">
+          <SelectTrigger className="w-auto min-w-[130px] rounded-xl bg-background border border-border">
             <SelectValue placeholder={filter.label} />
           </SelectTrigger>
           <SelectContent>
