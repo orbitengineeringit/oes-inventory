@@ -505,17 +505,11 @@ const Inventory = () => {
                       <img
                         src={item.image_url}
                         alt={item.material_name}
-                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm cursor-pointer hover:scale-110 transition-transform"
+                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm"
                         loading="lazy"
-                        onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
                       />
                     ) : (
-                      <div className="relative cursor-pointer group/img" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
-                        <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
-                        <div className="absolute inset-0 bg-primary/20 rounded-xl opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity">
-                          <ImagePlus className="h-4 w-4 text-primary" />
-                        </div>
-                      </div>
+                      <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
                     )}
                     <div className="flex flex-col items-end">
                       <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-bold uppercase tracking-tight mb-1">
