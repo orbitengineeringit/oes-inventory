@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
@@ -22,11 +23,13 @@ import {
   ArrowUpDown,
   Filter,
   CheckCircle2,
-  Clock
+  Clock,
+  ImagePlus
 } from 'lucide-react';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { SkeletonCards } from '@/components/ui/skeleton-table';
+import { ImageUpload } from '@/components/ui/image-upload';
 import { cn } from '@/lib/utils';
 
 interface InventoryItem {
@@ -40,6 +43,7 @@ interface InventoryItem {
   location_name: string;
   quantity: number;
   reorder_level: number;
+  image_url: string | null;
 }
 
 const Inventory = () => {
@@ -60,6 +64,10 @@ const Inventory = () => {
   // Add Stock dialog
   const [addStockOpen, setAddStockOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+
+  // Image upload dialog
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [imageEditItem, setImageEditItem] = useState<InventoryItem | null>(null);
 
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
@@ -100,12 +108,13 @@ const Inventory = () => {
               material_id: material.id,
               material_name: material.name,
               category_id: material.category_id || null,
-              category_name: material.categories?.name || null,
+              category_name: (material as any).categories?.name || null,
               unit: material.unit || 'pcs',
               store_location_id: inv.store_location_id,
               location_name: location?.name || 'Unknown',
               quantity: inv.quantity || 0,
-              reorder_level: material.reorder_level || 10
+              reorder_level: material.reorder_level || 10,
+              image_url: (material as any).image_url || null
             });
           });
         } else {
@@ -114,12 +123,13 @@ const Inventory = () => {
             material_id: material.id,
             material_name: material.name,
             category_id: material.category_id || null,
-            category_name: material.categories?.name || null,
+            category_name: (material as any).categories?.name || null,
             unit: material.unit || 'pcs',
             store_location_id: '',
             location_name: 'Not assigned',
             quantity: 0,
-            reorder_level: material.reorder_level || 10
+            reorder_level: material.reorder_level || 10,
+            image_url: (material as any).image_url || null
           });
         }
       });
@@ -175,7 +185,13 @@ const Inventory = () => {
       header: 'Material',
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
-          <CategoryIcon categoryName={item.category_name} />
+          {item.image_url ? (
+            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border cursor-pointer" loading="lazy" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }} />
+          ) : (
+            <div className="cursor-pointer" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+              <CategoryIcon categoryName={item.category_name} />
+            </div>
+          )}
           <span className="font-medium">{item.material_name}</span>
         </div>
       )
@@ -484,7 +500,22 @@ const Inventory = () => {
 
                 <CardContent className="p-5 flex-1 flex flex-col relative z-10">
                   <div className="flex items-start justify-between mb-4">
-                    <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.material_name}
+                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm cursor-pointer hover:scale-110 transition-transform"
+                        loading="lazy"
+                        onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
+                      />
+                    ) : (
+                      <div className="relative cursor-pointer group/img" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+                        <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
+                        <div className="absolute inset-0 bg-primary/20 rounded-xl opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity">
+                          <ImagePlus className="h-4 w-4 text-primary" />
+                        </div>
+                      </div>
+                    )}
                     <div className="flex flex-col items-end">
                       <div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-bold uppercase tracking-tight mb-1">
                         <MapPin className="h-3 w-3" />
@@ -590,6 +621,38 @@ const Inventory = () => {
         item={selectedItem}
         onSuccess={fetchData}
       />
+
+      {/* Image Upload Dialog */}
+      <Dialog open={imageDialogOpen} onOpenChange={(open) => { setImageDialogOpen(open); if (!open) setImageEditItem(null); }}>
+        <DialogContent className="sm:max-w-xs">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {imageEditItem?.material_name} - Photo
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-4">
+            <ImageUpload
+              value={imageEditItem?.image_url || null}
+              onChange={async (url) => {
+                if (!imageEditItem) return;
+                const { error } = await supabase
+                  .from('materials')
+                  .update({ image_url: url } as any)
+                  .eq('id', imageEditItem.material_id);
+                if (error) {
+                  toast.error('Failed to update image');
+                  return;
+                }
+                toast.success('Image updated');
+                setImageDialogOpen(false);
+                setImageEditItem(null);
+                fetchData();
+              }}
+            />
+            <p className="text-[10px] text-muted-foreground text-center">Image auto-compressed to WebP for fast loading</p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
