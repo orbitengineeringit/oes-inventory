@@ -608,7 +608,7 @@ const MaterialRequestDetail = () => {
   const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
 
   // Visibility rules - Owner should NOT see request until quotation_added
-  const canViewQuotations = isManager || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
+  const canViewQuotations = isManager || isCEOAdmin || (isOwner && ['quotation_added', 'owner_approved', 'payment_pending', 'payment_completed', 'inward_pending', 'inward_completed', 'inventory_updated'].includes(request.status)) || isAccounts || isStore;
 
   return (
     <>

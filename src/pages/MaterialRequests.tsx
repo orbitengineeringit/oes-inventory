@@ -66,7 +66,8 @@ const MaterialRequests = () => {
   const isManager = MANAGER_DESIGNATIONS.includes(currentDesignation);
   const isOwner = currentDesignation === OWNER_DESIGNATION;
   const isAccounts = currentDesignation === ACCOUNTS_DESIGNATION;
-  const isService = !isManager && !isOwner && !isAccounts;
+  const isCEOAdmin = currentDesignation === ADMIN_DESIGNATION;
+  const isService = !isManager && !isOwner && !isAccounts && !isCEOAdmin;
 
   useEffect(() => {
     fetchRequests();
