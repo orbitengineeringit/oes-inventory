@@ -324,7 +324,7 @@ const MaterialRequests = () => {
         <TabsList className="w-full flex flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="all" className="flex-1 min-w-[60px] text-xs sm:text-sm">All</TabsTrigger>
           <TabsTrigger value="my" className="flex-1 min-w-[60px] text-xs sm:text-sm">My Requests</TabsTrigger>
-          {(isManager || isOwner || isAccounts) && pendingApproval > 0 && (
+          {(isManager || isOwner || isAccounts || isCEOAdmin) && pendingApproval > 0 && (
             <TabsTrigger value="pending" className="flex-1 min-w-[80px] text-xs sm:text-sm relative">
               Pending
               <span className="ml-1 bg-orange-500 text-white text-xs px-1 py-0.5 rounded-full">
