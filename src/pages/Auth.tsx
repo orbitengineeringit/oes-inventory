@@ -450,7 +450,7 @@ const Auth = () => {
       </Dialog>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 text-center py-3 text-sm text-muted-foreground bg-background/80 backdrop-blur-sm">
+      <div className="absolute bottom-4 left-0 right-0 text-center text-sm text-muted-foreground">
         <p>© {new Date().getFullYear()} Orbit Engineering Solutions. All rights reserved.</p>
       </div>
     </div>
