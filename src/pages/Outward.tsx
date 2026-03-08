@@ -569,39 +569,45 @@ const Outward = () => {
       header: 'Actions',
       render: (item: any) => (
         <div className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openChallan(item)}
-            title="Print Delivery Challan"
-          >
-            <Printer className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setIssueSlipData({
-                challan_number: item.challan_number || `IS-${item.id.substring(0, 8).toUpperCase()}`,
-                transaction_date: item.transaction_date,
-                material_name: item.materials?.name || 'Unknown Material',
-                quantity: item.quantity,
-                unit: item.materials?.unit || 'pcs',
-                serial_numbers: item.serial_numbers || [],
-                issued_to_name: item.employees?.name || item.sites?.name || 'Unknown',
-                issued_to_type: item.transaction_type === 'issue_site' ? 'site' : 'employee',
-                issued_by: item.issued_by || '-',
-                from_location: item.store_locations?.name,
-                purpose: item.purposes?.name,
-                po_number: item.po_number,
-                remarks: item.remarks,
-              });
-              setIssueSlipOpen(true);
-            }}
-            title="Print Issue Slip"
-          >
-            <FileText className="h-4 w-4" />
-          </Button>
+          {/* Delivery Challan - only for site/outward dispatches */}
+          {item.transaction_type !== 'issue_employee' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => openChallan(item)}
+              title="Print Delivery Challan"
+            >
+              <Printer className="h-4 w-4" />
+            </Button>
+          )}
+          {/* Issue Slip - only for internal employee issues */}
+          {item.transaction_type === 'issue_employee' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setIssueSlipData({
+                  challan_number: item.challan_number || `IS-${item.id.substring(0, 8).toUpperCase()}`,
+                  transaction_date: item.transaction_date,
+                  material_name: item.materials?.name || 'Unknown Material',
+                  quantity: item.quantity,
+                  unit: item.materials?.unit || 'pcs',
+                  serial_numbers: item.serial_numbers || [],
+                  issued_to_name: item.employees?.name || 'Unknown',
+                  issued_to_type: 'employee',
+                  issued_by: item.issued_by || '-',
+                  from_location: item.store_locations?.name,
+                  purpose: item.purposes?.name,
+                  po_number: item.po_number,
+                  remarks: item.remarks,
+                });
+                setIssueSlipOpen(true);
+              }}
+              title="Print Issue Slip"
+            >
+              <FileText className="h-4 w-4" />
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
             <Edit className="h-4 w-4" />
           </Button>

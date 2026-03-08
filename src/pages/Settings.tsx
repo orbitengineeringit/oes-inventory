@@ -8,8 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Plus, Loader2, X, Users, AlertTriangle } from 'lucide-react';
+import { Plus, Loader2, X, Users, AlertTriangle, PenTool } from 'lucide-react';
 import { SettingsItemList } from '@/components/settings/SettingsItemList';
+import { SignatureManager } from '@/components/settings/SignatureManager';
 import { useUserRoles } from '@/hooks/useUserRoles';
 
 type TableName = 'designations' | 'categories' | 'store_locations' | 'purposes' | 'vendors';
@@ -224,6 +225,7 @@ const Settings = () => {
           <TabsTrigger value="locations" className="flex-1 min-w-[60px] text-xs sm:text-sm">Locations</TabsTrigger>
           <TabsTrigger value="purposes" className="flex-1 min-w-[60px] text-xs sm:text-sm">Purposes</TabsTrigger>
           <TabsTrigger value="vendors" className="flex-1 min-w-[60px] text-xs sm:text-sm">Vendors</TabsTrigger>
+          <TabsTrigger value="signatures" className="flex-1 min-w-[60px] text-xs sm:text-sm">Signatures</TabsTrigger>
         </TabsList>
 
         {/* Designations Tab */}
@@ -369,6 +371,25 @@ const Settings = () => {
                   </div>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Signatures Tab */}
+        <TabsContent value="signatures">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <PenTool className="h-5 w-5" />
+                Signature Management
+              </CardTitle>
+              <CardDescription>
+                Upload and manage authorized signatures for Delivery Challans and Issue Slips. 
+                Each signature is mapped to a role (Issued By, Received By, Authorized By).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SignatureManager />
             </CardContent>
           </Card>
         </TabsContent>
