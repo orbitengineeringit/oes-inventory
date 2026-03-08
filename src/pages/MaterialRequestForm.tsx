@@ -16,6 +16,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { ManagerSelector } from '@/components/employee/ManagerSelector';
+import { MaterialPriceHistory } from '@/components/requests/MaterialPriceHistory';
 import { notifyEmployees } from '@/lib/notifications';
 
 const MaterialRequestForm = () => {
