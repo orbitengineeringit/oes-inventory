@@ -508,6 +508,13 @@ const Outward = () => {
       purpose: item.purposes?.name,
       po_number: item.po_number,
       remarks: item.remarks,
+      condition: item.condition,
+      rate: item.rate,
+      expected_return_date: item.expected_return_date,
+      material_type: item.materials?.material_type,
+      category_name: item.materials?.categories?.name,
+      site_location: item.sites?.location,
+      site_contact: item.sites?.contact_phone,
     });
     setChallanOpen(true);
   };
