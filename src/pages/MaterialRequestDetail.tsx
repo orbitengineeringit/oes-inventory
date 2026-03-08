@@ -108,6 +108,19 @@ const MaterialRequestDetail = () => {
     setEmployees(empMap);
   };
 
+  const fetchThreshold = async () => {
+    try {
+      const { data } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_approval_threshold')
+        .single();
+      if (data) setApprovalThreshold(parseInt(data.value) || 1000);
+    } catch (error) {
+      console.error('Error fetching threshold:', error);
+    }
+  };
+
   // Check if current employee is an assigned manager
   const isAssignedManager = () => {
     if (!currentEmployee || !request?.assigned_manager_ids) return false;
