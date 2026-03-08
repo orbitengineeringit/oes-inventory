@@ -281,6 +281,11 @@ const MaterialRequestForm = () => {
                 className={materialNameError ? 'border-destructive' : ''}
               />
               {materialNameError && <p className="text-xs text-destructive">{materialNameError}</p>}
+              
+              {/* Show price history for this material */}
+              {formData.material_name.trim().length >= 3 && (
+                <MaterialPriceHistory materialName={formData.material_name} compact />
+              )}
             </div>
 
             <div className="space-y-2">
