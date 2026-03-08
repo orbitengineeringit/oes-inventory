@@ -39,6 +39,7 @@ interface MaterialRequest {
 const MANAGER_DESIGNATIONS = ['Manager', 'Project Manager', 'Operations Manager', 'Sales Manager'];
 const OWNER_DESIGNATION = 'Owner';
 const ACCOUNTS_DESIGNATION = 'Accounts';
+const ADMIN_DESIGNATION = 'Admin';
 
 const MaterialRequests = () => {
   const navigate = useNavigate();
