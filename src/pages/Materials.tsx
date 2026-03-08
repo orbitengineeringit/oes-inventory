@@ -333,11 +333,11 @@ const Materials = () => {
         <DataTable
           data={filteredMaterials}
           columns={columns}
-          searchPlaceholder="Search by name, description, category, unit, location..."
+          searchPlaceholder="Search materials..."
           searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
           isLoading={loading}
           emptyMessage="No materials found. Add your first material!"
-          className="border-none [&_table]:min-w-[600px] [&_.overflow-x-auto]:overflow-x-auto"
+          className="border-none"
         />
       </div>
 
