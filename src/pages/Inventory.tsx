@@ -65,6 +65,10 @@ const Inventory = () => {
   const [addStockOpen, setAddStockOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
+  // Image upload dialog
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [imageEditItem, setImageEditItem] = useState<InventoryItem | null>(null);
+
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>(categoryFromUrl || 'all');
