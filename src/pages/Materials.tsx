@@ -211,6 +211,7 @@ const Materials = () => {
     {
       key: 'name',
       header: 'Material',
+      className: 'w-[50%] md:w-auto',
       render: (item: any) => (
         <div className="flex items-center gap-2">
           {item.image_url ? (
@@ -218,9 +219,9 @@ const Materials = () => {
           ) : (
             <CategoryIcon categoryName={getCategoryName(item.category_id)} />
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1 flex-wrap">
-              <span className="font-medium truncate">{item.name}</span>
+              <span className="font-medium text-sm truncate max-w-[140px] sm:max-w-none">{item.name}</span>
               {item.material_type === 'accessory' && (
                 <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300 flex-shrink-0">Accessory</Badge>
               )}
@@ -229,7 +230,7 @@ const Materials = () => {
               )}
             </div>
             {/* Show category & location inline on mobile */}
-            <div className="md:hidden text-[10px] text-muted-foreground mt-0.5 truncate">
+            <div className="md:hidden text-[10px] text-muted-foreground mt-0.5 truncate max-w-[160px]">
               {getCategoryName(item.category_id)} • {getLocationName(item.store_location_id)}
             </div>
           </div>
