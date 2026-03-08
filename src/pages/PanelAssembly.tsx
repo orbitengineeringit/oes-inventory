@@ -44,18 +44,26 @@ const PanelAssembly = () => {
 
   const fetchData = async () => {
     try {
-      const [projRes, siteRes, matRes, invRes, empRes] = await Promise.all([
+      const [projRes, siteRes, matRes, invRes, empRes, teamRes] = await Promise.all([
         supabase.from('panel_projects').select('*, sites(name)').order('created_at', { ascending: false }),
         supabase.from('sites').select('*').eq('is_active', true).order('name'),
         supabase.from('materials').select('*, categories(name)').eq('is_active', true).order('name'),
         supabase.from('inventory').select('*'),
         supabase.from('employees').select('*').eq('is_active', true).order('name'),
+        supabase.from('panel_team_members').select('panel_project_id'),
       ]);
       setProjects(projRes.data || []);
       setSites(siteRes.data || []);
       setMaterials(matRes.data || []);
       setInventory(invRes.data || []);
       setEmployees(empRes.data || []);
+      
+      // Build team counts map
+      const counts: Record<string, number> = {};
+      (teamRes.data || []).forEach((t: any) => {
+        counts[t.panel_project_id] = (counts[t.panel_project_id] || 0) + 1;
+      });
+      setTeamCounts(counts);
     } catch {
       toast.error('Failed to fetch data');
     } finally {
