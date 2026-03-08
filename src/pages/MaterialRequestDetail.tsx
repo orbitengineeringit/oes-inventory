@@ -777,6 +777,12 @@ const MaterialRequestDetail = () => {
               </CardContent>
             </Card>
           )}
+
+          {/* Price History */}
+          <MaterialPriceHistory 
+            materialName={request.material_name} 
+            currentAmount={getSelectedQuotationAmount() || undefined}
+          />
         </div>
 
         {/* Sidebar - Actions & History */}
