@@ -263,7 +263,7 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 p-4">
       <Card className="w-full max-w-md shadow-2xl border-border/50">
         <CardHeader className="text-center space-y-4">
           <div className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center">
@@ -415,6 +415,11 @@ const Auth = () => {
         </CardContent>
       </Card>
 
+      {/* Footer */}
+      <p className="mt-6 text-sm text-muted-foreground">
+        © {new Date().getFullYear()} Orbit Engineering Solutions. All rights reserved.
+      </p>
+
       {/* Forgot Password Dialog */}
       <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
         <DialogContent className="sm:max-w-md">
@@ -448,11 +453,6 @@ const Auth = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Footer */}
-      <div className="absolute bottom-4 left-0 right-0 text-center text-sm text-muted-foreground">
-        <p>© {new Date().getFullYear()} Orbit Engineering Solutions. All rights reserved.</p>
-      </div>
     </div>
   );
 };
