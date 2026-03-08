@@ -117,6 +117,21 @@ const PanelAssembly = () => {
       render: (item: any) => <Badge variant="outline">{item.sites?.name || '-'}</Badge>,
     },
     {
+      key: 'client_name', header: 'Client',
+      render: (item: any) => <span className="text-sm">{item.client_name || '-'}</span>,
+    },
+    {
+      key: 'team', header: 'Team',
+      render: (item: any) => {
+        const count = teamCounts[item.id] || 0;
+        return count > 0 ? (
+          <Badge variant="secondary" className="text-[10px]">
+            <Users className="h-3 w-3 mr-1" />{count}
+          </Badge>
+        ) : <span className="text-xs text-muted-foreground">-</span>;
+      },
+    },
+    {
       key: 'priority', header: 'Priority',
       render: (item: any) => {
         const cfg = PRIORITY_CONFIG[item.priority] || PRIORITY_CONFIG.normal;
