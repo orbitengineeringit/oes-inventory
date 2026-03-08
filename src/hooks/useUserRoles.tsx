@@ -87,6 +87,7 @@ export const UserRolesProvider = ({ children }: { children: ReactNode }) => {
       isAccounts, 
       isStore,
       isAdmin,
+      isCEO,
       canApproveRequests,
       canManageRoles,
       refetchRoles: fetchRoles 
