@@ -367,7 +367,7 @@ const Auth = () => {
                     <Input
                       id="signup-password"
                       type={showSignupPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Create a password"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
                       disabled={isLoading}
