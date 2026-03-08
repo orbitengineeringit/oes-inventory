@@ -219,7 +219,7 @@ const History = () => {
             />
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            <AdvancedFilters filters={filterConfig} className="mb-0 grid-cols-2 gap-3" />
+            <AdvancedFilters filters={filterConfig} className="mb-0 grid-cols-2 gap-4" />
           </div>
         </div>
       </div>
