@@ -211,21 +211,28 @@ const Materials = () => {
     {
       key: 'name',
       header: 'Material',
+      className: 'w-[50%] md:w-auto',
       render: (item: any) => (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {item.image_url ? (
-            <img src={item.image_url} alt={item.name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
+            <img src={item.image_url} alt={item.name} className="h-8 w-8 rounded-md object-cover border border-border flex-shrink-0" loading="lazy" />
           ) : (
             <CategoryIcon categoryName={getCategoryName(item.category_id)} />
           )}
-          <div className="flex items-center gap-1.5">
-            <span className="font-medium">{item.name}</span>
-            {item.material_type === 'accessory' && (
-              <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300">Accessory</Badge>
-            )}
-            {item.material_type === 'tool' && (
-              <Badge variant="outline" className="text-[9px] bg-amber-500/10 text-amber-600 border-amber-300">Tool</Badge>
-            )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1 flex-wrap">
+              <span className="font-medium text-sm truncate max-w-[140px] sm:max-w-none">{item.name}</span>
+              {item.material_type === 'accessory' && (
+                <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300 flex-shrink-0">Accessory</Badge>
+              )}
+              {item.material_type === 'tool' && (
+                <Badge variant="outline" className="text-[9px] bg-amber-500/10 text-amber-600 border-amber-300 flex-shrink-0">Tool</Badge>
+              )}
+            </div>
+            {/* Show category & location inline on mobile */}
+            <div className="md:hidden text-[10px] text-muted-foreground mt-0.5 truncate max-w-[160px]">
+              {getCategoryName(item.category_id)} • {getLocationName(item.store_location_id)}
+            </div>
           </div>
         </div>
       )
@@ -233,6 +240,7 @@ const Materials = () => {
     {
       key: 'category_id',
       header: 'Category',
+      hideOnMobile: true as const,
       render: (item: Material) => (
         <Badge variant="outline" className="font-medium">{getCategoryName(item.category_id)}</Badge>
       )
@@ -241,15 +249,16 @@ const Materials = () => {
       key: 'unit',
       header: 'Unit',
       render: (item: Material) => (
-        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted">{item.unit || 'pcs'}</span>
+        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-muted whitespace-nowrap">{item.unit || 'pcs'}</span>
       )
     },
     {
       key: 'store_location_id',
       header: 'Location',
+      hideOnMobile: true,
       render: (item: Material) => (
-        <div className="flex items-center gap-1.5 text-sm">
-          <MapPin className="h-3 w-3 text-muted-foreground" />
+        <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+          <MapPin className="h-3 w-3 text-muted-foreground flex-shrink-0" />
           {getLocationName(item.store_location_id)}
         </div>
       )
@@ -257,6 +266,7 @@ const Materials = () => {
     {
       key: 'description',
       header: 'Description',
+      hideOnMobile: true,
       render: (item: Material) => (
         <span className="text-xs text-muted-foreground max-w-[200px] truncate block">
           {item.description || '-'}
@@ -320,11 +330,11 @@ const Materials = () => {
         </Select>
       </div>
 
-      <div className="bg-background/80 backdrop-blur-md border rounded-[32px] overflow-hidden shadow-xl p-2 sm:p-4">
+      <div className="bg-background/80 backdrop-blur-md border rounded-2xl sm:rounded-[32px] overflow-hidden shadow-xl p-1.5 sm:p-4">
         <DataTable
           data={filteredMaterials}
           columns={columns}
-          searchPlaceholder="Search by name, description, category, unit, location..."
+          searchPlaceholder="Search materials..."
           searchKeys={['name', 'description', 'category_name', 'unit', 'location_name']}
           isLoading={loading}
           emptyMessage="No materials found. Add your first material!"
@@ -333,7 +343,7 @@ const Materials = () => {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingMaterial ? 'Edit Material' : 'Add Material'}

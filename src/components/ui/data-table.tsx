@@ -110,7 +110,7 @@ export function DataTable<T extends Record<string, any>>({
       {/* Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-md transition-shadow">
         <ScrollArea className="w-full">
-          <div className="min-w-[600px]">
+          <div className="md:min-w-[600px]">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/60 hover:bg-muted/60 border-b-2 border-border">
