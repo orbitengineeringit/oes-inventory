@@ -375,6 +375,25 @@ const Settings = () => {
           </Card>
         </TabsContent>
 
+        {/* Signatures Tab */}
+        <TabsContent value="signatures">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <PenTool className="h-5 w-5" />
+                Signature Management
+              </CardTitle>
+              <CardDescription>
+                Upload and manage authorized signatures for Delivery Challans and Issue Slips. 
+                Each signature is mapped to a role (Issued By, Received By, Authorized By).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SignatureManager />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
       </Tabs>
 
       {/* Delete Confirmation Dialog */}
