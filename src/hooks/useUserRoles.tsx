@@ -13,6 +13,7 @@ interface UserRolesContextType {
   isAccounts: () => boolean;
   isStore: () => boolean;
   isAdmin: () => boolean;
+  isCEO: () => boolean;
   canApproveRequests: () => boolean;
   canManageRoles: () => boolean;
   refetchRoles: () => Promise<void>;
