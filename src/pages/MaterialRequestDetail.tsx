@@ -72,6 +72,7 @@ const MaterialRequestDetail = () => {
     if (id) {
       fetchData();
       fetchEmployees();
+      fetchThreshold();
     }
   }, [id]);
 
