@@ -49,10 +49,12 @@ const MaterialRequestDetail = () => {
   const [quotationDialog, setQuotationDialog] = useState(false);
   const [ownerApproveDialog, setOwnerApproveDialog] = useState(false);
   const [ownerRejectDialog, setOwnerRejectDialog] = useState(false);
+  const [adminApproveDialog, setAdminApproveDialog] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState(false);
   const [inwardDialog, setInwardDialog] = useState(false);
   const [markCompleteDialog, setMarkCompleteDialog] = useState(false);
   const [remarks, setRemarks] = useState('');
+  const [approvalThreshold, setApprovalThreshold] = useState(1000);
   
   const [quotationForm, setQuotationForm] = useState({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
   const [paymentForm, setPaymentForm] = useState({ mode: '', reference: '', remarks: '' });
