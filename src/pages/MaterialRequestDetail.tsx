@@ -208,7 +208,7 @@ const MaterialRequestDetail = () => {
     finally { setActionLoading(false); }
   };
 
-  // MANAGER FINAL APPROVE (Tier 1 - under manager threshold)
+  // MANAGER/ADMIN FINAL APPROVE (under threshold)
   const handleManagerFinalApprove = async (quotationId?: string) => {
     if (!isVerified || !currentEmployee) { setShowPinDialog(true); return; }
     setActionLoading(true);
@@ -217,18 +217,19 @@ const MaterialRequestDetail = () => {
         await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
         await supabase.from('request_quotations').update({ is_selected: true, selected_by: userId, selected_at: new Date().toISOString() }).eq('id', quotationId);
       }
+      const approverRole = isManager ? 'Manager' : 'Admin (CEO)';
       await supabase.from('material_requests').update({
         status: 'payment_pending', selected_quotation_id: quotationId || null,
         owner_approved_by: userId, owner_approved_at: new Date().toISOString(),
-        owner_remarks: `Approved by Manager (Tier 1) - Under ₹${managerThreshold} threshold. ${remarks || ''}`,
+        owner_remarks: `Approved by ${approverRole} - Under ₹${approvalThreshold} threshold. ${remarks || ''}`,
       }).eq('id', id);
-      await logHistory(request.status, 'payment_pending', `Manager final approved (Tier 1) - Under ₹${managerThreshold}. ${remarks || ''}`);
-      await notifyRole('accounts', { title: 'Payment Required', message: `Request ${request.request_number} for ${request.material_name} approved by Manager (Tier 1). Payment is pending.`, requestId: id!, type: 'info' });
-      await notifyRole('owner', { title: 'Request Approved by Manager (Tier 1)', message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (Manager) as it's under the ₹${managerThreshold} threshold.`, requestId: id!, type: 'info' });
+      await logHistory(request.status, 'payment_pending', `${approverRole} approved - Under ₹${approvalThreshold}. ${remarks || ''}`);
+      await notifyRole('accounts', { title: 'Payment Required', message: `Request ${request.request_number} for ${request.material_name} approved by ${approverRole}. Payment is pending.`, requestId: id!, type: 'info' });
+      await notifyRole('owner', { title: `Request Approved by ${approverRole}`, message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (${approverRole}) as it's under the ₹${approvalThreshold} threshold.`, requestId: id!, type: 'info' });
       if (request.requested_by_employee_id) {
         await notifyCreator(request.requested_by_employee_id, { title: 'Request Approved', message: `Your request ${request.request_number} has been approved. Payment is in process.`, requestId: id!, type: 'success' });
       }
-      toast.success('Request approved (Tier 1)! Payment pending.');
+      toast.success('Request approved! Payment pending.');
       setManagerFinalApproveDialog(false); setRemarks(''); fetchData();
     } catch (error: any) { toast.error(error.message || 'Failed to approve'); }
     finally { setActionLoading(false); }
