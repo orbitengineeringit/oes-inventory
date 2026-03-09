@@ -235,31 +235,7 @@ const MaterialRequestDetail = () => {
     finally { setActionLoading(false); }
   };
 
-  // ADMIN (CEO) APPROVE - Tier 2
-  const handleAdminApprove = async (quotationId?: string) => {
-    if (!isVerified || !currentEmployee) { setShowPinDialog(true); return; }
-    setActionLoading(true);
-    try {
-      if (quotationId) {
-        await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
-        await supabase.from('request_quotations').update({ is_selected: true, selected_by: userId, selected_at: new Date().toISOString() }).eq('id', quotationId);
-      }
-      await supabase.from('material_requests').update({
-        status: 'payment_pending', selected_quotation_id: quotationId || null,
-        owner_approved_by: userId, owner_approved_at: new Date().toISOString(),
-        owner_remarks: `Approved by Admin (CEO) - Under ₹${adminThreshold} threshold. ${remarks || ''}`,
-      }).eq('id', id);
-      await logHistory(request.status, 'payment_pending', `Admin (CEO) approved (Tier 2) - Under ₹${adminThreshold}. ${remarks || ''}`);
-      await notifyRole('accounts', { title: 'Payment Required', message: `Request ${request.request_number} for ${request.material_name} approved by Admin (CEO). Payment is pending.`, requestId: id!, type: 'info' });
-      await notifyRole('owner', { title: 'Request Approved by Admin (CEO)', message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (Admin/CEO) as it's under the ₹${adminThreshold} threshold.`, requestId: id!, type: 'info' });
-      if (request.requested_by_employee_id) {
-        await notifyCreator(request.requested_by_employee_id, { title: 'Request Approved by Admin', message: `Your request ${request.request_number} has been approved. Payment is in process.`, requestId: id!, type: 'success' });
-      }
-      toast.success('Request approved (Tier 2)! Payment pending.');
-      setAdminApproveDialog(false); setRemarks(''); fetchData();
-    } catch (error: any) { toast.error(error.message || 'Failed to approve'); }
-    finally { setActionLoading(false); }
-  };
+  // (Admin approve removed - uses handleManagerFinalApprove now)
 
   // RE-QUOTATION REQUEST (Owner or Admin)
   const handleReQuotation = async () => {
