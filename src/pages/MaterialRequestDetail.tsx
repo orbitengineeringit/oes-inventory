@@ -49,7 +49,7 @@ const MaterialRequestDetail = () => {
   const [quotationDialog, setQuotationDialog] = useState(false);
   const [ownerApproveDialog, setOwnerApproveDialog] = useState(false);
   const [ownerRejectDialog, setOwnerRejectDialog] = useState(false);
-  const [adminApproveDialog, setAdminApproveDialog] = useState(false);
+  const [adminApproveDialog] = useState(false);
   const [managerFinalApproveDialog, setManagerFinalApproveDialog] = useState(false);
   const [reQuotationDialog, setReQuotationDialog] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState(false);
