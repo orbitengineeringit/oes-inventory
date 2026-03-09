@@ -431,7 +431,10 @@ const MaterialRequests = () => {
                     paginatedData.map((item) => (
                       <TableRow key={item.id} className="hover:bg-muted/30">
                         <TableCell>
-                          <span className="font-mono font-medium">{item.request_number}</span>
+                          <div className="flex items-center gap-1">
+                            {item.priority === 'urgent' && <Zap className="h-4 w-4 text-orange-500" />}
+                            <span className="font-mono font-medium">{item.request_number}</span>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div>
