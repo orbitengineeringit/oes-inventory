@@ -29,6 +29,7 @@ interface MaterialRequest {
   site_id: string | null;
   required_date: string | null;
   status: RequestStatus;
+  priority?: string;
   created_at: string;
   requested_by_employee_id: string | null;
   assigned_manager_ids: string[] | null;
