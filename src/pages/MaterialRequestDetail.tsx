@@ -573,11 +573,9 @@ const MaterialRequestDetail = () => {
                             <p className="text-2xl font-bold">₹{q.amount.toLocaleString()}</p>
                             {q.lead_time && <p className="text-sm text-muted-foreground">Lead time: {q.lead_time}</p>}
                             {q.remarks && <p className="text-sm mt-1 italic">"{q.remarks}"</p>}
-                            {/* Tier indicator */}
                             <div className="mt-1">
-                              {q.amount <= managerThreshold && <Badge variant="secondary" className="text-xs">Tier 1 (Manager)</Badge>}
-                              {q.amount > managerThreshold && q.amount <= adminThreshold && <Badge variant="secondary" className="text-xs">Tier 2 (Admin)</Badge>}
-                              {q.amount > adminThreshold && <Badge variant="secondary" className="text-xs">Tier 3 (Owner)</Badge>}
+                              {q.amount <= approvalThreshold && <Badge variant="secondary" className="text-xs">Manager/Admin Can Approve</Badge>}
+                              {q.amount > approvalThreshold && <Badge variant="secondary" className="text-xs">Owner Approval Required</Badge>}
                             </div>
                           </div>
                           {q.is_selected && <Badge className="bg-green-600">✓ Selected</Badge>}
