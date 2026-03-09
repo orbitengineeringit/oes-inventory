@@ -616,13 +616,13 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {/* TIER 1: MANAGER FINAL APPROVE (under manager threshold) */}
+          {/* MANAGER QUICK APPROVE (under threshold) */}
           {canManagerFinalApprove && (
             <Card className="border-blue-500">
-              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-blue-500" />Manager Quick Approve (Tier 1)</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-blue-500" />Quick Approve</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 <div className="p-2 bg-blue-50 dark:bg-blue-950/30 rounded text-xs">
-                  Quotation ≤ ₹{managerThreshold.toLocaleString()} — You can approve directly.
+                  Quotation ≤ ₹{approvalThreshold.toLocaleString()} — You can approve directly.
                 </div>
                 {quotations.map((q) => (
                   <Button key={q.id} variant="outline" className="w-full justify-start text-left h-auto py-3"
