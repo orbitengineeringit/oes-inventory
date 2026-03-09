@@ -115,16 +115,14 @@ const MaterialRequestDetail = () => {
       const { data } = await supabase
         .from('app_settings')
         .select('key, value')
-        .in('key', ['manager_approval_threshold', 'admin_approval_threshold']);
+        .eq('key', 'manager_approval_threshold')
+        .maybeSingle();
       
       if (data) {
-        data.forEach(item => {
-          if (item.key === 'manager_approval_threshold') setManagerThreshold(parseInt(item.value) || 1000);
-          if (item.key === 'admin_approval_threshold') setAdminThreshold(parseInt(item.value) || 5000);
-        });
+        setApprovalThreshold(parseInt(data.value) || 1000);
       }
     } catch (error) {
-      console.error('Error fetching thresholds:', error);
+      console.error('Error fetching threshold:', error);
     }
   };
 
