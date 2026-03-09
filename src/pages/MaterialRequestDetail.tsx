@@ -57,8 +57,7 @@ const MaterialRequestDetail = () => {
   const [markCompleteDialog, setMarkCompleteDialog] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [remarks, setRemarks] = useState('');
-  const [managerThreshold, setManagerThreshold] = useState(1000);
-  const [adminThreshold, setAdminThreshold] = useState(5000);
+  const [approvalThreshold, setApprovalThreshold] = useState(1000);
   
   const [quotationForm, setQuotationForm] = useState({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
   const [paymentForm, setPaymentForm] = useState({ mode: '', reference: '', remarks: '' });
