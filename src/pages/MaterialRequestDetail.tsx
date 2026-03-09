@@ -793,11 +793,11 @@ const MaterialRequestDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Manager Final Approve (Tier 1) */}
+      {/* Quick Approve Dialog */}
       <Dialog open={managerFinalApproveDialog} onOpenChange={setManagerFinalApproveDialog}>
-        <DialogContent><DialogHeader><DialogTitle>Manager Quick Approve (Tier 1)</DialogTitle><DialogDescription>Approve directly — amount is under ₹{managerThreshold.toLocaleString()} threshold.</DialogDescription></DialogHeader>
+        <DialogContent><DialogHeader><DialogTitle>Quick Approve</DialogTitle><DialogDescription>Approve directly — amount is under ₹{approvalThreshold.toLocaleString()} threshold.</DialogDescription></DialogHeader>
           <div className="space-y-3">
-            <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded border text-sm">This will skip Admin/Owner approval and send directly to Accounts for payment.</div>
+            <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded border text-sm">This will skip Owner approval and send directly to Accounts for payment.</div>
             <Label>Remarks (Optional)</Label><Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add remarks..." />
           </div>
           <DialogFooter><Button variant="outline" onClick={() => { setManagerFinalApproveDialog(false); setRemarks(''); }}>Cancel</Button><Button onClick={() => handleManagerFinalApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>{actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve</Button></DialogFooter>
