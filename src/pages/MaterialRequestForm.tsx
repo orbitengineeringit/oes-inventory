@@ -9,9 +9,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Send, ArrowLeft, User, Shield } from 'lucide-react';
+import { Loader2, Send, ArrowLeft, User, Shield, Zap } from 'lucide-react';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
@@ -53,6 +54,7 @@ const MaterialRequestForm = () => {
     vendor_address: '',
     remarks: '',
     reason: '',
+    priority: 'normal', // 'normal' or 'urgent'
   });
 
   const [selectedManagerIds, setSelectedManagerIds] = useState<string[]>([]);
@@ -154,6 +156,7 @@ const MaterialRequestForm = () => {
         vendor_address: formData.vendor_address.trim() || null,
         remarks: formData.remarks.trim() || null,
         reason: formData.reason.trim() || null,
+        priority: formData.priority,
         status: 'submitted' as const,
         current_stage: 'submitted',
         assigned_manager_ids: selectedManagerIds,
@@ -176,16 +179,16 @@ const MaterialRequestForm = () => {
         to_status: 'submitted',
         changed_by: userId,
         changed_by_name: currentEmployee.name,
-        remarks: `Request submitted by ${currentEmployee.name} (${currentEmployee.designation_name || 'Service'})`,
+        remarks: `Request submitted by ${currentEmployee.name} (${currentEmployee.designation_name || 'Service'})${formData.priority === 'urgent' ? ' - URGENT' : ''}`,
       });
 
       // Notify assigned managers about the new request
       if (selectedManagerIds.length > 0) {
         await notifyEmployees(selectedManagerIds, {
-          title: 'New Material Request',
-          message: `${currentEmployee.name} has submitted a new request for ${formData.material_name} (${data.request_number}). Your approval is required.`,
+          title: formData.priority === 'urgent' ? '🚨 URGENT Material Request' : 'New Material Request',
+          message: `${currentEmployee.name} has submitted ${formData.priority === 'urgent' ? 'an URGENT ' : 'a '}request for ${formData.material_name} (${data.request_number}). Your approval is required.`,
           requestId: data.id,
-          type: 'info',
+          type: formData.priority === 'urgent' ? 'warning' : 'info',
         });
       }
 
@@ -253,6 +256,22 @@ const MaterialRequestForm = () => {
             <CardTitle className="text-lg">Material Details</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Priority Toggle */}
+            <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
+              <div className="flex items-center gap-2">
+                <Zap className={`h-4 w-4 ${formData.priority === 'urgent' ? 'text-orange-500' : 'text-muted-foreground'}`} />
+                <div>
+                  <Label className="text-sm font-medium">Urgent Request</Label>
+                  <p className="text-xs text-muted-foreground">Mark as urgent for priority handling</p>
+                </div>
+              </div>
+              <Switch
+                checked={formData.priority === 'urgent'}
+                onCheckedChange={(checked) => handleChange('priority', checked ? 'urgent' : 'normal')}
+                disabled={!isVerified}
+              />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="request_type">Request Type</Label>
               <Select
@@ -473,7 +492,7 @@ const MaterialRequestForm = () => {
                   id="remarks"
                   value={formData.remarks}
                   onChange={(e) => handleChange('remarks', e.target.value)}
-                  placeholder="Any additional notes"
+                  placeholder="Any additional notes..."
                   rows={2}
                   disabled={!isVerified}
                 />
@@ -483,32 +502,32 @@ const MaterialRequestForm = () => {
         </div>
       </div>
 
-      {/* Actions - Only Submit, No Draft */}
-      <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6">
-        <Button 
-          variant="outline" 
-          onClick={() => navigate('/material-requests')}
-          className="w-full sm:w-auto"
-        >
-          Cancel
-        </Button>
-        <Button 
-          onClick={handleSubmit} 
+      {/* Submit Button */}
+      <div className="flex justify-end mt-6">
+        <Button
+          onClick={handleSubmit}
           disabled={submitting || !isVerified}
-          className="w-full sm:w-auto"
+          size="lg"
+          className={formData.priority === 'urgent' ? 'bg-orange-500 hover:bg-orange-600' : ''}
         >
-          {submitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-          <Send className="h-4 w-4 mr-2" />
-          Submit Request
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              Submitting...
+            </>
+          ) : (
+            <>
+              <Send className="h-4 w-4 mr-2" />
+              {formData.priority === 'urgent' ? 'Submit Urgent Request' : 'Submit Request'}
+            </>
+          )}
         </Button>
       </div>
 
-      {/* PIN Verification Dialog */}
       <EmployeePinVerification
         open={showPinDialog}
         onClose={() => setShowPinDialog(false)}
         onSuccess={() => setShowPinDialog(false)}
-        title="Verify Your Identity"
       />
     </>
   );

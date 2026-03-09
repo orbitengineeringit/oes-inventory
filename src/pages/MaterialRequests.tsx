@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2, Filter } from 'lucide-react';
+import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2, Filter, Zap } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { formatDistanceToNow, format } from 'date-fns';
 
@@ -29,6 +29,7 @@ interface MaterialRequest {
   site_id: string | null;
   required_date: string | null;
   status: RequestStatus;
+  priority?: string;
   created_at: string;
   requested_by_employee_id: string | null;
   assigned_manager_ids: string[] | null;
@@ -430,7 +431,10 @@ const MaterialRequests = () => {
                     paginatedData.map((item) => (
                       <TableRow key={item.id} className="hover:bg-muted/30">
                         <TableCell>
-                          <span className="font-mono font-medium">{item.request_number}</span>
+                          <div className="flex items-center gap-1">
+                            {item.priority === 'urgent' && <Zap className="h-4 w-4 text-orange-500" />}
+                            <span className="font-mono font-medium">{item.request_number}</span>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div>

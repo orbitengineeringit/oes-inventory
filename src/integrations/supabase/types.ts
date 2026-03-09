@@ -440,6 +440,7 @@ export type Database = {
           payment_reference: string | null
           payment_remarks: string | null
           preferred_vendor_id: string | null
+          priority: string
           project_name: string | null
           quantity: number
           reason: string | null
@@ -482,6 +483,7 @@ export type Database = {
           payment_reference?: string | null
           payment_remarks?: string | null
           preferred_vendor_id?: string | null
+          priority?: string
           project_name?: string | null
           quantity?: number
           reason?: string | null
@@ -524,6 +526,7 @@ export type Database = {
           payment_reference?: string | null
           payment_remarks?: string | null
           preferred_vendor_id?: string | null
+          priority?: string
           project_name?: string | null
           quantity?: number
           reason?: string | null
