@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { EmployeePinVerification } from '@/components/employee/EmployeePinVerification';
 import { toast } from 'sonner';
-import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2, Filter } from 'lucide-react';
+import { Plus, Eye, FileText, Clock, CheckCircle, User, LogOut, Search, ChevronLeft, ChevronRight, Loader2, Filter, Zap } from 'lucide-react';
 import { RequestStatusBadge, type RequestStatus } from '@/components/requests/RequestStatusBadge';
 import { formatDistanceToNow, format } from 'date-fns';
 
