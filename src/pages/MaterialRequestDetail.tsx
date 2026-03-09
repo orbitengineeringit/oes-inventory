@@ -401,17 +401,15 @@ const MaterialRequestDetail = () => {
 
   const quotationAmount = getSelectedQuotationAmount();
 
-  // Multi-tier logic
-  const isUnderManagerThreshold = quotationAmount !== null && quotationAmount <= managerThreshold;
-  const isUnderAdminThreshold = quotationAmount !== null && quotationAmount <= adminThreshold;
+  // Threshold logic - single threshold
+  const isUnderThreshold = quotationAmount !== null && quotationAmount <= approvalThreshold;
 
-  // Tier 1: Manager final approve if under manager threshold
-  const canManagerFinalApprove = isManager && isAssignedManager() && request.status === 'quotation_added' && quotations.length > 0 && isUnderManagerThreshold;
-  // Tier 2: Admin approve if under admin threshold
-  const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderAdminThreshold;
-  // Admin can also re-quotation
+  // Manager/Admin can approve if under threshold
+  const canManagerFinalApprove = isManager && isAssignedManager() && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
+  const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
+  // Manager, Admin, Owner can re-quotation
+  const canManagerReQuotation = isManager && isAssignedManager() && request.status === 'quotation_added';
   const canAdminReQuotation = isCEOAdmin && request.status === 'quotation_added';
-  // Owner can re-quotation
   const canOwnerReQuotation = isOwner && request.status === 'quotation_added';
 
   // Edit: Creator can edit submitted requests
