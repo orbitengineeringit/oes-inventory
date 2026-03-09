@@ -49,7 +49,7 @@ const MaterialRequestDetail = () => {
   const [quotationDialog, setQuotationDialog] = useState(false);
   const [ownerApproveDialog, setOwnerApproveDialog] = useState(false);
   const [ownerRejectDialog, setOwnerRejectDialog] = useState(false);
-  const [adminApproveDialog, setAdminApproveDialog] = useState(false);
+  const [adminApproveDialog] = useState(false);
   const [managerFinalApproveDialog, setManagerFinalApproveDialog] = useState(false);
   const [reQuotationDialog, setReQuotationDialog] = useState(false);
   const [paymentDialog, setPaymentDialog] = useState(false);
@@ -57,8 +57,7 @@ const MaterialRequestDetail = () => {
   const [markCompleteDialog, setMarkCompleteDialog] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [remarks, setRemarks] = useState('');
-  const [managerThreshold, setManagerThreshold] = useState(1000);
-  const [adminThreshold, setAdminThreshold] = useState(5000);
+  const [approvalThreshold, setApprovalThreshold] = useState(1000);
   
   const [quotationForm, setQuotationForm] = useState({ vendor_name: '', amount: '', lead_time: '', remarks: '' });
   const [paymentForm, setPaymentForm] = useState({ mode: '', reference: '', remarks: '' });
@@ -116,16 +115,14 @@ const MaterialRequestDetail = () => {
       const { data } = await supabase
         .from('app_settings')
         .select('key, value')
-        .in('key', ['manager_approval_threshold', 'admin_approval_threshold']);
+        .eq('key', 'manager_approval_threshold')
+        .maybeSingle();
       
       if (data) {
-        data.forEach(item => {
-          if (item.key === 'manager_approval_threshold') setManagerThreshold(parseInt(item.value) || 1000);
-          if (item.key === 'admin_approval_threshold') setAdminThreshold(parseInt(item.value) || 5000);
-        });
+        setApprovalThreshold(parseInt(data.value) || 1000);
       }
     } catch (error) {
-      console.error('Error fetching thresholds:', error);
+      console.error('Error fetching threshold:', error);
     }
   };
 
@@ -211,7 +208,7 @@ const MaterialRequestDetail = () => {
     finally { setActionLoading(false); }
   };
 
-  // MANAGER FINAL APPROVE (Tier 1 - under manager threshold)
+  // MANAGER/ADMIN FINAL APPROVE (under threshold)
   const handleManagerFinalApprove = async (quotationId?: string) => {
     if (!isVerified || !currentEmployee) { setShowPinDialog(true); return; }
     setActionLoading(true);
@@ -220,48 +217,25 @@ const MaterialRequestDetail = () => {
         await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
         await supabase.from('request_quotations').update({ is_selected: true, selected_by: userId, selected_at: new Date().toISOString() }).eq('id', quotationId);
       }
+      const approverRole = isManager ? 'Manager' : 'Admin (CEO)';
       await supabase.from('material_requests').update({
         status: 'payment_pending', selected_quotation_id: quotationId || null,
         owner_approved_by: userId, owner_approved_at: new Date().toISOString(),
-        owner_remarks: `Approved by Manager (Tier 1) - Under ₹${managerThreshold} threshold. ${remarks || ''}`,
+        owner_remarks: `Approved by ${approverRole} - Under ₹${approvalThreshold} threshold. ${remarks || ''}`,
       }).eq('id', id);
-      await logHistory(request.status, 'payment_pending', `Manager final approved (Tier 1) - Under ₹${managerThreshold}. ${remarks || ''}`);
-      await notifyRole('accounts', { title: 'Payment Required', message: `Request ${request.request_number} for ${request.material_name} approved by Manager (Tier 1). Payment is pending.`, requestId: id!, type: 'info' });
-      await notifyRole('owner', { title: 'Request Approved by Manager (Tier 1)', message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (Manager) as it's under the ₹${managerThreshold} threshold.`, requestId: id!, type: 'info' });
+      await logHistory(request.status, 'payment_pending', `${approverRole} approved - Under ₹${approvalThreshold}. ${remarks || ''}`);
+      await notifyRole('accounts', { title: 'Payment Required', message: `Request ${request.request_number} for ${request.material_name} approved by ${approverRole}. Payment is pending.`, requestId: id!, type: 'info' });
+      await notifyRole('owner', { title: `Request Approved by ${approverRole}`, message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (${approverRole}) as it's under the ₹${approvalThreshold} threshold.`, requestId: id!, type: 'info' });
       if (request.requested_by_employee_id) {
         await notifyCreator(request.requested_by_employee_id, { title: 'Request Approved', message: `Your request ${request.request_number} has been approved. Payment is in process.`, requestId: id!, type: 'success' });
       }
-      toast.success('Request approved (Tier 1)! Payment pending.');
+      toast.success('Request approved! Payment pending.');
       setManagerFinalApproveDialog(false); setRemarks(''); fetchData();
     } catch (error: any) { toast.error(error.message || 'Failed to approve'); }
     finally { setActionLoading(false); }
   };
 
-  // ADMIN (CEO) APPROVE - Tier 2
-  const handleAdminApprove = async (quotationId?: string) => {
-    if (!isVerified || !currentEmployee) { setShowPinDialog(true); return; }
-    setActionLoading(true);
-    try {
-      if (quotationId) {
-        await supabase.from('request_quotations').update({ is_selected: false }).eq('request_id', id);
-        await supabase.from('request_quotations').update({ is_selected: true, selected_by: userId, selected_at: new Date().toISOString() }).eq('id', quotationId);
-      }
-      await supabase.from('material_requests').update({
-        status: 'payment_pending', selected_quotation_id: quotationId || null,
-        owner_approved_by: userId, owner_approved_at: new Date().toISOString(),
-        owner_remarks: `Approved by Admin (CEO) - Under ₹${adminThreshold} threshold. ${remarks || ''}`,
-      }).eq('id', id);
-      await logHistory(request.status, 'payment_pending', `Admin (CEO) approved (Tier 2) - Under ₹${adminThreshold}. ${remarks || ''}`);
-      await notifyRole('accounts', { title: 'Payment Required', message: `Request ${request.request_number} for ${request.material_name} approved by Admin (CEO). Payment is pending.`, requestId: id!, type: 'info' });
-      await notifyRole('owner', { title: 'Request Approved by Admin (CEO)', message: `Request ${request.request_number} (₹${getSelectedQuotationAmount() || 'N/A'}) was approved by ${currentEmployee.name} (Admin/CEO) as it's under the ₹${adminThreshold} threshold.`, requestId: id!, type: 'info' });
-      if (request.requested_by_employee_id) {
-        await notifyCreator(request.requested_by_employee_id, { title: 'Request Approved by Admin', message: `Your request ${request.request_number} has been approved. Payment is in process.`, requestId: id!, type: 'success' });
-      }
-      toast.success('Request approved (Tier 2)! Payment pending.');
-      setAdminApproveDialog(false); setRemarks(''); fetchData();
-    } catch (error: any) { toast.error(error.message || 'Failed to approve'); }
-    finally { setActionLoading(false); }
-  };
+  // (Admin approve removed - uses handleManagerFinalApprove now)
 
   // RE-QUOTATION REQUEST (Owner or Admin)
   const handleReQuotation = async () => {
@@ -427,17 +401,15 @@ const MaterialRequestDetail = () => {
 
   const quotationAmount = getSelectedQuotationAmount();
 
-  // Multi-tier logic
-  const isUnderManagerThreshold = quotationAmount !== null && quotationAmount <= managerThreshold;
-  const isUnderAdminThreshold = quotationAmount !== null && quotationAmount <= adminThreshold;
+  // Threshold logic - single threshold
+  const isUnderThreshold = quotationAmount !== null && quotationAmount <= approvalThreshold;
 
-  // Tier 1: Manager final approve if under manager threshold
-  const canManagerFinalApprove = isManager && isAssignedManager() && request.status === 'quotation_added' && quotations.length > 0 && isUnderManagerThreshold;
-  // Tier 2: Admin approve if under admin threshold
-  const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderAdminThreshold;
-  // Admin can also re-quotation
+  // Manager/Admin can approve if under threshold
+  const canManagerFinalApprove = isManager && isAssignedManager() && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
+  const canAdminApprove = isCEOAdmin && request.status === 'quotation_added' && quotations.length > 0 && isUnderThreshold;
+  // Manager, Admin, Owner can re-quotation
+  const canManagerReQuotation = isManager && isAssignedManager() && request.status === 'quotation_added';
   const canAdminReQuotation = isCEOAdmin && request.status === 'quotation_added';
-  // Owner can re-quotation
   const canOwnerReQuotation = isOwner && request.status === 'quotation_added';
 
   // Edit: Creator can edit submitted requests
@@ -601,11 +573,9 @@ const MaterialRequestDetail = () => {
                             <p className="text-2xl font-bold">₹{q.amount.toLocaleString()}</p>
                             {q.lead_time && <p className="text-sm text-muted-foreground">Lead time: {q.lead_time}</p>}
                             {q.remarks && <p className="text-sm mt-1 italic">"{q.remarks}"</p>}
-                            {/* Tier indicator */}
                             <div className="mt-1">
-                              {q.amount <= managerThreshold && <Badge variant="secondary" className="text-xs">Tier 1 (Manager)</Badge>}
-                              {q.amount > managerThreshold && q.amount <= adminThreshold && <Badge variant="secondary" className="text-xs">Tier 2 (Admin)</Badge>}
-                              {q.amount > adminThreshold && <Badge variant="secondary" className="text-xs">Tier 3 (Owner)</Badge>}
+                              {q.amount <= approvalThreshold && <Badge variant="secondary" className="text-xs">Manager/Admin Can Approve</Badge>}
+                              {q.amount > approvalThreshold && <Badge variant="secondary" className="text-xs">Owner Approval Required</Badge>}
                             </div>
                           </div>
                           {q.is_selected && <Badge className="bg-green-600">✓ Selected</Badge>}
@@ -646,13 +616,13 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {/* TIER 1: MANAGER FINAL APPROVE (under manager threshold) */}
+          {/* MANAGER QUICK APPROVE (under threshold) */}
           {canManagerFinalApprove && (
             <Card className="border-blue-500">
-              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-blue-500" />Manager Quick Approve (Tier 1)</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-blue-500" />Quick Approve</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 <div className="p-2 bg-blue-50 dark:bg-blue-950/30 rounded text-xs">
-                  Quotation ≤ ₹{managerThreshold.toLocaleString()} — You can approve directly.
+                  Quotation ≤ ₹{approvalThreshold.toLocaleString()} — You can approve directly.
                 </div>
                 {quotations.map((q) => (
                   <Button key={q.id} variant="outline" className="w-full justify-start text-left h-auto py-3"
@@ -664,20 +634,31 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {/* TIER 2: ADMIN (CEO) ACTIONS */}
+          {/* ADMIN (CEO) QUICK APPROVE (under threshold) */}
           {canAdminApprove && (
             <Card className="border-cyan-500">
-              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-cyan-600" />Admin (CEO) Actions (Tier 2)</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-cyan-600" />Admin (CEO) Approve</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 <div className="p-2 bg-cyan-50 dark:bg-cyan-950/30 rounded text-xs">
-                  Quotation ≤ ₹{adminThreshold.toLocaleString()} — You can approve without Owner.
+                  Quotation ≤ ₹{approvalThreshold.toLocaleString()} — You can approve without Owner.
                 </div>
                 {quotations.map((q) => (
                   <Button key={q.id} variant="outline" className="w-full justify-start text-left h-auto py-3"
-                    onClick={() => { setAdminApproveDialog(true); (window as any).__selectedQuotationId = q.id; }}>
+                    onClick={() => { setManagerFinalApproveDialog(true); (window as any).__selectedQuotationId = q.id; }}>
                     <div><p className="font-medium">{q.vendor_name}</p><p className="text-lg font-bold">₹{q.amount.toLocaleString()}</p></div>
                   </Button>
                 ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* MANAGER RE-QUOTATION */}
+          {canManagerReQuotation && !canManagerFinalApprove && (
+            <Card className="border-blue-500 border-dashed">
+              <CardContent className="py-4">
+                <Button variant="outline" className="w-full" onClick={() => setReQuotationDialog(true)}>
+                  <RotateCcw className="h-4 w-4 mr-2" /> Request Re-quotation
+                </Button>
               </CardContent>
             </Card>
           )}
@@ -812,11 +793,11 @@ const MaterialRequestDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Manager Final Approve (Tier 1) */}
+      {/* Quick Approve Dialog */}
       <Dialog open={managerFinalApproveDialog} onOpenChange={setManagerFinalApproveDialog}>
-        <DialogContent><DialogHeader><DialogTitle>Manager Quick Approve (Tier 1)</DialogTitle><DialogDescription>Approve directly — amount is under ₹{managerThreshold.toLocaleString()} threshold.</DialogDescription></DialogHeader>
+        <DialogContent><DialogHeader><DialogTitle>Quick Approve</DialogTitle><DialogDescription>Approve directly — amount is under ₹{approvalThreshold.toLocaleString()} threshold.</DialogDescription></DialogHeader>
           <div className="space-y-3">
-            <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded border text-sm">This will skip Admin/Owner approval and send directly to Accounts for payment.</div>
+            <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded border text-sm">This will skip Owner approval and send directly to Accounts for payment.</div>
             <Label>Remarks (Optional)</Label><Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add remarks..." />
           </div>
           <DialogFooter><Button variant="outline" onClick={() => { setManagerFinalApproveDialog(false); setRemarks(''); }}>Cancel</Button><Button onClick={() => handleManagerFinalApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>{actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve</Button></DialogFooter>
@@ -831,16 +812,7 @@ const MaterialRequestDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Admin Approve (Tier 2) */}
-      <Dialog open={adminApproveDialog} onOpenChange={setAdminApproveDialog}>
-        <DialogContent><DialogHeader><DialogTitle>Admin (CEO) Approve (Tier 2)</DialogTitle><DialogDescription>Approve — under ₹{adminThreshold.toLocaleString()} threshold.</DialogDescription></DialogHeader>
-          <div className="space-y-3">
-            <div className="p-3 bg-cyan-50 dark:bg-cyan-950/30 rounded border text-sm">This will skip Owner approval and send directly to Accounts for payment.</div>
-            <Label>Remarks (Optional)</Label><Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add remarks..." />
-          </div>
-          <DialogFooter><Button variant="outline" onClick={() => { setAdminApproveDialog(false); setRemarks(''); }}>Cancel</Button><Button onClick={() => handleAdminApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>{actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Admin approve now uses managerFinalApproveDialog */}
 
       {/* Re-quotation */}
       <Dialog open={reQuotationDialog} onOpenChange={setReQuotationDialog}>
