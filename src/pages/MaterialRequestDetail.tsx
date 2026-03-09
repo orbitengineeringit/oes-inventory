@@ -451,14 +451,7 @@ const MaterialRequestDetail = () => {
   return (
     <>
       <PageHeader
-        title={
-          <div className="flex items-center gap-2 flex-wrap">
-            <span>Request {request.request_number}</span>
-            {request.priority === 'urgent' && (
-              <Badge className="bg-orange-500 text-white text-xs"><Zap className="h-3 w-3 mr-1" />Urgent</Badge>
-            )}
-          </div>
-        }
+        title={`Request ${request.request_number}`}
         description={request.material_name}
         action={
           <div className="flex items-center gap-2">
