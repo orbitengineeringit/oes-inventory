@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, UserCheck } from 'lucide-react';
+import { Loader2, UserCheck, Zap } from 'lucide-react';
 
 interface Manager {
   id: string;
@@ -75,6 +76,14 @@ export const ManagerSelector = ({ selectedIds, onChange, disabled, maxSelection 
     }
   };
 
+  // Auto-assign: Select the first manager (or first 1-2 based on availability)
+  const handleAutoAssign = () => {
+    if (disabled || managers.length === 0) return;
+    // Auto-select the first manager
+    const autoSelected = managers.slice(0, 1).map(m => m.id);
+    onChange(autoSelected);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-4">
@@ -94,10 +103,23 @@ export const ManagerSelector = ({ selectedIds, onChange, disabled, maxSelection 
 
   return (
     <div className="space-y-3">
-      <Label className="flex items-center gap-2">
-        <UserCheck className="h-4 w-4" />
-        Select Manager(s) for Approval (max {maxSelection})
-      </Label>
+      <div className="flex items-center justify-between">
+        <Label className="flex items-center gap-2">
+          <UserCheck className="h-4 w-4" />
+          Select Manager(s) for Approval (max {maxSelection})
+        </Label>
+        <Button 
+          type="button"
+          variant="outline" 
+          size="sm" 
+          onClick={handleAutoAssign}
+          disabled={disabled}
+          className="text-xs"
+        >
+          <Zap className="h-3 w-3 mr-1" />
+          Auto-assign
+        </Button>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {managers.map((manager) => {
           const isSelected = selectedIds.includes(manager.id);
