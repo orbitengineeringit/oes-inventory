@@ -634,20 +634,31 @@ const MaterialRequestDetail = () => {
             </Card>
           )}
 
-          {/* TIER 2: ADMIN (CEO) ACTIONS */}
+          {/* ADMIN (CEO) QUICK APPROVE (under threshold) */}
           {canAdminApprove && (
             <Card className="border-cyan-500">
-              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-cyan-600" />Admin (CEO) Actions (Tier 2)</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base flex items-center gap-2"><Shield className="h-5 w-5 text-cyan-600" />Admin (CEO) Approve</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 <div className="p-2 bg-cyan-50 dark:bg-cyan-950/30 rounded text-xs">
-                  Quotation ≤ ₹{adminThreshold.toLocaleString()} — You can approve without Owner.
+                  Quotation ≤ ₹{approvalThreshold.toLocaleString()} — You can approve without Owner.
                 </div>
                 {quotations.map((q) => (
                   <Button key={q.id} variant="outline" className="w-full justify-start text-left h-auto py-3"
-                    onClick={() => { setAdminApproveDialog(true); (window as any).__selectedQuotationId = q.id; }}>
+                    onClick={() => { setManagerFinalApproveDialog(true); (window as any).__selectedQuotationId = q.id; }}>
                     <div><p className="font-medium">{q.vendor_name}</p><p className="text-lg font-bold">₹{q.amount.toLocaleString()}</p></div>
                   </Button>
                 ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* MANAGER RE-QUOTATION */}
+          {canManagerReQuotation && !canManagerFinalApprove && (
+            <Card className="border-blue-500 border-dashed">
+              <CardContent className="py-4">
+                <Button variant="outline" className="w-full" onClick={() => setReQuotationDialog(true)}>
+                  <RotateCcw className="h-4 w-4 mr-2" /> Request Re-quotation
+                </Button>
               </CardContent>
             </Card>
           )}
