@@ -812,16 +812,7 @@ const MaterialRequestDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Admin Approve (Tier 2) */}
-      <Dialog open={adminApproveDialog} onOpenChange={setAdminApproveDialog}>
-        <DialogContent><DialogHeader><DialogTitle>Admin (CEO) Approve (Tier 2)</DialogTitle><DialogDescription>Approve — under ₹{adminThreshold.toLocaleString()} threshold.</DialogDescription></DialogHeader>
-          <div className="space-y-3">
-            <div className="p-3 bg-cyan-50 dark:bg-cyan-950/30 rounded border text-sm">This will skip Owner approval and send directly to Accounts for payment.</div>
-            <Label>Remarks (Optional)</Label><Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Add remarks..." />
-          </div>
-          <DialogFooter><Button variant="outline" onClick={() => { setAdminApproveDialog(false); setRemarks(''); }}>Cancel</Button><Button onClick={() => handleAdminApprove((window as any).__selectedQuotationId)} disabled={actionLoading}>{actionLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Approve</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Admin approve now uses managerFinalApproveDialog */}
 
       {/* Re-quotation */}
       <Dialog open={reQuotationDialog} onOpenChange={setReQuotationDialog}>
