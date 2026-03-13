@@ -153,7 +153,8 @@ export function DataTable<T extends Record<string, any>>({
                   paginatedData.map((item, index) => (
                     <TableRow
                       key={index}
-                      className="hover:bg-primary/5 transition-colors border-b border-border/50 last:border-b-0"
+                      className={cn("hover:bg-primary/5 transition-colors border-b border-border/50 last:border-b-0", onRowClick && "cursor-pointer")}
+                      onClick={() => onRowClick?.(item)}
                     >
                       {columns.map((col) => (
                         <TableCell
