@@ -699,6 +699,7 @@ const Outward = () => {
           isLoading={loading}
           emptyMessage="No outward entries found"
           className="border-none"
+          onRowClick={(item) => { setViewTransaction(item); setViewDialogOpen(true); }}
         />
       </div>
 
