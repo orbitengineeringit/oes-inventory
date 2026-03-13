@@ -13,6 +13,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, UserPlus, Package } from 'lucide-react';
+import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import type { Database } from '@/integrations/supabase/types';
 import { RequestSearchableSelect } from '@/components/ui/request-searchable-select';
