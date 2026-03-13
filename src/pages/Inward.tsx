@@ -655,6 +655,7 @@ const Inward = () => {
           isLoading={loading}
           emptyMessage="No inward entries found"
           className="border-none"
+          onRowClick={(item) => { setViewTransaction(item); setViewDialogOpen(true); }}
         />
       </div>
 
