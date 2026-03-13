@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
 import { IssueSlip } from '@/components/outward/IssueSlip';
 import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
+import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
 const Outward = () => {
