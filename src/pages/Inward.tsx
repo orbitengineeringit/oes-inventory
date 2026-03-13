@@ -583,7 +583,7 @@ const Inward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
+        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditDialog(item); }}>
           <Edit className="h-4 w-4" />
         </Button>
       )
