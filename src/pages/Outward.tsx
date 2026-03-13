@@ -952,6 +952,14 @@ const Outward = () => {
         onClose={() => setIssueSlipOpen(false)}
         data={issueSlipData}
       />
+
+      {/* View Detail Dialog */}
+      <TransactionDetailDialog
+        open={viewDialogOpen}
+        onClose={() => setViewDialogOpen(false)}
+        transaction={viewTransaction}
+        type="outward"
+      />
     </>
   );
 };
