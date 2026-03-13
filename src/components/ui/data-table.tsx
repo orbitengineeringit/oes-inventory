@@ -31,6 +31,7 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   pageSize?: number;
   className?: string;
+  onRowClick?: (item: T) => void;
 }
 
 export function DataTable<T extends Record<string, any>>({

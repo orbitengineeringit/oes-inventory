@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { ArrowDownToLine, ArrowUpFromLine, RotateCcw, Edit, Clock } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, RotateCcw, Edit, Clock, Package, MapPin, User, FileText, Hash } from 'lucide-react';
 
 interface HistoryItem {
   id: string;
@@ -27,6 +27,7 @@ interface HistoryItem {
   created_at: string;
   created_by: string | null;
   transaction_id: string | null;
+  user_email?: string | null;
 }
 
 interface Props {
@@ -44,6 +45,8 @@ const getActionBadge = (type: string) => {
     return: { label: 'Return', className: 'bg-teal-500/10 text-teal-600 border-teal-500/20' },
     edit: { label: 'Edited', className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20' },
     transfer: { label: 'Transfer', className: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20' },
+    status_change: { label: 'Status Change', className: 'bg-slate-500/10 text-slate-600 border-slate-500/20' },
+    adjustment: { label: 'Adjustment', className: 'bg-pink-500/10 text-pink-600 border-pink-500/20' },
   };
   return variants[type] || { label: type, className: '' };
 };
@@ -60,11 +63,14 @@ const getActionIcon = (type: string) => {
   }
 };
 
-const DetailRow = ({ label, value }: { label: string; value: string | null | undefined }) => {
+const DetailRow = ({ label, value, icon: Icon }: { label: string; value: string | null | undefined; icon?: any }) => {
   if (!value) return null;
   return (
-    <div className="flex justify-between py-2 border-b border-dashed border-muted">
-      <span className="text-sm text-muted-foreground">{label}</span>
+    <div className="flex justify-between items-center py-2 border-b border-dashed border-muted last:border-b-0">
+      <span className="text-sm text-muted-foreground flex items-center gap-2">
+        {Icon && <Icon className="h-3.5 w-3.5" />}
+        {label}
+      </span>
       <span className="text-sm font-medium text-right max-w-[60%]">{value}</span>
     </div>
   );
@@ -92,7 +98,7 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
               {badge.label}
             </Badge>
             <div className="text-right">
-              <div className="text-sm font-medium">{new Date(item.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+              <div className="text-sm font-medium">{new Date(item.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
               <div className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</div>
             </div>
           </div>
@@ -102,7 +108,7 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
           {/* Material Info */}
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Material Information</h4>
-            <DetailRow label="Material" value={item.material_name} />
+            <DetailRow icon={Package} label="Material" value={item.material_name} />
             <DetailRow label="Quantity" value={item.quantity?.toString()} />
             <DetailRow label="Condition" value={item.condition ? item.condition.charAt(0).toUpperCase() + item.condition.slice(1) : null} />
           </div>
@@ -110,8 +116,8 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
           {/* Serial Numbers */}
           {item.serial_numbers && item.serial_numbers.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Serial Numbers</h4>
-              <div className="flex flex-wrap gap-1">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Serial Numbers ({item.serial_numbers.length})</h4>
+              <div className="flex flex-wrap gap-1 max-h-[120px] overflow-y-auto">
                 {item.serial_numbers.map((sn, i) => (
                   <Badge key={i} variant="secondary" className="font-mono text-xs">{sn}</Badge>
                 ))}
@@ -120,10 +126,13 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
           )}
 
           {/* People & Places */}
-          {(item.performed_by || item.employee_name || item.site_name || item.vendor_name) && (
+          {(item.performed_by || item.employee_name || item.site_name || item.vendor_name || (item as any).user_email) && (
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">People & Places</h4>
-              <DetailRow label="Performed By" value={item.performed_by} />
+              <DetailRow icon={User} label="Performed By" value={item.performed_by} />
+              {(item as any).user_email && (item as any).user_email !== item.performed_by && (
+                <DetailRow label="User Account" value={(item as any).user_email} />
+              )}
               <DetailRow label="Employee" value={item.employee_name} />
               <DetailRow label="Site" value={item.site_name} />
               <DetailRow label="Vendor" value={item.vendor_name} />
@@ -134,8 +143,8 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
           {(item.from_location || item.to_location) && (
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Location</h4>
-              <DetailRow label="From" value={item.from_location} />
-              <DetailRow label="To" value={item.to_location} />
+              <DetailRow icon={MapPin} label="From" value={item.from_location} />
+              <DetailRow icon={MapPin} label="To" value={item.to_location} />
             </div>
           )}
 
@@ -143,9 +152,10 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
           {(item.invoice_number || item.po_number || item.transaction_id) && (
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">References</h4>
-              <DetailRow label="Invoice No." value={item.invoice_number} />
-              <DetailRow label="PO No." value={item.po_number} />
+              <DetailRow icon={FileText} label="Invoice No." value={item.invoice_number} />
+              <DetailRow icon={Hash} label="PO No." value={item.po_number} />
               <DetailRow label="Transaction ID" value={item.transaction_id ? item.transaction_id.substring(0, 8).toUpperCase() : null} />
+              <DetailRow label="Record ID" value={item.id ? item.id.substring(0, 8).toUpperCase() : null} />
             </div>
           )}
 
@@ -176,6 +186,21 @@ export const HistoryDetailDialog = ({ open, onClose, item }: Props) => {
               <div className="p-3 bg-muted rounded-lg text-sm italic">{item.remarks}</div>
             </div>
           )}
+
+          {/* Timestamp Footer */}
+          <Separator />
+          <div className="text-xs text-muted-foreground space-y-1">
+            <div className="flex justify-between">
+              <span>Created</span>
+              <span>{new Date(item.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })}</span>
+            </div>
+            {item.created_by && (
+              <div className="flex justify-between">
+                <span>Created By (ID)</span>
+                <span className="font-mono">{item.created_by.substring(0, 8).toUpperCase()}</span>
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
