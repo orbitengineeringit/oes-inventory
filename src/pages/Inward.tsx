@@ -925,6 +925,14 @@ const Inward = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* View Detail Dialog */}
+      <TransactionDetailDialog
+        open={viewDialogOpen}
+        onClose={() => setViewDialogOpen(false)}
+        transaction={viewTransaction}
+        type="inward"
+      />
     </>
   );
 };
