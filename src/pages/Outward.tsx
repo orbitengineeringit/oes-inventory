@@ -43,6 +43,8 @@ const Outward = () => {
   const [locationFilter, setLocationFilter] = useState('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [viewTransaction, setViewTransaction] = useState<any | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
 
   // Challan & Issue Slip state
