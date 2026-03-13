@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
 import { IssueSlip } from '@/components/outward/IssueSlip';
 import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
+import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
 
 const Outward = () => {
@@ -42,6 +43,8 @@ const Outward = () => {
   const [locationFilter, setLocationFilter] = useState('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [viewTransaction, setViewTransaction] = useState<any | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
 
   // Challan & Issue Slip state
@@ -575,7 +578,7 @@ const Outward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <div className="flex gap-1">
+        <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
           {/* Delivery Challan - only for site/outward dispatches */}
           {item.transaction_type !== 'issue_employee' && (
             <Button
@@ -696,6 +699,7 @@ const Outward = () => {
           isLoading={loading}
           emptyMessage="No outward entries found"
           className="border-none"
+          onRowClick={(item) => { setViewTransaction(item); setViewDialogOpen(true); }}
         />
       </div>
 
@@ -947,6 +951,14 @@ const Outward = () => {
         open={issueSlipOpen}
         onClose={() => setIssueSlipOpen(false)}
         data={issueSlipData}
+      />
+
+      {/* View Detail Dialog */}
+      <TransactionDetailDialog
+        open={viewDialogOpen}
+        onClose={() => setViewDialogOpen(false)}
+        transaction={viewTransaction}
+        type="outward"
       />
     </>
   );

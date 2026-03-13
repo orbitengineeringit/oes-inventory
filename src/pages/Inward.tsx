@@ -13,6 +13,7 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { Plus, Edit, Loader2, UserPlus, Package } from 'lucide-react';
+import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import type { Database } from '@/integrations/supabase/types';
 import { RequestSearchableSelect } from '@/components/ui/request-searchable-select';
@@ -52,6 +53,8 @@ const Inward = () => {
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  const [viewTransaction, setViewTransaction] = useState<any | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
 
   // Form state
   const [materialId, setMaterialId] = useState('');
@@ -580,7 +583,7 @@ const Inward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
+        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditDialog(item); }}>
           <Edit className="h-4 w-4" />
         </Button>
       )
@@ -652,6 +655,7 @@ const Inward = () => {
           isLoading={loading}
           emptyMessage="No inward entries found"
           className="border-none"
+          onRowClick={(item) => { setViewTransaction(item); setViewDialogOpen(true); }}
         />
       </div>
 
@@ -921,6 +925,14 @@ const Inward = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* View Detail Dialog */}
+      <TransactionDetailDialog
+        open={viewDialogOpen}
+        onClose={() => setViewDialogOpen(false)}
+        transaction={viewTransaction}
+        type="inward"
+      />
     </>
   );
 };
