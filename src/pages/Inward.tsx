@@ -53,6 +53,8 @@ const Inward = () => {
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  const [viewTransaction, setViewTransaction] = useState<any | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
 
   // Form state
   const [materialId, setMaterialId] = useState('');
