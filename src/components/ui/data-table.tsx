@@ -43,6 +43,7 @@ export function DataTable<T extends Record<string, any>>({
   emptyMessage = 'No data found',
   pageSize = 10,
   className,
+  onRowClick,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
