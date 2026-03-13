@@ -578,7 +578,7 @@ const Outward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <div className="flex gap-1">
+        <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
           {/* Delivery Challan - only for site/outward dispatches */}
           {item.transaction_type !== 'issue_employee' && (
             <Button
