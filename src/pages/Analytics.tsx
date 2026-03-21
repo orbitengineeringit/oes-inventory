@@ -68,7 +68,7 @@ const Analytics = () => {
 
   const fetchData = async () => {
     try {
-      const [txRes, matRes, catRes, invRes, siteRes, empRes, vendRes] = await Promise.all([
+      const [txRes, matRes, catRes, invRes, siteRes, empRes, vendRes, reqRes, quotRes] = await Promise.all([
         supabase.from('material_transactions').select('*, materials(name, category_id, material_type, unit), sites(name), employees(name), vendors(name)').eq('is_cancelled', false).order('created_at', { ascending: false }),
         supabase.from('materials').select('*, categories(name)').eq('is_active', true),
         supabase.from('categories').select('*').eq('is_active', true),
@@ -76,6 +76,8 @@ const Analytics = () => {
         supabase.from('sites').select('*').eq('is_active', true),
         supabase.from('employees').select('*, designations(name)').eq('is_active', true),
         supabase.from('vendors').select('*').eq('is_active', true),
+        supabase.from('material_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('request_quotations').select('*'),
       ]);
       setTransactions(txRes.data || []);
       setMaterials(matRes.data || []);
@@ -84,6 +86,8 @@ const Analytics = () => {
       setSites(siteRes.data || []);
       setEmployees(empRes.data || []);
       setVendors(vendRes.data || []);
+      setRequests(reqRes.data || []);
+      setQuotations(quotRes.data || []);
     } catch (error) {
       console.error('Analytics fetch error:', error);
     } finally {
