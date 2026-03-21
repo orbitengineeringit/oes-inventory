@@ -596,7 +596,7 @@ const Analytics = () => {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto">
           <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
             <Activity className="h-3.5 w-3.5" /> Overview
           </TabsTrigger>
@@ -605,6 +605,9 @@ const Analytics = () => {
           </TabsTrigger>
           <TabsTrigger value="operations" className="gap-1.5 text-xs sm:text-sm">
             <ArrowUpDown className="h-3.5 w-3.5" /> Operations
+          </TabsTrigger>
+          <TabsTrigger value="procurement" className="gap-1.5 text-xs sm:text-sm">
+            <ShoppingCart className="h-3.5 w-3.5" /> Procurement
           </TabsTrigger>
           <TabsTrigger value="financial" className="gap-1.5 text-xs sm:text-sm">
             <IndianRupee className="h-3.5 w-3.5" /> Financial
