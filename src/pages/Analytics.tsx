@@ -15,11 +15,12 @@ import { SkeletonCards } from '@/components/ui/skeleton-table';
 import {
   TrendingUp, TrendingDown, Package, ArrowDownToLine, ArrowUpFromLine, RotateCcw,
   BarChart3, PieChart as PieChartIcon, Activity, AlertTriangle, Users, MapPin,
-  Truck, IndianRupee, Layers, ShieldAlert, ArrowUpDown, Clock, Gauge, ExternalLink
+  Truck, IndianRupee, Layers, ShieldAlert, ArrowUpDown, Clock, Gauge, ExternalLink, ShoppingCart
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 import DrillDownDialog from '@/components/analytics/DrillDownDialog';
+import ProcurementAnalytics from '@/components/analytics/ProcurementAnalytics';
 
 const EXTENDED_COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ef4444',
@@ -59,13 +60,15 @@ const Analytics = () => {
   const [sites, setSites] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [quotations, setQuotations] = useState<any[]>([]);
   const [drill, setDrill] = useState<DrillDownState>(emptyDrill);
 
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     try {
-      const [txRes, matRes, catRes, invRes, siteRes, empRes, vendRes] = await Promise.all([
+      const [txRes, matRes, catRes, invRes, siteRes, empRes, vendRes, reqRes, quotRes] = await Promise.all([
         supabase.from('material_transactions').select('*, materials(name, category_id, material_type, unit), sites(name), employees(name), vendors(name)').eq('is_cancelled', false).order('created_at', { ascending: false }),
         supabase.from('materials').select('*, categories(name)').eq('is_active', true),
         supabase.from('categories').select('*').eq('is_active', true),
@@ -73,6 +76,8 @@ const Analytics = () => {
         supabase.from('sites').select('*').eq('is_active', true),
         supabase.from('employees').select('*, designations(name)').eq('is_active', true),
         supabase.from('vendors').select('*').eq('is_active', true),
+        supabase.from('material_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('request_quotations').select('*'),
       ]);
       setTransactions(txRes.data || []);
       setMaterials(matRes.data || []);
@@ -81,6 +86,8 @@ const Analytics = () => {
       setSites(siteRes.data || []);
       setEmployees(empRes.data || []);
       setVendors(vendRes.data || []);
+      setRequests(reqRes.data || []);
+      setQuotations(quotRes.data || []);
     } catch (error) {
       console.error('Analytics fetch error:', error);
     } finally {
@@ -589,7 +596,7 @@ const Analytics = () => {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto">
           <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
             <Activity className="h-3.5 w-3.5" /> Overview
           </TabsTrigger>
@@ -598,6 +605,9 @@ const Analytics = () => {
           </TabsTrigger>
           <TabsTrigger value="operations" className="gap-1.5 text-xs sm:text-sm">
             <ArrowUpDown className="h-3.5 w-3.5" /> Operations
+          </TabsTrigger>
+          <TabsTrigger value="procurement" className="gap-1.5 text-xs sm:text-sm">
+            <ShoppingCart className="h-3.5 w-3.5" /> Procurement
           </TabsTrigger>
           <TabsTrigger value="financial" className="gap-1.5 text-xs sm:text-sm">
             <IndianRupee className="h-3.5 w-3.5" /> Financial
@@ -1095,6 +1105,18 @@ const Analytics = () => {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ══════════════════ PROCUREMENT TAB ══════════════════ */}
+        <TabsContent value="procurement">
+          <ProcurementAnalytics
+            requests={requests}
+            quotations={quotations}
+            transactions={transactions}
+            vendors={vendors}
+            cutoff={cutoff}
+            setDrill={setDrill}
+          />
         </TabsContent>
 
         {/* ══════════════════ FINANCIAL TAB ══════════════════ */}
