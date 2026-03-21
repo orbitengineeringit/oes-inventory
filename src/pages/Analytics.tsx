@@ -60,6 +60,8 @@ const Analytics = () => {
   const [sites, setSites] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [quotations, setQuotations] = useState<any[]>([]);
   const [drill, setDrill] = useState<DrillDownState>(emptyDrill);
 
   useEffect(() => { fetchData(); }, []);
