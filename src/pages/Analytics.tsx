@@ -15,7 +15,7 @@ import { SkeletonCards } from '@/components/ui/skeleton-table';
 import {
   TrendingUp, TrendingDown, Package, ArrowDownToLine, ArrowUpFromLine, RotateCcw,
   BarChart3, PieChart as PieChartIcon, Activity, AlertTriangle, Users, MapPin,
-  Truck, IndianRupee, Layers, ShieldAlert, ArrowUpDown, Clock, Gauge, ExternalLink
+  Truck, IndianRupee, Layers, ShieldAlert, ArrowUpDown, Clock, Gauge, ExternalLink, ShoppingCart
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
