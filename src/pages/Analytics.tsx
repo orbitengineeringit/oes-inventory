@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 import DrillDownDialog from '@/components/analytics/DrillDownDialog';
+import ProcurementAnalytics from '@/components/analytics/ProcurementAnalytics';
 
 const EXTENDED_COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ef4444',
