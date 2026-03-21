@@ -103,11 +103,12 @@ export const ImageUpload = ({
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
+      // Store the file path for signed URL generation
+      const { data: signedUrlData } = await supabase.storage
         .from(bucket)
-        .getPublicUrl(fileName);
+        .createSignedUrl(fileName, 31536000); // 1 year expiry
 
-      onChange(publicUrl);
+      onChange(signedUrlData?.signedUrl || fileName);
       toast.success(`Image uploaded (${Math.round(compressed.size / 1024)}KB)`);
     } catch (err: any) {
       toast.error(err.message || 'Upload failed');

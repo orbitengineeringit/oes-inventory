@@ -36,34 +36,32 @@ export const notifyRole = async (role: 'employee' | 'project_manager' | 'operati
   }
 };
 
-// Notify specific employees by their IDs (for assigned managers)
+// Notify specific employees by their IDs (for assigned managers) - uses SECURITY DEFINER RPC
 export const notifyEmployees = async (employeeIds: string[], params: NotifyParams) => {
   try {
-    const notifications = employeeIds.map(employeeId => ({
-      user_id: employeeId,
-      title: params.title,
-      message: params.message,
-      request_id: params.requestId,
-      type: params.type || 'info',
-    }));
-
-    if (notifications.length > 0) {
-      await supabase.from('notifications').insert(notifications);
+    if (employeeIds.length > 0) {
+      await supabase.rpc('notify_employees', {
+        _employee_ids: employeeIds,
+        _title: params.title,
+        _message: params.message,
+        _request_id: params.requestId,
+        _type: params.type || 'info',
+      });
     }
   } catch (error) {
     console.error('Failed to notify employees:', error);
   }
 };
 
-// Notify the request creator
+// Notify the request creator - uses SECURITY DEFINER RPC
 export const notifyCreator = async (creatorId: string, params: NotifyParams) => {
   try {
-    await supabase.from('notifications').insert({
-      user_id: creatorId,
-      title: params.title,
-      message: params.message,
-      request_id: params.requestId,
-      type: params.type || 'info',
+    await supabase.rpc('notify_user', {
+      _user_id: creatorId,
+      _title: params.title,
+      _message: params.message,
+      _request_id: params.requestId,
+      _type: params.type || 'info',
     });
   } catch (error) {
     console.error('Failed to notify creator:', error);
