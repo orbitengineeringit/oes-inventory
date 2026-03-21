@@ -1354,6 +1354,16 @@ export type Database = {
       is_email_allowed: { Args: { _email: string }; Returns: boolean }
       is_first_user: { Args: never; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
+      notify_employees: {
+        Args: {
+          _employee_ids: string[]
+          _message: string
+          _request_id: string
+          _title: string
+          _type?: string
+        }
+        Returns: undefined
+      }
       notify_managers: {
         Args: {
           _message: string
@@ -1370,6 +1380,16 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _title: string
           _type?: string
+        }
+        Returns: undefined
+      }
+      notify_user: {
+        Args: {
+          _message: string
+          _request_id: string
+          _title: string
+          _type?: string
+          _user_id: string
         }
         Returns: undefined
       }
