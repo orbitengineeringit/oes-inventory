@@ -100,6 +100,7 @@ const Materials = () => {
     setLocationId('');
     setMaterialType('material');
     setImageUrl(null);
+    setPackingSize('');
     clearErrors();
     setDialogOpen(true);
   };
