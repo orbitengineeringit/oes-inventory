@@ -625,6 +625,7 @@ const Inventory = () => {
             isLoading={loading}
             emptyMessage="No matching materials found"
             className="border-none"
+            onRowClick={(item) => { setDetailItem(item); setDetailOpen(true); }}
           />
         </div>
       )}
