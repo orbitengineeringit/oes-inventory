@@ -27,6 +27,7 @@ import {
   ImagePlus
 } from 'lucide-react';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
+import { InventoryDetailDialog } from '@/components/inventory/InventoryDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { SkeletonCards } from '@/components/ui/skeleton-table';
 import { ImageUpload } from '@/components/ui/image-upload';
