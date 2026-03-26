@@ -268,7 +268,7 @@ const Inventory = () => {
             variant="ghost"
             size="sm"
             className="h-8 text-primary hover:text-primary hover:bg-primary/10"
-            onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
+            onClick={(e) => { e.stopPropagation(); setSelectedItem(item); setAddStockOpen(true); }}
           >
             <PackagePlus className="h-4 w-4 mr-1.5" />
             Add
