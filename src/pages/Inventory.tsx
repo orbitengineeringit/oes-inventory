@@ -70,6 +70,10 @@ const Inventory = () => {
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [imageEditItem, setImageEditItem] = useState<InventoryItem | null>(null);
 
+  // Detail dialog
+  const [detailItem, setDetailItem] = useState<InventoryItem | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>(categoryFromUrl || 'all');
