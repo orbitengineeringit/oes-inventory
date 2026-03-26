@@ -68,7 +68,7 @@ export const InventoryDetailDialog = ({ open, onClose, item }: Props) => {
 
             {!item.image_url && (
               <div className="w-full h-32 rounded-xl bg-muted/30 border border-dashed border-border flex items-center justify-center">
-                <CategoryIcon categoryName={item.category_name} size="lg" />
+                <CategoryIcon categoryName={item.category_name} size="md" />
               </div>
             )}
 
