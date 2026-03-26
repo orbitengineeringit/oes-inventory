@@ -736,6 +736,7 @@ export type Database = {
           max_stock: number | null
           min_stock: number | null
           name: string
+          packing_size: number | null
           reorder_level: number | null
           serial_number: string | null
           store_location_id: string | null
@@ -753,6 +754,7 @@ export type Database = {
           max_stock?: number | null
           min_stock?: number | null
           name: string
+          packing_size?: number | null
           reorder_level?: number | null
           serial_number?: string | null
           store_location_id?: string | null
@@ -770,6 +772,7 @@ export type Database = {
           max_stock?: number | null
           min_stock?: number | null
           name?: string
+          packing_size?: number | null
           reorder_level?: number | null
           serial_number?: string | null
           store_location_id?: string | null

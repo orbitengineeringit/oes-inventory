@@ -1,0 +1,1 @@
+ALTER TABLE public.materials ADD COLUMN packing_size integer DEFAULT NULL;

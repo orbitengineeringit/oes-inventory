@@ -47,6 +47,7 @@ const Materials = () => {
   const [locationId, setLocationId] = useState('');
   const [materialType, setMaterialType] = useState<Database['public']['Enums']['material_type']>('material');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [packingSize, setPackingSize] = useState<string>('');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
@@ -99,6 +100,7 @@ const Materials = () => {
     setLocationId('');
     setMaterialType('material');
     setImageUrl(null);
+    setPackingSize('');
     clearErrors();
     setDialogOpen(true);
   };
@@ -112,6 +114,7 @@ const Materials = () => {
     setLocationId(material.store_location_id || '');
     setMaterialType((material as any).material_type || 'material');
     setImageUrl((material as any).image_url || null);
+    setPackingSize((material as any).packing_size ? String((material as any).packing_size) : '');
     clearErrors();
     setDialogOpen(true);
   };
@@ -169,7 +172,8 @@ const Materials = () => {
         description: description.trim() || null,
         store_location_id: locationId || null,
         material_type: materialType,
-        image_url: imageUrl
+        image_url: imageUrl,
+        packing_size: packingSize ? parseInt(packingSize, 10) : null
       };
 
       if (editingMaterial) {
@@ -462,6 +466,19 @@ const Materials = () => {
                 </SelectContent>
               </Select>
               {locationError && <p className="text-xs text-destructive">{locationError}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="packingSize">Packing Size (per box)</Label>
+              <Input
+                id="packingSize"
+                type="number"
+                value={packingSize}
+                onChange={(e) => setPackingSize(e.target.value)}
+                placeholder="e.g. 100 (leave empty if not packed)"
+                min="1"
+              />
+              <p className="text-[10px] text-muted-foreground">How many pieces in one box/pack? Shows box + loose count in inventory.</p>
             </div>
 
             <div className="space-y-2">

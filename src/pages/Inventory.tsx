@@ -45,6 +45,7 @@ interface InventoryItem {
   quantity: number;
   reorder_level: number;
   image_url: string | null;
+  packing_size?: number | null;
 }
 
 const Inventory = () => {
@@ -119,7 +120,8 @@ const Inventory = () => {
               location_name: location?.name || 'Unknown',
               quantity: inv.quantity || 0,
               reorder_level: material.reorder_level || 10,
-              image_url: (material as any).image_url || null
+              image_url: (material as any).image_url || null,
+              packing_size: (material as any).packing_size || null
             });
           });
         } else {
@@ -134,7 +136,8 @@ const Inventory = () => {
             location_name: 'Not assigned',
             quantity: 0,
             reorder_level: material.reorder_level || 10,
-            image_url: (material as any).image_url || null
+            image_url: (material as any).image_url || null,
+            packing_size: (material as any).packing_size || null
           });
         }
       });
@@ -549,6 +552,11 @@ const Inventory = () => {
                           </span>
                           <span className="text-sm font-semibold text-muted-foreground">{item.unit}</span>
                         </div>
+                        {item.packing_size && item.packing_size > 1 && item.quantity > 0 && (
+                          <p className="text-[10px] text-muted-foreground font-medium">
+                            {Math.floor(item.quantity / item.packing_size)} box{Math.floor(item.quantity / item.packing_size) !== 1 ? 'es' : ''} + {item.quantity % item.packing_size} loose
+                          </p>
+                        )}
                       </div>
 
                       <div className="mb-1">
