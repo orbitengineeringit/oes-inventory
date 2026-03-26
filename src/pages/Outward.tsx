@@ -46,6 +46,9 @@ const Outward = () => {
   const [viewTransaction, setViewTransaction] = useState<any | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
+  const [markWrongOpen, setMarkWrongOpen] = useState(false);
+  const [markWrongTransaction, setMarkWrongTransaction] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
 
   // Challan & Issue Slip state
   const [challanOpen, setChallanOpen] = useState(false);
