@@ -552,6 +552,11 @@ const Inventory = () => {
                           </span>
                           <span className="text-sm font-semibold text-muted-foreground">{item.unit}</span>
                         </div>
+                        {item.packing_size && item.packing_size > 1 && item.quantity > 0 && (
+                          <p className="text-[10px] text-muted-foreground font-medium">
+                            {Math.floor(item.quantity / item.packing_size)} box{Math.floor(item.quantity / item.packing_size) !== 1 ? 'es' : ''} + {item.quantity % item.packing_size} loose
+                          </p>
+                        )}
                       </div>
 
                       <div className="mb-1">
