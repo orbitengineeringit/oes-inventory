@@ -382,6 +382,11 @@ const Materials = () => {
                   <SelectItem value="material">Material (consumable)</SelectItem>
                   <SelectItem value="accessory">Accessory (returnable)</SelectItem>
                   <SelectItem value="tool">Tool (returnable)</SelectItem>
+                  <SelectItem value="it_asset">IT Asset (laptop, printer etc.)</SelectItem>
+                  <SelectItem value="electrical">Electrical Component</SelectItem>
+                  <SelectItem value="safety">Safety Equipment</SelectItem>
+                  <SelectItem value="instrument">Measuring Instrument</SelectItem>
+                  <SelectItem value="furniture">Furniture & Fixture</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-[10px] text-muted-foreground">Accessories & Tools must be returned after use</p>
