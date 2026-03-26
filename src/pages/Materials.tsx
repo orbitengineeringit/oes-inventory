@@ -469,6 +469,19 @@ const Materials = () => {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="packingSize">Packing Size (per box)</Label>
+              <Input
+                id="packingSize"
+                type="number"
+                value={packingSize}
+                onChange={(e) => setPackingSize(e.target.value)}
+                placeholder="e.g. 100 (leave empty if not packed)"
+                min="1"
+              />
+              <p className="text-[10px] text-muted-foreground">How many pieces in one box/pack? Shows box + loose count in inventory.</p>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
