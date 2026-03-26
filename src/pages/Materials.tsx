@@ -47,6 +47,7 @@ const Materials = () => {
   const [locationId, setLocationId] = useState('');
   const [materialType, setMaterialType] = useState<Database['public']['Enums']['material_type']>('material');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [packingSize, setPackingSize] = useState<string>('');
 
   // Validation errors
   const [nameError, setNameError] = useState('');
