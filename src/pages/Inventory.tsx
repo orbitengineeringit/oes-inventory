@@ -591,7 +591,7 @@ const Inventory = () => {
                       variant="outline"
                       size="sm"
                       className="rounded-xl border-dashed text-muted-foreground hover:text-primary hover:border-primary"
-                      onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
+                      onClick={(e) => { e.stopPropagation(); setImageEditItem(item); setImageDialogOpen(true); }}
                     >
                       <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
                       Photo
