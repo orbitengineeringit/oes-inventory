@@ -668,6 +668,13 @@ const Inventory = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Inventory Detail Dialog */}
+      <InventoryDetailDialog
+        open={detailOpen}
+        onClose={() => { setDetailOpen(false); setDetailItem(null); }}
+        item={detailItem}
+      />
     </div>
   );
 };
