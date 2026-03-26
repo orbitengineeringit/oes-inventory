@@ -499,6 +499,7 @@ const Inventory = () => {
                     isLow ? "bg-gradient-to-br from-orange-500/5 to-orange-500/10" :
                       "bg-background/80"
                 )}
+                onClick={() => { setDetailItem(item); setDetailOpen(true); }}
               >
                 {/* Decorative glow */}
                 <div className={cn(
