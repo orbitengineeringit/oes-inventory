@@ -114,6 +114,7 @@ const Materials = () => {
     setLocationId(material.store_location_id || '');
     setMaterialType((material as any).material_type || 'material');
     setImageUrl((material as any).image_url || null);
+    setPackingSize((material as any).packing_size ? String((material as any).packing_size) : '');
     clearErrors();
     setDialogOpen(true);
   };
