@@ -382,28 +382,31 @@ export const InventoryDetailDialog = ({ open, onClose, item }: Props) => {
         </DialogContent>
       </Dialog>
 
-      {/* Full-screen image preview */}
-      {imageExpanded && item.image_url && (
-        <div
-          className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4"
-          onClick={() => setImageExpanded(false)}
+      <Dialog open={imageExpanded} onOpenChange={setImageExpanded}>
+        <DialogContent
+          className="max-w-[95vw] w-auto border-0 bg-black/95 p-2 shadow-none sm:rounded-xl"
+          showCloseButton={false}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute top-4 right-4 text-white hover:bg-white/20 z-10"
-            onClick={(e) => { e.stopPropagation(); setImageExpanded(false); }}
-          >
-            <X className="h-6 w-6" />
-          </Button>
-          <img
-            src={item.image_url}
-            alt={item.material_name}
-            className="max-w-full max-h-full object-contain rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+          {item.image_url && (
+            <div className="relative flex items-center justify-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-2 top-2 z-10 text-white hover:bg-white/15 hover:text-white"
+                onClick={() => setImageExpanded(false)}
+              >
+                <X className="h-6 w-6" />
+              </Button>
+              <img
+                src={item.image_url}
+                alt={item.material_name}
+                className="max-h-[85vh] max-w-[92vw] rounded-lg object-contain"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
