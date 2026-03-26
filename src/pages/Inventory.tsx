@@ -195,7 +195,7 @@ const Inventory = () => {
           ) : (
             <>
               <CategoryIcon categoryName={item.category_name} />
-              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={(e) => { e.stopPropagation(); setImageEditItem(item); setImageDialogOpen(true); }}>
                 <ImagePlus className="h-3.5 w-3.5" />
               </Button>
             </>
