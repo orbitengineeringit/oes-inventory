@@ -516,7 +516,6 @@ const Inventory = () => {
                         className="h-16 w-16 rounded-xl object-cover border border-border shadow-sm"
                         loading="lazy"
                       />
-                      />
                     ) : (
                       <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
                     )}
