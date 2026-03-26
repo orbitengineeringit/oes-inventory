@@ -44,7 +44,7 @@ const Materials = () => {
   const [unit, setUnit] = useState('pcs');
   const [description, setDescription] = useState('');
   const [locationId, setLocationId] = useState('');
-  const [materialType, setMaterialType] = useState<'material' | 'accessory' | 'tool'>('material');
+  const [materialType, setMaterialType] = useState<string>('material');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   // Validation errors
