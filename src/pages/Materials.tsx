@@ -222,11 +222,20 @@ const Materials = () => {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1 flex-wrap">
               <span className="font-medium text-sm truncate max-w-[140px] sm:max-w-none">{item.name}</span>
-              {item.material_type === 'accessory' && (
-                <Badge variant="outline" className="text-[9px] bg-cyan-500/10 text-cyan-600 border-cyan-300 flex-shrink-0">Accessory</Badge>
-              )}
-              {item.material_type === 'tool' && (
-                <Badge variant="outline" className="text-[9px] bg-amber-500/10 text-amber-600 border-amber-300 flex-shrink-0">Tool</Badge>
+              {item.material_type && item.material_type !== 'material' && (
+                <Badge variant="outline" className={cn("text-[9px] flex-shrink-0",
+                  item.material_type === 'accessory' ? 'bg-cyan-500/10 text-cyan-600 border-cyan-300' :
+                  item.material_type === 'tool' ? 'bg-amber-500/10 text-amber-600 border-amber-300' :
+                  item.material_type === 'it_asset' ? 'bg-purple-500/10 text-purple-600 border-purple-300' :
+                  item.material_type === 'electrical' ? 'bg-blue-500/10 text-blue-600 border-blue-300' :
+                  item.material_type === 'safety' ? 'bg-red-500/10 text-red-600 border-red-300' :
+                  item.material_type === 'instrument' ? 'bg-teal-500/10 text-teal-600 border-teal-300' :
+                  item.material_type === 'furniture' ? 'bg-yellow-500/10 text-yellow-600 border-yellow-300' :
+                  'bg-muted'
+                )}>
+                  {item.material_type === 'it_asset' ? 'IT Asset' :
+                   item.material_type.charAt(0).toUpperCase() + item.material_type.slice(1)}
+                </Badge>
               )}
             </div>
             {/* Show category & location inline on mobile */}
