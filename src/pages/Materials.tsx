@@ -172,7 +172,8 @@ const Materials = () => {
         description: description.trim() || null,
         store_location_id: locationId || null,
         material_type: materialType,
-        image_url: imageUrl
+        image_url: imageUrl,
+        packing_size: packingSize ? parseInt(packingSize, 10) : null
       };
 
       if (editingMaterial) {
