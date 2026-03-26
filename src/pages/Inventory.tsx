@@ -600,7 +600,7 @@ const Inventory = () => {
                   {item.store_location_id ? (
                     <Button
                       className="flex-1 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white border-none shadow-none transition-all group-hover:shadow-md"
-                      onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
+                      onClick={(e) => { e.stopPropagation(); setSelectedItem(item); setAddStockOpen(true); }}
                     >
                       <PackagePlus className="h-4 w-4 mr-2" />
                       Restock
