@@ -120,7 +120,8 @@ const Inventory = () => {
               location_name: location?.name || 'Unknown',
               quantity: inv.quantity || 0,
               reorder_level: material.reorder_level || 10,
-              image_url: (material as any).image_url || null
+              image_url: (material as any).image_url || null,
+              packing_size: (material as any).packing_size || null
             });
           });
         } else {
