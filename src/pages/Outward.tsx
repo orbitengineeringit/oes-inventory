@@ -628,6 +628,15 @@ const Outward = () => {
           <Button variant="ghost" size="sm" onClick={() => openEditDialog(item)}>
             <Edit className="h-4 w-4" />
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={() => { setMarkWrongTransaction(item); setCancelReason(''); setMarkWrongOpen(true); }}
+            title="Mark as wrong entry"
+          >
+            <Ban className="h-4 w-4" />
+          </Button>
         </div>
       )
     }
