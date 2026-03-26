@@ -55,6 +55,9 @@ const Inward = () => {
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
   const [viewTransaction, setViewTransaction] = useState<any | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [markWrongOpen, setMarkWrongOpen] = useState(false);
+  const [markWrongTransaction, setMarkWrongTransaction] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
 
   // Form state
   const [materialId, setMaterialId] = useState('');
