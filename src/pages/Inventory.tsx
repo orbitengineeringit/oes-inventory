@@ -494,7 +494,7 @@ const Inventory = () => {
               <Card
                 key={item.id}
                 className={cn(
-                  "group relative flex flex-col h-full transition-all duration-300 border-none shadow-lg hover:shadow-2xl hover:-translate-y-1 overflow-hidden rounded-[24px]",
+                  "group relative flex flex-col h-full transition-all duration-300 border-none shadow-lg hover:shadow-2xl hover:-translate-y-1 overflow-hidden rounded-[24px] cursor-pointer",
                   isOut ? "bg-gradient-to-br from-destructive/5 to-destructive/10" :
                     isLow ? "bg-gradient-to-br from-orange-500/5 to-orange-500/10" :
                       "bg-background/80"
