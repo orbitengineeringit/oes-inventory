@@ -586,9 +586,20 @@ const Inward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditDialog(item); }}>
-          <Edit className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditDialog(item); }}>
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={(e) => { e.stopPropagation(); setMarkWrongTransaction(item); setCancelReason(''); setMarkWrongOpen(true); }}
+            title="Mark as wrong entry"
+          >
+            <Ban className="h-4 w-4" />
+          </Button>
+        </div>
       )
     }
   ];
