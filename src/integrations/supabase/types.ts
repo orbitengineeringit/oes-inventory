@@ -1416,7 +1416,15 @@ export type Database = {
         | "admin"
       employee_status: "office" | "site" | "left" | "office_site"
       material_condition: "new" | "good" | "used" | "damaged" | "scrap"
-      material_type: "material" | "accessory" | "tool"
+      material_type:
+        | "material"
+        | "accessory"
+        | "tool"
+        | "it_asset"
+        | "electrical"
+        | "safety"
+        | "instrument"
+        | "furniture"
       request_status:
         | "draft"
         | "submitted"
@@ -1584,7 +1592,16 @@ export const Constants = {
       ],
       employee_status: ["office", "site", "left", "office_site"],
       material_condition: ["new", "good", "used", "damaged", "scrap"],
-      material_type: ["material", "accessory", "tool"],
+      material_type: [
+        "material",
+        "accessory",
+        "tool",
+        "it_asset",
+        "electrical",
+        "safety",
+        "instrument",
+        "furniture",
+      ],
       request_status: [
         "draft",
         "submitted",
