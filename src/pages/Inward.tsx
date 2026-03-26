@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Package } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Package, Ban } from 'lucide-react';
 import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import type { Database } from '@/integrations/supabase/types';
@@ -55,6 +55,9 @@ const Inward = () => {
   const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
   const [viewTransaction, setViewTransaction] = useState<any | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [markWrongOpen, setMarkWrongOpen] = useState(false);
+  const [markWrongTransaction, setMarkWrongTransaction] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
 
   // Form state
   const [materialId, setMaterialId] = useState('');
@@ -583,9 +586,20 @@ const Inward = () => {
       key: 'actions',
       header: 'Actions',
       render: (item: any) => (
-        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditDialog(item); }}>
-          <Edit className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditDialog(item); }}>
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            onClick={(e) => { e.stopPropagation(); setMarkWrongTransaction(item); setCancelReason(''); setMarkWrongOpen(true); }}
+            title="Mark as wrong entry"
+          >
+            <Ban className="h-4 w-4" />
+          </Button>
+        </div>
       )
     }
   ];
@@ -933,6 +947,99 @@ const Inward = () => {
         transaction={viewTransaction}
         type="inward"
       />
+
+      {/* Mark Entry Wrong Dialog */}
+      <Dialog open={markWrongOpen} onOpenChange={setMarkWrongOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Ban className="h-5 w-5" />
+              Mark Entry as Wrong
+            </DialogTitle>
+            <DialogDescription>
+              This will cancel the entry and reverse the inventory changes. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            {markWrongTransaction && (
+              <div className="p-3 bg-muted/50 rounded-lg text-sm space-y-1">
+                <p><span className="font-semibold">Material:</span> {markWrongTransaction.materials?.name}</p>
+                <p><span className="font-semibold">Quantity:</span> {markWrongTransaction.quantity}</p>
+                <p><span className="font-semibold">Date:</span> {new Date(markWrongTransaction.transaction_date).toLocaleDateString('en-IN')}</p>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>Reason for marking wrong *</Label>
+              <Textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="e.g. Wrong material selected, incorrect quantity, duplicate entry..."
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMarkWrongOpen(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={!cancelReason.trim() || saving}
+              onClick={async () => {
+                if (!markWrongTransaction || !cancelReason.trim()) return;
+                setSaving(true);
+                try {
+                  // Mark transaction as cancelled
+                  await supabase
+                    .from('material_transactions')
+                    .update({ is_cancelled: true, cancel_reason: cancelReason.trim() })
+                    .eq('id', markWrongTransaction.id);
+
+                  // Reverse inventory - deduct quantity that was incorrectly added
+                  if (markWrongTransaction.to_location_id && markWrongTransaction.material_id) {
+                    const { data: inv } = await supabase
+                      .from('inventory')
+                      .select('*')
+                      .eq('material_id', markWrongTransaction.material_id)
+                      .eq('store_location_id', markWrongTransaction.to_location_id)
+                      .maybeSingle();
+
+                    if (inv) {
+                      await supabase
+                        .from('inventory')
+                        .update({ quantity: Math.max(0, (inv.quantity || 0) - markWrongTransaction.quantity) })
+                        .eq('id', inv.id);
+                    }
+                  }
+
+                  // Log in history
+                  await supabase.from('material_history').insert({
+                    transaction_id: markWrongTransaction.id,
+                    action_type: 'edit',
+                    material_id: markWrongTransaction.material_id,
+                    material_name: markWrongTransaction.materials?.name,
+                    quantity: markWrongTransaction.quantity,
+                    performed_by: 'System',
+                    edit_reason: `Entry marked as wrong: ${cancelReason.trim()}`,
+                    remarks: cancelReason.trim(),
+                    created_by: userId || null
+                  });
+
+                  toast.success('Entry marked as wrong and inventory reversed');
+                  setMarkWrongOpen(false);
+                  setMarkWrongTransaction(null);
+                  fetchData();
+                } catch (error: any) {
+                  toast.error(error.message || 'Failed to mark entry');
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Mark as Wrong
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

@@ -27,6 +27,7 @@ import {
   ImagePlus
 } from 'lucide-react';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
+import { InventoryDetailDialog } from '@/components/inventory/InventoryDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { SkeletonCards } from '@/components/ui/skeleton-table';
 import { ImageUpload } from '@/components/ui/image-upload';
@@ -68,6 +69,10 @@ const Inventory = () => {
   // Image upload dialog
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [imageEditItem, setImageEditItem] = useState<InventoryItem | null>(null);
+
+  // Detail dialog
+  const [detailItem, setDetailItem] = useState<InventoryItem | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   // Filters
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
@@ -186,11 +191,11 @@ const Inventory = () => {
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
           {item.image_url ? (
-            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
+            <img src={item.image_url} alt={item.material_name} className="h-10 w-10 rounded-lg object-cover border border-border" loading="lazy" />
           ) : (
             <>
               <CategoryIcon categoryName={item.category_name} />
-              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}>
+              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={(e) => { e.stopPropagation(); setImageEditItem(item); setImageDialogOpen(true); }}>
                 <ImagePlus className="h-3.5 w-3.5" />
               </Button>
             </>
@@ -263,7 +268,7 @@ const Inventory = () => {
             variant="ghost"
             size="sm"
             className="h-8 text-primary hover:text-primary hover:bg-primary/10"
-            onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
+            onClick={(e) => { e.stopPropagation(); setSelectedItem(item); setAddStockOpen(true); }}
           >
             <PackagePlus className="h-4 w-4 mr-1.5" />
             Add
@@ -489,11 +494,12 @@ const Inventory = () => {
               <Card
                 key={item.id}
                 className={cn(
-                  "group relative flex flex-col h-full transition-all duration-300 border-none shadow-lg hover:shadow-2xl hover:-translate-y-1 overflow-hidden rounded-[24px]",
+                  "group relative flex flex-col h-full transition-all duration-300 border-none shadow-lg hover:shadow-2xl hover:-translate-y-1 overflow-hidden rounded-[24px] cursor-pointer",
                   isOut ? "bg-gradient-to-br from-destructive/5 to-destructive/10" :
                     isLow ? "bg-gradient-to-br from-orange-500/5 to-orange-500/10" :
                       "bg-background/80"
                 )}
+                onClick={() => { setDetailItem(item); setDetailOpen(true); }}
               >
                 {/* Decorative glow */}
                 <div className={cn(
@@ -507,7 +513,7 @@ const Inventory = () => {
                       <img
                         src={item.image_url}
                         alt={item.material_name}
-                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm"
+                        className="h-16 w-16 rounded-xl object-cover border border-border shadow-sm"
                         loading="lazy"
                       />
                     ) : (
@@ -585,7 +591,7 @@ const Inventory = () => {
                       variant="outline"
                       size="sm"
                       className="rounded-xl border-dashed text-muted-foreground hover:text-primary hover:border-primary"
-                      onClick={() => { setImageEditItem(item); setImageDialogOpen(true); }}
+                      onClick={(e) => { e.stopPropagation(); setImageEditItem(item); setImageDialogOpen(true); }}
                     >
                       <ImagePlus className="h-3.5 w-3.5 mr-1.5" />
                       Photo
@@ -594,7 +600,7 @@ const Inventory = () => {
                   {item.store_location_id ? (
                     <Button
                       className="flex-1 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white border-none shadow-none transition-all group-hover:shadow-md"
-                      onClick={() => { setSelectedItem(item); setAddStockOpen(true); }}
+                      onClick={(e) => { e.stopPropagation(); setSelectedItem(item); setAddStockOpen(true); }}
                     >
                       <PackagePlus className="h-4 w-4 mr-2" />
                       Restock
@@ -619,6 +625,7 @@ const Inventory = () => {
             isLoading={loading}
             emptyMessage="No matching materials found"
             className="border-none"
+            onRowClick={(item) => { setDetailItem(item); setDetailOpen(true); }}
           />
         </div>
       )}
@@ -661,6 +668,13 @@ const Inventory = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Inventory Detail Dialog */}
+      <InventoryDetailDialog
+        open={detailOpen}
+        onClose={() => { setDetailOpen(false); setDetailItem(null); }}
+        item={detailItem}
+      />
     </div>
   );
 };
