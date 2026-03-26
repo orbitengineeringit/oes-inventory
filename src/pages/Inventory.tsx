@@ -191,7 +191,7 @@ const Inventory = () => {
       render: (item: InventoryItem) => (
         <div className="flex items-center gap-2">
           {item.image_url ? (
-            <img src={item.image_url} alt={item.material_name} className="h-8 w-8 rounded-md object-cover border border-border" loading="lazy" />
+            <img src={item.image_url} alt={item.material_name} className="h-10 w-10 rounded-lg object-cover border border-border" loading="lazy" />
           ) : (
             <>
               <CategoryIcon categoryName={item.category_name} />
