@@ -513,8 +513,9 @@ const Inventory = () => {
                       <img
                         src={item.image_url}
                         alt={item.material_name}
-                        className="h-12 w-12 rounded-xl object-cover border border-border shadow-sm"
+                        className="h-16 w-16 rounded-xl object-cover border border-border shadow-sm"
                         loading="lazy"
+                      />
                       />
                     ) : (
                       <CategoryIcon categoryName={item.category_name} size="md" className="shadow-sm" />
