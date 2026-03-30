@@ -1,0 +1,20 @@
+
+UPDATE material_transactions SET rate = 15.58 WHERE id = '07a0353f-0caa-418a-a040-151367fed3ce';
+UPDATE material_transactions SET rate = 2.95 WHERE id = 'a3eb856a-7005-4420-9fcd-1b4dfbc21eef';
+UPDATE material_transactions SET rate = 7.08 WHERE id = 'dbfbee8f-4d58-472c-8602-f6cd6f999ffd';
+UPDATE material_transactions SET rate = 7.08 WHERE id = 'c7aed868-c6d6-4647-b666-ea4e50ac734b';
+UPDATE material_transactions SET rate = 5.78 WHERE id = '7dcb1f4c-55e3-4f4b-a37a-a82d345f45aa';
+UPDATE material_transactions SET rate = 2.95 WHERE id = '543113f0-509b-4c5c-998b-fc1a77aaea0b';
+UPDATE material_transactions SET rate = 8.50 WHERE id = 'be0b8968-246a-4358-ba5c-e516e59531c5';
+UPDATE material_transactions SET rate = 386.75 WHERE id = '0f280567-2979-45db-a819-019263cb0af5';
+UPDATE material_transactions SET rate = 82.60 WHERE id = '9d5e4b80-5cad-42d6-95df-8180178bd8bc';
+UPDATE material_transactions SET rate = 35.40 WHERE id = '98134d96-a943-47cf-8640-67fa845030ed';
+UPDATE material_transactions SET rate = 27.14 WHERE id = 'cf74bdae-8f1a-4efc-8db5-be38fffe7c9a';
+UPDATE material_transactions SET rate = 123.57 WHERE id = '539997a2-5fe2-41f6-a62f-5cc72f96d4b3';
+UPDATE material_transactions SET rate = 65.42 WHERE id = '3678c213-df18-42c0-b49a-d0d8a0510f9a';
+UPDATE material_transactions SET rate = 78.92 WHERE id = '16cbe6ba-f60c-4657-9750-a2c778deff39';
+UPDATE material_transactions SET rate = 1303.31 WHERE id = '1954d1b4-4b96-43b0-a864-8b0373cc0dbf';
+UPDATE material_transactions SET rate = 95.29 WHERE id = 'dcbea3f6-c135-4467-b162-9e3ef0feea79';
+UPDATE material_transactions SET rate = 411.82 WHERE id = '3b04f141-3dff-4479-b58e-0fb647c1c3c7';
+UPDATE material_transactions SET rate = 8.73 WHERE id = '07874715-d51b-46d8-9c6a-c31afb715af8';
+UPDATE material_transactions SET rate = 89.68 WHERE id = '730c6f9b-5296-475d-b318-6103f71dfd7d';
