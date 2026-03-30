@@ -1,0 +1,1 @@
+UPDATE profiles SET email = 'shubh.orbitengineering.group@gmail.com' WHERE id = '3ac75ce3-a034-4772-b979-05ab0efc4b16';
