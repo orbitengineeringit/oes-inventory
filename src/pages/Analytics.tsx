@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 import DrillDownDialog from '@/components/analytics/DrillDownDialog';
 import ProcurementAnalytics from '@/components/analytics/ProcurementAnalytics';
+import FinancialAnalytics from '@/components/analytics/FinancialAnalytics';
 
 const EXTENDED_COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ef4444',
@@ -1120,112 +1121,16 @@ const Analytics = () => {
         </TabsContent>
 
         {/* ══════════════════ FINANCIAL TAB ══════════════════ */}
-        <TabsContent value="financial" className="space-y-6 mt-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Card className="border-none shadow-md bg-background/60 backdrop-blur-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all" onClick={() => openVendorDrill()}>
-              <CardContent className="p-4">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total Purchase Value</p>
-                <p className="text-xl font-black mt-0.5">₹{stats.totalValue.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground">In selected period</p>
-              </CardContent>
-            </Card>
-            <Card className="border-none shadow-md bg-background/60 backdrop-blur-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all" onClick={() => openVendorDrill()}>
-              <CardContent className="p-4">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Avg Per Entry</p>
-                <p className="text-xl font-black mt-0.5">₹{stats.inwardCount > 0 ? Math.round(stats.totalValue / stats.inwardCount).toLocaleString() : '0'}</p>
-                <p className="text-[10px] text-muted-foreground">Per inward entry</p>
-              </CardContent>
-            </Card>
-            <Card className="border-none shadow-md bg-background/60 backdrop-blur-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all" onClick={() => openVendorDrill()}>
-              <CardContent className="p-4">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Vendors Used</p>
-                <p className="text-xl font-black mt-0.5">{vendorData.length}</p>
-                <p className="text-[10px] text-muted-foreground">Active in period</p>
-              </CardContent>
-            </Card>
-            <Card className="border-none shadow-md bg-background/60 backdrop-blur-md cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all" onClick={() => vendorData[0] && openVendorDrill(vendorData[0].name)}>
-              <CardContent className="p-4">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Top Vendor</p>
-                <p className="text-lg font-black mt-0.5 truncate">{vendorData[0]?.name || '-'}</p>
-                <p className="text-[10px] text-muted-foreground">{vendorData[0] ? `₹${vendorData[0].totalValue.toLocaleString()}` : 'No data'}</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Purchase Value Trend */}
-          <Card className="border-none shadow-lg bg-background/60 backdrop-blur-md">
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <IndianRupee className="h-5 w-5 text-primary" />
-                <div>
-                  <CardTitle className="text-lg">Purchase Value Trend</CardTitle>
-                  <CardDescription className="text-xs">Monthly inward purchase values</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {valueTrend.length === 0 ? (
-                <p className="text-center text-muted-foreground py-10">No purchase data</p>
-              ) : (
-                <div className="h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={valueTrend}>
-                      <defs>
-                        <linearGradient id="valG" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="date" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                      <YAxis yAxisId="left" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
-                      <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value: number, name: string) => [name === 'value' ? `₹${value.toLocaleString()}` : value, name === 'value' ? 'Value' : 'Entries']} />
-                      <Legend wrapperStyle={{ fontSize: '11px' }} />
-                      <Area yAxisId="left" type="monotone" dataKey="value" name="Value" stroke="#6366f1" fill="url(#valG)" strokeWidth={2} />
-                      <Line yAxisId="right" type="monotone" dataKey="count" name="Entries" stroke="#f97316" strokeWidth={2} dot={{ r: 3 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Vendor Purchase Comparison - Clickable */}
-          <Card className="border-none shadow-lg bg-background/60 backdrop-blur-md overflow-hidden cursor-pointer hover:shadow-xl transition-shadow" onClick={() => openVendorDrill()}>
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <Truck className="h-5 w-5 text-primary" />
-                <div>
-                  <CardTitle className="text-lg">Vendor Purchase Comparison <ClickHint /></CardTitle>
-                  <CardDescription className="text-xs">Quantity & value comparison across vendors</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="px-1 sm:px-6">
-              {vendorData.length === 0 ? (
-                <p className="text-center text-muted-foreground py-10">No vendor data</p>
-              ) : (
-                <div className="h-[320px] w-full overflow-x-auto overflow-y-hidden">
-                  <div className="min-w-[400px] h-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={vendorData} margin={{ left: 10, right: 10, bottom: 30 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                        <XAxis dataKey="name" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" angle={-35} textAnchor="end" height={60} interval={0} />
-                        <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                        <Tooltip contentStyle={TOOLTIP_STYLE} />
-                        <Legend wrapperStyle={{ fontSize: '11px' }} />
-                        <Bar dataKey="totalQty" name="Quantity" fill="#10b981" radius={[4, 4, 0, 0]}
-                          onClick={(data) => openVendorDrill(data.name)} className="cursor-pointer" />
-                        <Bar dataKey="transactions" name="Entries" fill="#8b5cf6" radius={[4, 4, 0, 0]}
-                          onClick={(data) => openVendorDrill(data.name)} className="cursor-pointer" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="financial">
+          <FinancialAnalytics
+            transactions={transactions}
+            inventory={inventory}
+            vendors={vendors}
+            categories={categories}
+            materials={materials}
+            cutoff={cutoff}
+            setDrill={setDrill}
+          />
         </TabsContent>
       </Tabs>
     </div>
