@@ -337,8 +337,8 @@ const Inventory = () => {
               try {
                 const XLSX = await import('xlsx');
                 const [inwardRes, outwardRes, matRes, vendorRes, empRes, siteRes, locRes, purposeRes] = await Promise.all([
-                  supabase.from('material_transactions').select('*').eq('transaction_type', 'inward').order('transaction_date', { ascending: false }),
-                  supabase.from('material_transactions').select('*').in('transaction_type', ['issue_employee', 'issue_site', 'outward']).order('transaction_date', { ascending: false }),
+                  supabase.from('material_transactions').select('*').eq('transaction_type', 'inward').order('transaction_date', { ascending: false }).limit(5000),
+                  supabase.from('material_transactions').select('*').neq('transaction_type', 'inward').order('transaction_date', { ascending: false }).limit(5000),
                   supabase.from('materials').select('*'),
                   supabase.from('vendors').select('*'),
                   supabase.from('employees').select('*'),
