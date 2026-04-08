@@ -337,8 +337,8 @@ const Inventory = () => {
               try {
                 const XLSX = await import('xlsx');
                 const [inwardRes, outwardRes, matRes, vendorRes, empRes, siteRes, locRes, purposeRes] = await Promise.all([
-                  supabase.from('material_transactions').select('*').eq('transaction_type', 'inward').order('transaction_date', { ascending: false }),
-                  supabase.from('material_transactions').select('*').in('transaction_type', ['issue_employee', 'issue_site', 'outward']).order('transaction_date', { ascending: false }),
+                  supabase.from('material_transactions').select('*').eq('transaction_type', 'inward').order('transaction_date', { ascending: false }).limit(5000),
+                  supabase.from('material_transactions').select('*').neq('transaction_type', 'inward').order('transaction_date', { ascending: false }).limit(5000),
                   supabase.from('materials').select('*'),
                   supabase.from('vendors').select('*'),
                   supabase.from('employees').select('*'),
@@ -377,38 +377,49 @@ const Inventory = () => {
                   };
                 });
 
-                // Sheet 2: Inward
+                // Sheet 2: Inward (all details)
                 const inData = (inwardRes.data || []).map((t: any) => ({
                   'Date': t.transaction_date || '',
                   'Material': matMap[t.material_id]?.name || '',
+                  'Category': matMap[t.material_id]?.category_id ? categories.find(c => c.id === matMap[t.material_id]?.category_id)?.name || '' : '',
                   'Quantity': t.quantity || 0,
                   'Unit': matMap[t.material_id]?.unit || '',
                   'Rate (₹)': t.rate || 0,
-                  'Total (₹)': (t.quantity || 0) * (t.rate || 0),
+                  'Total (₹)': Math.round((t.quantity || 0) * (t.rate || 0) * 100) / 100,
                   'Vendor': vendMap[t.vendor_id]?.name || '',
                   'Invoice No': t.invoice_number || '',
                   'PO No': t.po_number || '',
                   'Condition': t.condition || '',
                   'Location': locMap[t.to_location_id]?.name || '',
+                  'Serial Numbers': (t.serial_numbers || []).join(', '),
                   'Received By': t.received_by || '',
                   'Remarks': t.remarks || '',
-                  'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                  'Status': t.is_cancelled ? `Cancelled - ${t.cancel_reason || ''}` : 'Active',
                 }));
 
-                // Sheet 3: Outward
+                // Sheet 3: Outward (all non-inward transactions)
+                const typeLabel = (tt: string) => {
+                  const map: Record<string, string> = { issue_employee: 'Issue to Employee', issue_site: 'Issue to Site', outward: 'Outward', return: 'Return', transfer: 'Transfer', adjustment: 'Adjustment' };
+                  return map[tt] || tt;
+                };
                 const outData = (outwardRes.data || []).map((t: any) => ({
                   'Date': t.transaction_date || '',
                   'Challan No': t.challan_number || '',
                   'Material': matMap[t.material_id]?.name || '',
                   'Quantity': t.quantity || 0,
-                  'Type': t.transaction_type === 'issue_employee' ? 'Employee' : t.transaction_type === 'issue_site' ? 'Site' : t.transaction_type,
-                  'Issued To': empMap[t.issue_to_employee_id]?.name || siteMap[t.issue_to_site_id]?.name || '',
+                  'Transaction Type': typeLabel(t.transaction_type),
+                  'Issued To / Employee': empMap[t.issue_to_employee_id]?.name || '',
+                  'Issued To / Site': siteMap[t.issue_to_site_id]?.name || '',
                   'Purpose': purpMap[t.purpose_id]?.name || '',
-                  'Location': locMap[t.from_location_id]?.name || '',
+                  'From Location': locMap[t.from_location_id]?.name || '',
+                  'To Location': locMap[t.to_location_id]?.name || '',
                   'Issued By': t.issued_by || '',
+                  'Returned By': t.returned_by || '',
+                  'Condition': t.condition || '',
                   'PO No': t.po_number || '',
+                  'Serial Numbers': (t.serial_numbers || []).join(', '),
                   'Remarks': t.remarks || '',
-                  'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                  'Status': t.is_cancelled ? `Cancelled - ${t.cancel_reason || ''}` : 'Active',
                 }));
 
                 const wb = XLSX.utils.book_new();
