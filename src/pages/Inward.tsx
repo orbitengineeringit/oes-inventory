@@ -617,7 +617,7 @@ const Inward = () => {
               className="gap-2"
               onClick={() => {
                 import('xlsx').then(XLSX => {
-                  const exportData = (filteredTransactions || transactions).map((t: any) => ({
+                  const exportData = transactions.map((t: any) => ({
                     'Date': t.transaction_date || '',
                     'Material': t.material_name || '',
                     'Quantity': t.quantity || 0,
