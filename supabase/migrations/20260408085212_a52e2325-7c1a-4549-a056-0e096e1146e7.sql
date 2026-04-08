@@ -1,0 +1,1 @@
+ALTER TABLE public.materials ADD COLUMN hsn_code text DEFAULT NULL;
