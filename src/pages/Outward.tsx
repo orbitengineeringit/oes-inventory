@@ -14,7 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, AlertTriangle, Printer, FileText, Ban } from 'lucide-react';
+import { Plus, Edit, Loader2, AlertTriangle, Printer, FileText, Ban, Download } from 'lucide-react';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DeliveryChallan } from '@/components/outward/DeliveryChallan';
@@ -693,10 +693,43 @@ const Outward = () => {
         title="Outward Entry"
         description="Issue materials to employees or sites"
         action={
-          <Button onClick={openAddDialog}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Outward
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => {
+                import('xlsx').then(XLSX => {
+                  const exportData = filteredTransactions.map((t: any) => ({
+                    'Date': t.transaction_date || '',
+                    'Challan No': t.challan_number || '',
+                    'Material': t.material_name || '',
+                    'Quantity': t.quantity || 0,
+                    'Type': t.transaction_type === 'issue_employee' ? 'Employee' : t.transaction_type === 'issue_site' ? 'Site' : t.transaction_type,
+                    'Issued To': t.employee_name || t.site_name || '',
+                    'Purpose': t.purpose_name || '',
+                    'Location': t.location_name || '',
+                    'Issued By': t.issued_by || '',
+                    'PO No': t.po_number || '',
+                    'Remarks': t.remarks || '',
+                    'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                  }));
+                  const ws = XLSX.utils.json_to_sheet(exportData);
+                  const wb = XLSX.utils.book_new();
+                  XLSX.utils.book_append_sheet(wb, ws, 'Outward');
+                  XLSX.writeFile(wb, `Outward_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+                  toast.success('Outward data exported to Excel');
+                });
+              }}
+            >
+              <Download className="h-4 w-4" />
+              Export Excel
+            </Button>
+            <Button onClick={openAddDialog}>
+              <Plus className="h-4 w-4 mr-2" />
+              New Outward
+            </Button>
+          </div>
         }
       />
 

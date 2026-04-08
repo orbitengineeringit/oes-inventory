@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { Plus, Edit, Loader2, UserPlus, Package, Ban } from 'lucide-react';
+import { Plus, Edit, Loader2, UserPlus, Package, Ban, Download } from 'lucide-react';
 import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import type { Database } from '@/integrations/supabase/types';
@@ -610,10 +610,45 @@ const Inward = () => {
         title="Inward Entry"
         description="Record incoming materials and stock"
         action={
-          <Button onClick={openAddDialog}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Inward
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => {
+                import('xlsx').then(XLSX => {
+                  const exportData = transactions.map((t: any) => ({
+                    'Date': t.transaction_date || '',
+                    'Material': t.material_name || '',
+                    'Quantity': t.quantity || 0,
+                    'Unit': t.unit || '',
+                    'Rate (₹)': t.rate || 0,
+                    'Total (₹)': (t.quantity || 0) * (t.rate || 0),
+                    'Vendor': t.vendor_name || '',
+                    'Invoice No': t.invoice_number || '',
+                    'PO No': t.po_number || '',
+                    'Condition': t.condition || '',
+                    'Location': t.location_name || '',
+                    'Received By': t.received_by || '',
+                    'Remarks': t.remarks || '',
+                    'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                  }));
+                  const ws = XLSX.utils.json_to_sheet(exportData);
+                  const wb = XLSX.utils.book_new();
+                  XLSX.utils.book_append_sheet(wb, ws, 'Inward');
+                  XLSX.writeFile(wb, `Inward_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+                  toast.success('Inward data exported to Excel');
+                });
+              }}
+            >
+              <Download className="h-4 w-4" />
+              Export Excel
+            </Button>
+            <Button onClick={openAddDialog}>
+              <Plus className="h-4 w-4 mr-2" />
+              New Inward
+            </Button>
+          </div>
         }
       />
 
