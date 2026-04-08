@@ -291,72 +291,74 @@ const Inventory = () => {
           description="Monitor and manage your material stock levels across all sites"
           className="pb-0 mb-0"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="outline"
             size="sm"
             className="h-9 rounded-2xl gap-2 font-semibold text-xs"
             onClick={() => {
-              const exportData = filteredAndSortedData.map(item => {
-                const isLow = item.quantity > 0 && item.quantity <= item.reorder_level;
-                const isOut = item.quantity <= 0;
-                const status = isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock';
-                const boxes = item.packing_size && item.packing_size > 0 ? Math.floor(item.quantity / item.packing_size) : '';
-                const loose = item.packing_size && item.packing_size > 0 ? item.quantity % item.packing_size : '';
-                return {
-                  'Material Name': item.material_name,
-                  'Category': item.category_name || '-',
-                  'Location': item.location_name,
-                  'Quantity': item.quantity,
-                  'Unit': item.unit,
-                  'Reorder Level': item.reorder_level,
-                  'Status': status,
-                  'Packing Size': item.packing_size || '-',
-                  'Full Boxes': boxes,
-                  'Loose Items': loose,
-                };
+              import('xlsx').then(XLSX => {
+                const exportData = filteredAndSortedData.map(item => {
+                  const isLow = item.quantity > 0 && item.quantity <= item.reorder_level;
+                  const isOut = item.quantity <= 0;
+                  const status = isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock';
+                  const boxes = item.packing_size && item.packing_size > 0 ? Math.floor(item.quantity / item.packing_size) : '';
+                  const loose = item.packing_size && item.packing_size > 0 ? item.quantity % item.packing_size : '';
+                  return {
+                    'Material Name': item.material_name,
+                    'Category': item.category_name || '-',
+                    'Location': item.location_name,
+                    'Quantity': item.quantity,
+                    'Unit': item.unit,
+                    'Reorder Level': item.reorder_level,
+                    'Status': status,
+                    'Packing Size': item.packing_size || '-',
+                    'Full Boxes': boxes,
+                    'Loose Items': loose,
+                  };
+                });
+                const ws = XLSX.utils.json_to_sheet(exportData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
+                XLSX.writeFile(wb, `Inventory_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+                toast.success('Inventory exported to Excel');
               });
-              const ws = (await import('xlsx')).utils.json_to_sheet(exportData);
-              const wb = (await import('xlsx')).utils.book_new();
-              (await import('xlsx')).utils.book_append_sheet(wb, ws, 'Inventory');
-              (await import('xlsx')).writeFile(wb, `Inventory_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
-              toast.success('Inventory exported to Excel');
             }}
           >
             <Download className="h-3.5 w-3.5" />
             Export Excel
           </Button>
-        <div className="flex items-center gap-1.5 bg-background/40 backdrop-blur-xl p-1.5 rounded-[20px] border border-white/20 shadow-xl w-fit">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-9 px-5 rounded-[14px] transition-all duration-500 font-black text-[10px] uppercase tracking-widest",
-              viewType === 'grid'
-                ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-[0_5px_15px_-5px_rgba(249,115,22,0.5)] scale-105 ring-1 ring-white/20"
-                : "text-muted-foreground/60 hover:text-primary hover:bg-primary/10"
-            )}
-            onClick={() => setViewType('grid')}
-          >
-            <LayoutGrid className={cn("h-3.5 w-3.5 mr-2 transition-all", viewType === 'grid' ? "rotate-0 scale-110" : "-rotate-12 opacity-50")} />
-            Grid
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "h-9 px-5 rounded-[14px] transition-all duration-500 font-black text-[10px] uppercase tracking-widest",
-              viewType === 'list'
-                ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-[0_5px_15px_-5px_rgba(249,115,22,0.5)] scale-105 ring-1 ring-white/20"
-                : "text-muted-foreground/60 hover:text-primary hover:bg-primary/10"
-            )}
-            onClick={() => setViewType('list')}
-          >
-            <List className={cn("h-3.5 w-3.5 mr-2 transition-all", viewType === 'list' ? "rotate-0 scale-110" : "rotate-12 opacity-50")} />
-            List
-          </Button>
+          <div className="flex items-center gap-1.5 bg-background/40 backdrop-blur-xl p-1.5 rounded-[20px] border border-white/20 shadow-xl w-fit">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "h-9 px-5 rounded-[14px] transition-all duration-500 font-black text-[10px] uppercase tracking-widest",
+                viewType === 'grid'
+                  ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-[0_5px_15px_-5px_rgba(249,115,22,0.5)] scale-105 ring-1 ring-white/20"
+                  : "text-muted-foreground/60 hover:text-primary hover:bg-primary/10"
+              )}
+              onClick={() => setViewType('grid')}
+            >
+              <LayoutGrid className={cn("h-3.5 w-3.5 mr-2 transition-all", viewType === 'grid' ? "rotate-0 scale-110" : "-rotate-12 opacity-50")} />
+              Grid
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "h-9 px-5 rounded-[14px] transition-all duration-500 font-black text-[10px] uppercase tracking-widest",
+                viewType === 'list'
+                  ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-[0_5px_15px_-5px_rgba(249,115,22,0.5)] scale-105 ring-1 ring-white/20"
+                  : "text-muted-foreground/60 hover:text-primary hover:bg-primary/10"
+              )}
+              onClick={() => setViewType('list')}
+            >
+              <List className={cn("h-3.5 w-3.5 mr-2 transition-all", viewType === 'list' ? "rotate-0 scale-110" : "rotate-12 opacity-50")} />
+              List
+            </Button>
+          </div>
         </div>
-      </div>
 
       {/* Stats Cards - Enhanced Aesthetics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
