@@ -395,20 +395,29 @@ const Inventory = () => {
                   'Status': t.is_cancelled ? 'Cancelled' : 'Active',
                 }));
 
-                // Sheet 3: Outward
+                // Sheet 3: Outward (all non-inward transactions)
+                const typeLabel = (tt: string) => {
+                  const map: Record<string, string> = { issue_employee: 'Issue to Employee', issue_site: 'Issue to Site', outward: 'Outward', return: 'Return', transfer: 'Transfer', adjustment: 'Adjustment' };
+                  return map[tt] || tt;
+                };
                 const outData = (outwardRes.data || []).map((t: any) => ({
                   'Date': t.transaction_date || '',
                   'Challan No': t.challan_number || '',
                   'Material': matMap[t.material_id]?.name || '',
                   'Quantity': t.quantity || 0,
-                  'Type': t.transaction_type === 'issue_employee' ? 'Employee' : t.transaction_type === 'issue_site' ? 'Site' : t.transaction_type,
-                  'Issued To': empMap[t.issue_to_employee_id]?.name || siteMap[t.issue_to_site_id]?.name || '',
+                  'Transaction Type': typeLabel(t.transaction_type),
+                  'Issued To / Employee': empMap[t.issue_to_employee_id]?.name || '',
+                  'Issued To / Site': siteMap[t.issue_to_site_id]?.name || '',
                   'Purpose': purpMap[t.purpose_id]?.name || '',
-                  'Location': locMap[t.from_location_id]?.name || '',
+                  'From Location': locMap[t.from_location_id]?.name || '',
+                  'To Location': locMap[t.to_location_id]?.name || '',
                   'Issued By': t.issued_by || '',
+                  'Returned By': t.returned_by || '',
+                  'Condition': t.condition || '',
                   'PO No': t.po_number || '',
+                  'Serial Numbers': (t.serial_numbers || []).join(', '),
                   'Remarks': t.remarks || '',
-                  'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                  'Status': t.is_cancelled ? `Cancelled - ${t.cancel_reason || ''}` : 'Active',
                 }));
 
                 const wb = XLSX.utils.book_new();
