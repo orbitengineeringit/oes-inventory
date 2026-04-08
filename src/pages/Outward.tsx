@@ -519,6 +519,7 @@ const Outward = () => {
       expected_return_date: item.expected_return_date,
       material_type: item.materials?.material_type,
       category_name: item.materials?.categories?.name,
+      hsn_code: item.materials?.hsn_code,
       site_location: item.sites?.location,
       site_contact: item.sites?.contact_phone,
     });
