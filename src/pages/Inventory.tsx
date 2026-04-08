@@ -359,6 +359,7 @@ const Inventory = () => {
             </Button>
           </div>
         </div>
+      </div>
 
       {/* Stats Cards - Enhanced Aesthetics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
