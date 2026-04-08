@@ -618,6 +618,7 @@ const Outward = () => {
                   expected_return_date: item.expected_return_date,
                   material_type: item.materials?.material_type,
                   category_name: item.materials?.categories?.name,
+                  hsn_code: item.materials?.hsn_code,
                 });
                 setIssueSlipOpen(true);
               }}

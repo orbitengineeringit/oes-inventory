@@ -27,6 +27,7 @@ interface IssueSlipData {
   condition?: string;
   material_type?: string;
   category_name?: string;
+  hsn_code?: string;
   expected_return_date?: string;
 }
 
@@ -182,12 +183,13 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
   </div>
   <div class="section-hdr">Material Details</div>
   <table>
-    <thead><tr><th style="width:40px">#</th><th>Material Description</th><th style="text-align:center;width:60px">Qty</th><th style="width:60px">Unit</th>${data.condition ? '<th>Condition</th>' : ''}<th>Serial / ID Numbers</th></tr></thead>
+    <thead><tr><th style="width:40px">#</th><th>Material Description</th>${data.hsn_code ? '<th>HSN Code</th>' : ''}<th style="text-align:center;width:60px">Qty</th><th style="width:60px">Unit</th>${data.condition ? '<th>Condition</th>' : ''}<th>Serial / ID Numbers</th></tr></thead>
     <tbody>
       <tr>
         <td>1</td>
-        <td style="font-weight:500">${data.material_name}${data.material_type ? `<div style="font-size:10px;color:#888;margin-top:2px">Type: ${data.material_type}</div>` : ''}${data.category_name ? `<div style="font-size:10px;color:#888">Category: ${data.category_name}</div>` : ''}</td>
-        <td style="text-align:center;font-weight:bold;font-size:14px">${data.quantity}</td>
+         <td style="font-weight:500">${data.material_name}${data.material_type ? `<div style="font-size:10px;color:#888;margin-top:2px">Type: ${data.material_type}</div>` : ''}${data.category_name ? `<div style="font-size:10px;color:#888">Category: ${data.category_name}</div>` : ''}</td>
+         ${data.hsn_code ? `<td style="font-family:monospace;font-size:12px">${data.hsn_code}</td>` : ''}
+         <td style="text-align:center;font-weight:bold;font-size:14px">${data.quantity}</td>
         <td>${data.unit || 'pcs'}</td>
         ${data.condition ? `<td style="text-transform:capitalize">${data.condition}</td>` : ''}
         <td>${data.serial_numbers?.length ? `<span class="mono">${data.serial_numbers.join(', ')}</span>` : '-'}</td>
@@ -274,6 +276,7 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
                 <tr style={{ background: ORBIT.bgTeal }}>
                   <th className="px-3 py-2 text-left font-semibold w-10" style={{ color: ORBIT.teal, borderBottom: `2px solid ${ORBIT.teal}` }}>#</th>
                   <th className="px-3 py-2 text-left font-semibold" style={{ color: ORBIT.teal, borderBottom: `2px solid ${ORBIT.teal}` }}>Material Description</th>
+                  {data.hsn_code && <th className="px-3 py-2 text-left font-semibold w-20" style={{ color: ORBIT.teal, borderBottom: `2px solid ${ORBIT.teal}` }}>HSN Code</th>}
                   <th className="px-3 py-2 text-center font-semibold w-14" style={{ color: ORBIT.teal, borderBottom: `2px solid ${ORBIT.teal}` }}>Qty</th>
                   <th className="px-3 py-2 text-left font-semibold w-14" style={{ color: ORBIT.teal, borderBottom: `2px solid ${ORBIT.teal}` }}>Unit</th>
                   {data.condition && <th className="px-3 py-2 text-left font-semibold w-20" style={{ color: ORBIT.teal, borderBottom: `2px solid ${ORBIT.teal}` }}>Condition</th>}
@@ -288,6 +291,7 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
                     {data.material_type && <div className="text-[10px] text-gray-400 mt-0.5">Type: {data.material_type}</div>}
                     {data.category_name && <div className="text-[10px] text-gray-400">Category: {data.category_name}</div>}
                   </td>
+                  {data.hsn_code && <td className="px-3 py-2 border-b border-gray-200 font-mono text-xs">{data.hsn_code}</td>}
                   <td className="px-3 py-2 border-b border-gray-200 text-center font-bold text-sm">{data.quantity}</td>
                   <td className="px-3 py-2 border-b border-gray-200">{data.unit || 'pcs'}</td>
                   {data.condition && <td className="px-3 py-2 border-b border-gray-200 capitalize">{data.condition}</td>}
