@@ -48,7 +48,7 @@ const Materials = () => {
   const [materialType, setMaterialType] = useState<Database['public']['Enums']['material_type']>('material');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [packingSize, setPackingSize] = useState<string>('');
-
+  const [hsnCode, setHsnCode] = useState<string>('');
   // Validation errors
   const [nameError, setNameError] = useState('');
   const [categoryError, setCategoryError] = useState('');
@@ -101,6 +101,7 @@ const Materials = () => {
     setMaterialType('material');
     setImageUrl(null);
     setPackingSize('');
+    setHsnCode('');
     clearErrors();
     setDialogOpen(true);
   };
@@ -115,6 +116,7 @@ const Materials = () => {
     setMaterialType((material as any).material_type || 'material');
     setImageUrl((material as any).image_url || null);
     setPackingSize((material as any).packing_size ? String((material as any).packing_size) : '');
+    setHsnCode((material as any).hsn_code || '');
     clearErrors();
     setDialogOpen(true);
   };
@@ -173,8 +175,9 @@ const Materials = () => {
         store_location_id: locationId || null,
         material_type: materialType,
         image_url: imageUrl,
-        packing_size: packingSize ? parseInt(packingSize, 10) : null
-      };
+        packing_size: packingSize ? parseInt(packingSize, 10) : null,
+        hsn_code: hsnCode.trim() || null
+      } as any;
 
       if (editingMaterial) {
         const { error } = await supabase
@@ -479,6 +482,17 @@ const Materials = () => {
                 min="1"
               />
               <p className="text-[10px] text-muted-foreground">How many pieces in one box/pack? Shows box + loose count in inventory.</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="hsnCode">HSN Code</Label>
+              <Input
+                id="hsnCode"
+                value={hsnCode}
+                onChange={(e) => setHsnCode(e.target.value)}
+                placeholder="e.g. 85423900"
+              />
+              <p className="text-[10px] text-muted-foreground">HSN code for GST classification. Shows on Delivery Challans.</p>
             </div>
 
             <div className="space-y-2">
