@@ -326,7 +326,104 @@ const Inventory = () => {
             }}
           >
             <Download className="h-3.5 w-3.5" />
-            Export Excel
+            Export Inventory
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            className="h-9 rounded-2xl gap-2 font-semibold text-xs"
+            onClick={async () => {
+              toast.info('Preparing complete report...');
+              try {
+                const XLSX = await import('xlsx');
+                const [inwardRes, outwardRes, matRes, vendorRes, empRes, siteRes, locRes, purposeRes] = await Promise.all([
+                  supabase.from('material_transactions').select('*').eq('transaction_type', 'inward').order('transaction_date', { ascending: false }),
+                  supabase.from('material_transactions').select('*').in('transaction_type', ['issue_employee', 'issue_site', 'outward']).order('transaction_date', { ascending: false }),
+                  supabase.from('materials').select('*'),
+                  supabase.from('vendors').select('*'),
+                  supabase.from('employees').select('*'),
+                  supabase.from('sites').select('*'),
+                  supabase.from('store_locations').select('*'),
+                  supabase.from('purposes').select('*'),
+                ]);
+                const mats = matRes.data || [];
+                const vends = vendorRes.data || [];
+                const emps = empRes.data || [];
+                const sts = siteRes.data || [];
+                const locs = locRes.data || [];
+                const purps = purposeRes.data || [];
+                const matMap = Object.fromEntries(mats.map(m => [m.id, m]));
+                const vendMap = Object.fromEntries(vends.map(v => [v.id, v]));
+                const empMap = Object.fromEntries(emps.map(e => [e.id, e]));
+                const siteMap = Object.fromEntries(sts.map(s => [s.id, s]));
+                const locMap = Object.fromEntries(locs.map(l => [l.id, l]));
+                const purpMap = Object.fromEntries(purps.map(p => [p.id, p]));
+
+                // Sheet 1: Inventory
+                const invData = filteredAndSortedData.map(item => {
+                  const isLow = item.quantity > 0 && item.quantity <= item.reorder_level;
+                  const isOut = item.quantity <= 0;
+                  return {
+                    'Material Name': item.material_name,
+                    'Category': item.category_name || '-',
+                    'Location': item.location_name,
+                    'Quantity': item.quantity,
+                    'Unit': item.unit,
+                    'Reorder Level': item.reorder_level,
+                    'Status': isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock',
+                    'Packing Size': item.packing_size || '-',
+                    'Full Boxes': item.packing_size && item.packing_size > 0 ? Math.floor(item.quantity / item.packing_size) : '',
+                    'Loose Items': item.packing_size && item.packing_size > 0 ? item.quantity % item.packing_size : '',
+                  };
+                });
+
+                // Sheet 2: Inward
+                const inData = (inwardRes.data || []).map((t: any) => ({
+                  'Date': t.transaction_date || '',
+                  'Material': matMap[t.material_id]?.name || '',
+                  'Quantity': t.quantity || 0,
+                  'Unit': matMap[t.material_id]?.unit || '',
+                  'Rate (₹)': t.rate || 0,
+                  'Total (₹)': (t.quantity || 0) * (t.rate || 0),
+                  'Vendor': vendMap[t.vendor_id]?.name || '',
+                  'Invoice No': t.invoice_number || '',
+                  'PO No': t.po_number || '',
+                  'Condition': t.condition || '',
+                  'Location': locMap[t.to_location_id]?.name || '',
+                  'Received By': t.received_by || '',
+                  'Remarks': t.remarks || '',
+                  'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                }));
+
+                // Sheet 3: Outward
+                const outData = (outwardRes.data || []).map((t: any) => ({
+                  'Date': t.transaction_date || '',
+                  'Challan No': t.challan_number || '',
+                  'Material': matMap[t.material_id]?.name || '',
+                  'Quantity': t.quantity || 0,
+                  'Type': t.transaction_type === 'issue_employee' ? 'Employee' : t.transaction_type === 'issue_site' ? 'Site' : t.transaction_type,
+                  'Issued To': empMap[t.issue_to_employee_id]?.name || siteMap[t.issue_to_site_id]?.name || '',
+                  'Purpose': purpMap[t.purpose_id]?.name || '',
+                  'Location': locMap[t.from_location_id]?.name || '',
+                  'Issued By': t.issued_by || '',
+                  'PO No': t.po_number || '',
+                  'Remarks': t.remarks || '',
+                  'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                }));
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(invData), 'Inventory');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inData), 'Inward');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(outData), 'Outward');
+                XLSX.writeFile(wb, `Complete_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+                toast.success('Complete report exported with 3 sheets!');
+              } catch (err) {
+                toast.error('Export failed');
+              }
+            }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export All Data
           </Button>
           <div className="flex items-center gap-1.5 bg-background/40 backdrop-blur-xl p-1.5 rounded-[20px] border border-white/20 shadow-xl w-fit">
             <Button
