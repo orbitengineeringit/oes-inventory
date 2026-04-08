@@ -377,22 +377,24 @@ const Inventory = () => {
                   };
                 });
 
-                // Sheet 2: Inward
+                // Sheet 2: Inward (all details)
                 const inData = (inwardRes.data || []).map((t: any) => ({
                   'Date': t.transaction_date || '',
                   'Material': matMap[t.material_id]?.name || '',
+                  'Category': matMap[t.material_id]?.category_id ? categories.find(c => c.id === matMap[t.material_id]?.category_id)?.name || '' : '',
                   'Quantity': t.quantity || 0,
                   'Unit': matMap[t.material_id]?.unit || '',
                   'Rate (₹)': t.rate || 0,
-                  'Total (₹)': (t.quantity || 0) * (t.rate || 0),
+                  'Total (₹)': Math.round((t.quantity || 0) * (t.rate || 0) * 100) / 100,
                   'Vendor': vendMap[t.vendor_id]?.name || '',
                   'Invoice No': t.invoice_number || '',
                   'PO No': t.po_number || '',
                   'Condition': t.condition || '',
                   'Location': locMap[t.to_location_id]?.name || '',
+                  'Serial Numbers': (t.serial_numbers || []).join(', '),
                   'Received By': t.received_by || '',
                   'Remarks': t.remarks || '',
-                  'Status': t.is_cancelled ? 'Cancelled' : 'Active',
+                  'Status': t.is_cancelled ? `Cancelled - ${t.cancel_reason || ''}` : 'Active',
                 }));
 
                 // Sheet 3: Outward (all non-inward transactions)
