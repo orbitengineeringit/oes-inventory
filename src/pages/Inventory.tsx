@@ -24,8 +24,10 @@ import {
   Filter,
   CheckCircle2,
   Clock,
-  ImagePlus
+  ImagePlus,
+  Download
 } from 'lucide-react';
+import { exportToExcel } from '@/lib/exportToExcel';
 import { AddStockDialog } from '@/components/inventory/AddStockDialog';
 import { InventoryDetailDialog } from '@/components/inventory/InventoryDetailDialog';
 import { CategoryIcon } from '@/components/ui/category-icon';
@@ -289,6 +291,41 @@ const Inventory = () => {
           description="Monitor and manage your material stock levels across all sites"
           className="pb-0 mb-0"
         />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 rounded-2xl gap-2 font-semibold text-xs"
+            onClick={() => {
+              const exportData = filteredAndSortedData.map(item => {
+                const isLow = item.quantity > 0 && item.quantity <= item.reorder_level;
+                const isOut = item.quantity <= 0;
+                const status = isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock';
+                const boxes = item.packing_size && item.packing_size > 0 ? Math.floor(item.quantity / item.packing_size) : '';
+                const loose = item.packing_size && item.packing_size > 0 ? item.quantity % item.packing_size : '';
+                return {
+                  'Material Name': item.material_name,
+                  'Category': item.category_name || '-',
+                  'Location': item.location_name,
+                  'Quantity': item.quantity,
+                  'Unit': item.unit,
+                  'Reorder Level': item.reorder_level,
+                  'Status': status,
+                  'Packing Size': item.packing_size || '-',
+                  'Full Boxes': boxes,
+                  'Loose Items': loose,
+                };
+              });
+              const ws = (await import('xlsx')).utils.json_to_sheet(exportData);
+              const wb = (await import('xlsx')).utils.book_new();
+              (await import('xlsx')).utils.book_append_sheet(wb, ws, 'Inventory');
+              (await import('xlsx')).writeFile(wb, `Inventory_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+              toast.success('Inventory exported to Excel');
+            }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Excel
+          </Button>
         <div className="flex items-center gap-1.5 bg-background/40 backdrop-blur-xl p-1.5 rounded-[20px] border border-white/20 shadow-xl w-fit">
           <Button
             variant="ghost"
