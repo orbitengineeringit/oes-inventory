@@ -42,7 +42,23 @@ export const SignatureManager = () => {
       .select('*')
       .eq('is_active', true)
       .order('created_at', { ascending: false });
-    setSignatures((data as Signature[]) || []);
+
+    const sigs = (data as Signature[]) || [];
+    // Bucket is private — convert stored URLs/paths to short-lived signed URLs for preview
+    const withSigned = await Promise.all(sigs.map(async (s) => {
+      try {
+        const marker = '/signatures/';
+        const idx = s.image_url.indexOf(marker);
+        const path = idx >= 0 ? s.image_url.substring(idx + marker.length) : s.image_url;
+        const { data: signed } = await supabase.storage
+          .from('signatures')
+          .createSignedUrl(decodeURIComponent(path), 600);
+        return { ...s, image_url: signed?.signedUrl || s.image_url };
+      } catch {
+        return s;
+      }
+    }));
+    setSignatures(withSigned);
     setLoading(false);
   };
 
@@ -61,15 +77,13 @@ export const SignatureManager = () => {
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
-        .from('signatures')
-        .getPublicUrl(fileName);
-
+      // Store the storage path (not a URL) — bucket is private and the
+      // app generates short-lived signed URLs at render time.
       const { error } = await supabase.from('signatures').insert({
         name: name.trim(),
         designation: designation.trim() || null,
         role,
-        image_url: urlData.publicUrl,
+        image_url: fileName,
       } as any);
 
       if (error) throw error;
