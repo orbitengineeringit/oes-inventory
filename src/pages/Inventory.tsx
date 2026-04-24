@@ -341,7 +341,7 @@ const Inventory = () => {
                   supabase.from('material_transactions').select('*').neq('transaction_type', 'inward').order('transaction_date', { ascending: false }).limit(5000),
                   supabase.from('materials').select('*'),
                   supabase.from('vendors').select('*'),
-                  supabase.from('employees').select('*'),
+                  supabase.from('employees').select('id, name, designation_id, status, is_active'),
                   supabase.from('sites').select('*'),
                   supabase.from('store_locations').select('*'),
                   supabase.from('purposes').select('*'),
