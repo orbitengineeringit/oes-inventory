@@ -202,10 +202,10 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
   <div class="info-grid">${infoHtml}</div>
   <div class="section-hdr">Consignee Details (${data.issued_to_type === 'site' ? 'Site' : 'Party'})</div>
   <div class="consignee">
-    <div class="consignee-name">${data.issued_to_name}</div>
-    ${data.site_location ? `<div class="consignee-sub">📍 Location: ${data.site_location}</div>` : ''}
-    ${data.site_contact ? `<div class="consignee-sub">📞 Contact: ${data.site_contact}</div>` : ''}
-    ${data.purpose ? `<div class="consignee-sub">Purpose: ${data.purpose}</div>` : ''}
+    <div class="consignee-name">${escHtml(data.issued_to_name)}</div>
+    ${data.site_location ? `<div class="consignee-sub">📍 Location: ${escHtml(data.site_location)}</div>` : ''}
+    ${data.site_contact ? `<div class="consignee-sub">📞 Contact: ${escHtml(data.site_contact)}</div>` : ''}
+    ${data.purpose ? `<div class="consignee-sub">Purpose: ${escHtml(data.purpose)}</div>` : ''}
   </div>
   <div class="section-hdr">Material Details</div>
   <table>
@@ -213,19 +213,19 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
     <tbody>
       <tr>
         <td>1</td>
-         <td style="font-weight:500">${data.material_name}${data.material_type ? `<div style="font-size:10px;color:#888;margin-top:2px">Type: ${data.material_type}</div>` : ''}</td>
-         ${data.hsn_code ? `<td style="font-family:monospace;font-size:12px">${data.hsn_code}</td>` : ''}
-         ${data.category_name ? `<td>${data.category_name}</td>` : ''}
+         <td style="font-weight:500">${escHtml(data.material_name)}${data.material_type ? `<div style="font-size:10px;color:#888;margin-top:2px">Type: ${escHtml(data.material_type)}</div>` : ''}</td>
+         ${data.hsn_code ? `<td style="font-family:monospace;font-size:12px">${escHtml(data.hsn_code)}</td>` : ''}
+         ${data.category_name ? `<td>${escHtml(data.category_name)}</td>` : ''}
         <td style="text-align:center;font-weight:bold;font-size:14px">${data.quantity}</td>
-        <td>${data.unit || 'pcs'}</td>
-        ${data.condition ? `<td style="text-transform:capitalize">${data.condition}</td>` : ''}
+        <td>${escHtml(data.unit || 'pcs')}</td>
+        ${data.condition ? `<td style="text-transform:capitalize">${escHtml(data.condition)}</td>` : ''}
         ${data.rate ? `<td style="text-align:right">${data.rate.toFixed(2)}</td><td style="text-align:right;font-weight:bold">${(data.rate * data.quantity).toFixed(2)}</td>` : ''}
-        <td>${data.serial_numbers?.length ? `<span class="mono">${data.serial_numbers.join(', ')}</span>` : '-'}</td>
+        <td>${data.serial_numbers?.length ? `<span class="mono">${escHtml(data.serial_numbers.join(', '))}</span>` : '-'}</td>
       </tr>
       ${data.rate ? `<tr><td colspan="${3 + (data.hsn_code ? 1 : 0) + (data.category_name ? 1 : 0) + (data.condition ? 1 : 0) + 1}" style="text-align:right;font-weight:bold;border-bottom:none">Total Amount:</td><td style="text-align:right;font-weight:bold;font-size:14px;color:${ORBIT.teal};border-bottom:2px solid ${ORBIT.teal}">₹ ${(data.rate * data.quantity).toFixed(2)}</td><td style="border-bottom:none"></td></tr>` : ''}
     </tbody>
   </table>
-  ${data.remarks ? `<div class="remarks"><div class="remarks-title">Remarks / Special Instructions:</div><div class="remarks-text">${data.remarks}</div></div>` : ''}
+  ${data.remarks ? `<div class="remarks"><div class="remarks-title">Remarks / Special Instructions:</div><div class="remarks-text">${escHtml(data.remarks)}</div></div>` : ''}
   <div class="terms"><div class="terms-title">Terms & Conditions:</div>1. Goods received in good condition unless noted above. 2. This challan is not a tax invoice. 3. All disputes subject to Bhopal jurisdiction.</div>
   <div class="content-grow"></div>
   <div class="sig-section">
