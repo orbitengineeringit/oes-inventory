@@ -193,8 +193,8 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
   <div class="info-grid">${infoHtml}</div>
   <div class="section-hdr">Issued To (Employee)</div>
   <div class="emp-box">
-    <div class="emp-name">${data.issued_to_name}</div>
-    ${data.employee_designation ? `<div class="emp-sub">Designation: ${data.employee_designation}</div>` : ''}
+    <div class="emp-name">${escHtml(data.issued_to_name)}</div>
+    ${data.employee_designation ? `<div class="emp-sub">Designation: ${escHtml(data.employee_designation)}</div>` : ''}
   </div>
   <div class="section-hdr">Material Details</div>
   <table>
@@ -202,16 +202,16 @@ td{padding:8px 14px;font-size:12px;border-bottom:1px solid #e0e0e0}
     <tbody>
       <tr>
         <td>1</td>
-         <td style="font-weight:500">${data.material_name}${data.material_type ? `<div style="font-size:10px;color:#888;margin-top:2px">Type: ${data.material_type}</div>` : ''}${data.category_name ? `<div style="font-size:10px;color:#888">Category: ${data.category_name}</div>` : ''}</td>
-         ${data.hsn_code ? `<td style="font-family:monospace;font-size:12px">${data.hsn_code}</td>` : ''}
+         <td style="font-weight:500">${escHtml(data.material_name)}${data.material_type ? `<div style="font-size:10px;color:#888;margin-top:2px">Type: ${escHtml(data.material_type)}</div>` : ''}${data.category_name ? `<div style="font-size:10px;color:#888">Category: ${escHtml(data.category_name)}</div>` : ''}</td>
+         ${data.hsn_code ? `<td style="font-family:monospace;font-size:12px">${escHtml(data.hsn_code)}</td>` : ''}
          <td style="text-align:center;font-weight:bold;font-size:14px">${data.quantity}</td>
-        <td>${data.unit || 'pcs'}</td>
-        ${data.condition ? `<td style="text-transform:capitalize">${data.condition}</td>` : ''}
-        <td>${data.serial_numbers?.length ? `<span class="mono">${data.serial_numbers.join(', ')}</span>` : '-'}</td>
+        <td>${escHtml(data.unit || 'pcs')}</td>
+        ${data.condition ? `<td style="text-transform:capitalize">${escHtml(data.condition)}</td>` : ''}
+        <td>${data.serial_numbers?.length ? `<span class="mono">${escHtml(data.serial_numbers.join(', '))}</span>` : '-'}</td>
       </tr>
     </tbody>
   </table>
-  ${data.remarks ? `<div class="remarks"><div class="remarks-title">Remarks:</div><div class="remarks-text">${data.remarks}</div></div>` : ''}
+  ${data.remarks ? `<div class="remarks"><div class="remarks-title">Remarks:</div><div class="remarks-text">${escHtml(data.remarks)}</div></div>` : ''}
   <div class="ack"><b>Acknowledgement:</b> I hereby acknowledge receipt of the above materials in good condition and agree to return them when required or upon completion of the assigned task.</div>
   <div class="content-grow"></div>
   <div class="sig-section">
