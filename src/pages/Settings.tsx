@@ -288,7 +288,7 @@ const Settings = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <CategoryHsnManager categories={categories} onUpdated={fetchData} />
+              <CategoryHsnManager categories={categories} onUpdated={fetchAll} />
             </CardContent>
           </Card>
         </TabsContent>
