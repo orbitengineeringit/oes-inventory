@@ -22,6 +22,7 @@ import { IssueSlip } from '@/components/outward/IssueSlip';
 import { SearchableMaterialSelect } from '@/components/ui/searchable-material-select';
 import { TransactionDetailDialog } from '@/components/inventory/TransactionDetailDialog';
 import { AdvancedFilters } from '@/components/ui/advanced-filters';
+import { resolveHsnCode } from '@/lib/hsnResolver';
 
 const Outward = () => {
   const { currentEmployee } = useEmployeeSession();
@@ -519,7 +520,12 @@ const Outward = () => {
       expected_return_date: item.expected_return_date,
       material_type: item.materials?.material_type,
       category_name: item.materials?.categories?.name,
-      hsn_code: item.materials?.hsn_code,
+      hsn_code: resolveHsnCode({
+        materialHsnCode: item.materials?.hsn_code,
+        categoryDefaultHsn: item.materials?.categories?.default_hsn_code,
+        materialName: item.materials?.name,
+        categoryName: item.materials?.categories?.name,
+      }),
       site_location: item.sites?.location,
       site_contact: item.sites?.contact_phone,
     });
@@ -618,7 +624,12 @@ const Outward = () => {
                   expected_return_date: item.expected_return_date,
                   material_type: item.materials?.material_type,
                   category_name: item.materials?.categories?.name,
-                  hsn_code: item.materials?.hsn_code,
+                  hsn_code: resolveHsnCode({
+                    materialHsnCode: item.materials?.hsn_code,
+                    categoryDefaultHsn: item.materials?.categories?.default_hsn_code,
+                    materialName: item.materials?.name,
+                    categoryName: item.materials?.categories?.name,
+                  }),
                 });
                 setIssueSlipOpen(true);
               }}
