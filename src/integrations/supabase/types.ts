@@ -1348,7 +1348,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bootstrap_first_owner: { Args: never; Returns: boolean }
       employee_has_pin: { Args: { _employee_id: string }; Returns: boolean }
+      get_employee_contact: {
+        Args: { _employee_id: string }
+        Returns: {
+          email: string
+          id: string
+          mobile: string
+          name: string
+        }[]
+      }
       get_user_roles: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"][]
