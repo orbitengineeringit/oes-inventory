@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { Plus, Loader2, X, Users, AlertTriangle, PenTool, Shield } from 'lucide-react';
 import { SettingsItemList } from '@/components/settings/SettingsItemList';
 import { SignatureManager } from '@/components/settings/SignatureManager';
+import { CategoryHsnManager } from '@/components/settings/CategoryHsnManager';
 import { ThresholdSetting } from '@/components/settings/ThresholdSetting';
 import { useUserRoles } from '@/hooks/useUserRoles';
 
@@ -260,7 +261,7 @@ const Settings = () => {
         </TabsContent>
 
         {/* Categories Tab */}
-        <TabsContent value="categories">
+        <TabsContent value="categories" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Material Categories</CardTitle>
@@ -276,6 +277,18 @@ const Settings = () => {
                 onAdd={() => addItem('categories', newCategory, setNewCategory)}
                 onDelete={(id, name) => openDeleteConfirm('categories', id, name)}
               />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Default HSN Codes (Auto-fill)</CardTitle>
+              <CardDescription>
+                Set HSN per category so Delivery Challans & Issue Slips fill automatically.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CategoryHsnManager categories={categories} onUpdated={fetchData} />
             </CardContent>
           </Card>
         </TabsContent>
