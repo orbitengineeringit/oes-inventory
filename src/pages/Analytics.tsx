@@ -75,7 +75,7 @@ const Analytics = () => {
         supabase.from('categories').select('*').eq('is_active', true),
         supabase.from('inventory').select('*, materials(name, category_id, min_stock, max_stock, reorder_level, unit, categories(name))'),
         supabase.from('sites').select('*').eq('is_active', true),
-        supabase.from('employees').select('*, designations(name)').eq('is_active', true),
+        supabase.from('employees').select('id, name, designation_id, status, is_active, designations(name)').eq('is_active', true),
         supabase.from('vendors').select('*').eq('is_active', true),
         supabase.from('material_requests').select('*').order('created_at', { ascending: false }),
         supabase.from('request_quotations').select('*'),
