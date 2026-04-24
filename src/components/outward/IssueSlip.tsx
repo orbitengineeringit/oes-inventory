@@ -62,8 +62,22 @@ export const IssueSlip = ({ open, onClose, data }: Props) => {
 
   useEffect(() => {
     if (open) {
-      supabase.from('signatures').select('*').eq('is_active', true).then(({ data }) => {
-        setSignatures((data as Signature[]) || []);
+      supabase.from('signatures').select('*').eq('is_active', true).then(async ({ data }) => {
+        const sigs = (data as Signature[]) || [];
+        const withSigned = await Promise.all(sigs.map(async (s) => {
+          try {
+            const marker = '/signatures/';
+            const idx = s.image_url.indexOf(marker);
+            const path = idx >= 0 ? s.image_url.substring(idx + marker.length) : s.image_url;
+            const { data: signed } = await supabase.storage
+              .from('signatures')
+              .createSignedUrl(decodeURIComponent(path), 300);
+            return { ...s, image_url: signed?.signedUrl || s.image_url };
+          } catch {
+            return s;
+          }
+        }));
+        setSignatures(withSigned);
       });
     }
   }, [open]);
