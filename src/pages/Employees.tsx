@@ -63,10 +63,15 @@ const Employees = () => {
       });
       
       // Enrich employees with searchable computed fields
-      const enrichedEmployees = (empRes.data || []).map((e: any) => ({
-        ...e,
-        designation_name: e.designations?.name || ''
-      }));
+      const enrichedEmployees = (empRes.data || []).map((e: any) => {
+        const contact = contactsMap.get(e.id);
+        return {
+          ...e,
+          mobile: contact?.mobile ?? null,
+          email: contact?.email ?? null,
+          designation_name: e.designations?.name || ''
+        };
+      });
       
       setEmployees(enrichedEmployees);
       setDesignations(desRes.data || []);
