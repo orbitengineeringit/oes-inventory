@@ -49,7 +49,7 @@ const PanelAssembly = () => {
         supabase.from('sites').select('*').eq('is_active', true).order('name'),
         supabase.from('materials').select('*, categories(name)').eq('is_active', true).order('name'),
         supabase.from('inventory').select('*'),
-        supabase.from('employees').select('*').eq('is_active', true).order('name'),
+        supabase.from('employees').select('id, name, designation_id, status, is_active').eq('is_active', true).order('name'),
         supabase.from('panel_team_members').select('panel_project_id'),
       ]);
       setProjects(projRes.data || []);
