@@ -71,18 +71,21 @@ export type Database = {
       categories: {
         Row: {
           created_at: string | null
+          default_hsn_code: string | null
           id: string
           is_active: boolean | null
           name: string
         }
         Insert: {
           created_at?: string | null
+          default_hsn_code?: string | null
           id?: string
           is_active?: boolean | null
           name: string
         }
         Update: {
           created_at?: string | null
+          default_hsn_code?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
