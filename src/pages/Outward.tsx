@@ -175,7 +175,7 @@ const Outward = () => {
           .eq('is_cancelled', false)
           .order('created_at', { ascending: false }),
         supabase.from('materials').select('*').eq('is_active', true).order('name'),
-        supabase.from('employees').select('*').eq('is_active', true).neq('status', 'left').order('name'),
+        supabase.from('employees').select('id, name, designation_id, status, is_active').eq('is_active', true).neq('status', 'left').order('name'),
         supabase.from('sites').select('*').eq('is_active', true).eq('status', 'active').order('name'),
         supabase.from('purposes').select('*').eq('is_active', true).order('name'),
         supabase.from('store_locations').select('*').eq('is_active', true).order('name'),
