@@ -48,16 +48,30 @@ const Employees = () => {
 
   const fetchData = async () => {
     try {
-      const [empRes, desRes] = await Promise.all([
-        supabase.from('employees').select('*, designations(name)').eq('is_active', true).order('name'),
-        supabase.from('designations').select('*').eq('is_active', true).order('name')
+      const [empRes, desRes, contactsRes] = await Promise.all([
+        supabase.from('employees')
+          .select('id, name, designation_id, status, is_active, created_at, updated_at, pin_set_at, designations(name)')
+          .eq('is_active', true).order('name'),
+        supabase.from('designations').select('*').eq('is_active', true).order('name'),
+        // Owner/Admin only — RPC returns empty/error for others (caught silently)
+        supabase.rpc('get_employee_contact', { _employee_id: null as any }),
       ]);
+
+      const contactsMap = new Map<string, { mobile: string | null; email: string | null }>();
+      (contactsRes?.data as any[] | null || []).forEach((c) => {
+        contactsMap.set(c.id, { mobile: c.mobile, email: c.email });
+      });
       
       // Enrich employees with searchable computed fields
-      const enrichedEmployees = (empRes.data || []).map((e: any) => ({
-        ...e,
-        designation_name: e.designations?.name || ''
-      }));
+      const enrichedEmployees = (empRes.data || []).map((e: any) => {
+        const contact = contactsMap.get(e.id);
+        return {
+          ...e,
+          mobile: contact?.mobile ?? null,
+          email: contact?.email ?? null,
+          designation_name: e.designations?.name || ''
+        };
+      });
       
       setEmployees(enrichedEmployees);
       setDesignations(desRes.data || []);
