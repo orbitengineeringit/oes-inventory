@@ -142,12 +142,12 @@ export const DeliveryChallan = ({ open, onClose, data }: Props) => {
 
     const sigHtml = (role: string, label: string, sub: string) => {
       const s = getSig(role);
-      return `<div class="sig-box"><div class="sig-space">${s ? `<img src="${s.image_url}" class="sig-img"/><div class="sig-name">${s.name}</div>${s.designation ? `<div class="sig-desg">${s.designation}</div>` : ''}` : ''}</div><div class="sig-line">${label}</div><div class="sig-sub">${sub}</div></div>`;
+      return `<div class="sig-box"><div class="sig-space">${s ? `<img src="${safeUrl(s.image_url)}" class="sig-img"/><div class="sig-name">${escHtml(s.name)}</div>${s.designation ? `<div class="sig-desg">${escHtml(s.designation)}</div>` : ''}` : ''}</div><div class="sig-line">${escHtml(label)}</div><div class="sig-sub">${escHtml(sub)}</div></div>`;
     };
 
-    const infoHtml = infoRows.map(([l, v], i) => l ? `<div class="info-cell${i % 2 === 0 ? ' odd' : ''}""><span class="info-lbl">${l}</span><span class="info-val">${v}</span></div>` : `<div class="info-cell"></div>`).join('');
+    const infoHtml = infoRows.map(([l, v], i) => l ? `<div class="info-cell${i % 2 === 0 ? ' odd' : ''}""><span class="info-lbl">${escHtml(l)}</span><span class="info-val">${escHtml(v)}</span></div>` : `<div class="info-cell"></div>`).join('');
 
-    pw.document.write(`<!DOCTYPE html><html><head><title>Delivery Challan - ${data.challan_number}</title>
+    pw.document.write(`<!DOCTYPE html><html><head><title>Delivery Challan - ${escHtml(data.challan_number)}</title>
 <style>
 @page{size:A4;margin:12mm 10mm}
 *{margin:0;padding:0;box-sizing:border-box}
