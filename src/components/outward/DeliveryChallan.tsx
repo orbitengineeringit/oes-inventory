@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Printer, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { escHtml, safeUrl } from '@/lib/printSafe';
 import orbitLogo from '@/assets/orbit-logo.png';
 
 const preloadedLogo = new Image();
