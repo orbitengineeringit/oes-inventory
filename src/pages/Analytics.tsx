@@ -15,13 +15,14 @@ import { SkeletonCards } from '@/components/ui/skeleton-table';
 import {
   TrendingUp, TrendingDown, Package, ArrowDownToLine, ArrowUpFromLine, RotateCcw,
   BarChart3, PieChart as PieChartIcon, Activity, AlertTriangle, Users, MapPin,
-  Truck, IndianRupee, Layers, ShieldAlert, ArrowUpDown, Clock, Gauge, ExternalLink, ShoppingCart
+  Truck, IndianRupee, Layers, ShieldAlert, ArrowUpDown, Clock, Gauge, ExternalLink, ShoppingCart, Lightbulb
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval, eachMonthOfInterval } from 'date-fns';
 import DrillDownDialog from '@/components/analytics/DrillDownDialog';
 import ProcurementAnalytics from '@/components/analytics/ProcurementAnalytics';
 import FinancialAnalytics from '@/components/analytics/FinancialAnalytics';
+import InsightsAnalytics from '@/components/analytics/InsightsAnalytics';
 
 const EXTENDED_COLORS = [
   '#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ef4444',
