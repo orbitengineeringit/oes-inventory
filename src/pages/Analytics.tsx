@@ -598,9 +598,12 @@ const Analytics = () => {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
           <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
             <Activity className="h-3.5 w-3.5" /> Overview
+          </TabsTrigger>
+          <TabsTrigger value="insights" className="gap-1.5 text-xs sm:text-sm">
+            <Lightbulb className="h-3.5 w-3.5" /> Insights
           </TabsTrigger>
           <TabsTrigger value="inventory" className="gap-1.5 text-xs sm:text-sm">
             <Package className="h-3.5 w-3.5" /> Inventory
