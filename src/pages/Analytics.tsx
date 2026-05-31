@@ -1112,6 +1112,19 @@ const Analytics = () => {
           </Card>
         </TabsContent>
 
+        {/* ══════════════════ INSIGHTS TAB ══════════════════ */}
+        <TabsContent value="insights">
+          <InsightsAnalytics
+            transactions={transactions}
+            inventory={inventory}
+            materials={materials}
+            sites={sites}
+            cutoff={cutoff}
+            days={days}
+            setDrill={setDrill}
+          />
+        </TabsContent>
+
         {/* ══════════════════ PROCUREMENT TAB ══════════════════ */}
         <TabsContent value="procurement">
           <ProcurementAnalytics
