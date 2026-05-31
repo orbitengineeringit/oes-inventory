@@ -32,6 +32,7 @@ import Analytics from "./pages/Analytics";
 import PanelAssembly from "./pages/PanelAssembly";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
+import { canViewAnalytics } from "@/lib/analyticsAccess";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,12 @@ const RequireAuth = () => {
   return <Outlet />;
 };
 
+const RequireAnalyticsAccess = () => {
+  const { user } = useAuth();
+  if (!canViewAnalytics(user?.email)) return <Navigate to="/" replace />;
+  return <Outlet />;
+};
+
 const AppRoutes = () => {
   return (
     <Routes>
@@ -59,7 +66,10 @@ const AppRoutes = () => {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/analytics" element={<Analytics />} />
+          <Route element={<RequireAnalyticsAccess />}>
+            <Route path="/analytics" element={<Analytics />} />
+          </Route>
+
           <Route path="/material-requests" element={<MaterialRequests />} />
           <Route path="/material-requests/new" element={<MaterialRequestForm />} />
           <Route path="/material-requests/:id" element={<MaterialRequestDetail />} />

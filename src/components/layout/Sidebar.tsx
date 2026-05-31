@@ -27,10 +27,11 @@ import { useEmployeeSession } from '@/hooks/useEmployeeSession';
 import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import orbitLogo from '@/assets/orbit-logo.png';
+import { canViewAnalytics } from '@/lib/analyticsAccess';
 
-const menuItems = [
+const allMenuItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { path: '/analytics', label: 'Analytics', icon: BarChart3, restricted: 'analytics' as const },
   { path: '/material-requests', label: 'Material Requests', icon: FileText },
   { path: '/employees', label: 'Employees', icon: Users },
   { path: '/materials', label: 'Materials', icon: Package },
@@ -45,9 +46,14 @@ const menuItems = [
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
+
 const SidebarContent = ({ collapsed, onCollapse }: { collapsed: boolean; onCollapse?: () => void }) => {
   const { currentEmployee, logout } = useEmployeeSession();
   const { user, signOut } = useAuth();
+  const menuItems = allMenuItems.filter(
+    (item) => item.restricted !== 'analytics' || canViewAnalytics(user?.email)
+  );
+
 
   const handleLogout = async () => {
     // Clear employee verification + sign out from app
