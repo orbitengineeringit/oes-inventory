@@ -12,6 +12,7 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import orbitLogo from '@/assets/orbit-logo.png';
+import bgInventory from '@/assets/bg-inventory.jpg';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
@@ -63,6 +64,27 @@ const Auth = () => {
       navigate('/');
     }
   }, [user, navigate]);
+
+  const [bgLoaded, setBgLoaded] = useState(false);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = bgInventory;
+    
+    const handleLoad = () => setBgLoaded(true);
+    const handleError = () => setBgLoaded(true);
+
+    img.onload = handleLoad;
+    img.onerror = handleError;
+
+    const timeout = setTimeout(() => {
+      setBgLoaded(true);
+    }, 2500);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, []);
 
   // Check if email is in allowed list
   const checkEmailAllowed = async (email: string): Promise<EmailAllowedResult> => {
@@ -254,24 +276,31 @@ const Auth = () => {
     }
   };
 
-  if (authLoading) {
+  if (authLoading || !bgLoaded) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="text-sm text-muted-foreground animate-pulse">Loading experience...</span>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 p-4">
-      <Card className="w-full max-w-md shadow-2xl border-border/50">
+    <div 
+      className="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden bg-cover bg-center bg-no-repeat animate-fade-in"
+      style={{ backgroundImage: `url(${bgInventory})` }}
+    >
+      {/* Dark overlay to ensure contrast and premium feel */}
+      <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px] z-0" />
+      
+      <Card className="w-full max-w-md shadow-2xl border-white/10 bg-background/80 backdrop-blur-md relative z-10 animate-slide-up">
         <CardHeader className="text-center space-y-4">
-          <div className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center">
+          <div className="mx-auto w-20 h-20 rounded-2xl flex items-center justify-center p-2 bg-background/40 border border-border/40 shadow-inner">
             <img src={orbitLogo} alt="Orbit Engineering Solutions" className="w-full h-full object-contain" />
           </div>
           <div>
             <CardTitle className="text-xl font-bold">Orbit Engineering Solutions</CardTitle>
-            <CardDescription className="mt-2">
+            <CardDescription className="mt-2 text-muted-foreground font-medium">
               Inventory & Material Management System
             </CardDescription>
           </div>
@@ -416,7 +445,7 @@ const Auth = () => {
       </Card>
 
       {/* Footer */}
-      <p className="mt-6 text-sm text-muted-foreground">
+      <p className="mt-6 text-sm text-white/60 relative z-10 font-medium animate-fade-in">
         © {new Date().getFullYear()} Orbit Engineering Solutions. All rights reserved.
       </p>
 
